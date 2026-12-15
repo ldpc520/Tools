@@ -1,6 +1,6 @@
 <?php
 /**
-* 网吧留言系统 v1.1.0
+* 网吧留言系统 v1.1.1
 * 单文件 PHP + SQLite，零依赖。PHP 7.3+（需 pdo_sqlite 扩展）。
 * 顾客留言：index.php?pc=12（pc 为机号，可省略）
 * 管理后台：index.php?admin（首次访问设置管理员密码）
@@ -8,7 +8,7 @@
 declare(strict_types=1);
 
 define('APP_NAME', '网吧留言');
-define('APP_VERSION', '1.1.0');
+define('APP_VERSION', '1.1.1');
 define('DATA_DIR', __DIR__. '/data');
 define('DB_FILE', DATA_DIR. '/messages.db');
 
@@ -166,8 +166,9 @@ $pc = mb_substr(trim($_POST['pc']?? ''), 0, 20);
 $type = in_array($_POST['type']?? '', $types, true)? $_POST['type']: $types[0];
 $content = mb_substr(trim($_POST['content']?? ''), 0, 1000);
 if ($content === '') { flash('留言内容不能为空。'); redirect('?pc='. urlencode($pc));}
-$s = $db->prepare("SELECT COUNT(*) FROM messages WHERE ip=? AND created_at > datetime('now','-1 minute')");
-$s->execute([client_ip()]);
+// created_at 存的是 PHP 本地时间，限频阈值也用 PHP 本地时间算，避免 SQLite datetime('now') 是 UTC 导致时区差 8 小时误判
+$s = $db->prepare("SELECT COUNT(*) FROM messages WHERE ip=? AND created_at > ?");
+$s->execute([client_ip(), date('Y-m-d H:i:s', time() - 60)]);
 if ((int)$s->fetchColumn() >= 3) { flash('提交太频繁了，请稍等一分钟再试。'); redirect('?pc='. urlencode($pc));}
 $token = bin2hex(random_bytes(16));
 $db->prepare('INSERT INTO messages(pc,type,content,token_hash,ip,created_at) VALUES(?,?,?,?,?,?)')
