@@ -1,6 +1,6 @@
 <?php
 /**
-* 网吧留言系统 v1.1.2
+* 网吧留言系统 v1.1.3
 * 单文件 PHP + SQLite，零依赖。PHP 7.3+（需 pdo_sqlite 扩展）。
 * 顾客留言：index.php?pc=12（pc 为机号，可省略）
 * 管理后台：index.php?admin（首次访问设置管理员密码）
@@ -8,7 +8,7 @@
 declare(strict_types=1);
 
 define('APP_NAME', '网吧留言');
-define('APP_VERSION', '1.1.2');
+define('APP_VERSION', '1.1.3');
 define('DATA_DIR', __DIR__. '/data');
 define('DB_FILE', DATA_DIR. '/messages.db');
 
@@ -36,6 +36,7 @@ reply_at TEXT,
 created_at TEXT NOT NULL
 )");
 $db->exec("CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT NOT NULL)");
+$db->exec("CREATE TABLE IF NOT EXISTS login_attempts(ip TEXT PRIMARY KEY, fails INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0)");
 $db->exec("CREATE INDEX IF NOT EXISTS idx_msg_created ON messages(created_at DESC)");
 
 function setting(PDO $db, string $k):?string {
@@ -82,7 +83,7 @@ function send_webhook(string $url, string $title, string $text): bool {
         $payload = ['title' => $title, 'desp' => $text, 'content' => $text, 'text' => $title . "\n" . $text];
     }
     $ctx = stream_context_create(['http' => [
-        'method' => 'POST', 'timeout' => 5, 'ignore_errors' => true,
+        'method' => 'POST', 'timeout' => 3, 'ignore_errors' => true,
         'header' => "Content-Type: application/json\r\n",
         'content' => json_encode($payload, JSON_UNESCAPED_UNICODE),
     ]]);
@@ -102,18 +103,21 @@ function smtp_cmd($fp, string $cmd, array $ok): bool {
     return in_array((int)substr($resp, 0, 3), $ok, true);
 }
 function send_email(array $c, string $subject, string $body): bool {
-    $host = trim($c['host'] ?? ''); $port = (int)($c['port'] ?? 465);
-    $user = trim($c['user'] ?? ''); $pass = (string)($c['pass'] ?? '');
-    $from = trim($c['from'] ?? '') ?: $user; $to = trim($c['to'] ?? '');
+    $host = preg_replace('/[^A-Za-z0-9.\-]/', '', trim($c['host'] ?? ''));
+    $port = (int)($c['port'] ?? 465);
+    $user = trim(str_replace(["\r", "\n"], '', $c['user'] ?? '')); $pass = (string)($c['pass'] ?? '');
+    $from = trim(str_replace(["\r", "\n"], '', $c['from'] ?? '')) ?: $user;
+    $to = trim(str_replace(["\r", "\n"], '', $c['to'] ?? ''));
     $enc = $c['enc'] ?? 'ssl';
-    if ($host === '' || $user === '' || $pass === '' || $to === '') { return false; }
+    if ($host === '' || $port < 1 || $port > 65535 || $pass === ''
+        || !filter_var($from, FILTER_VALIDATE_EMAIL) || !filter_var($to, FILTER_VALIDATE_EMAIL)) { return false; }
     $remote = ($enc === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port;
     $fp = @stream_socket_client($remote, $errno, $errstr, 5, STREAM_CLIENT_CONNECT,
-        stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]));
+        stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'SNI_enabled' => true, 'peer_name' => $host]]));
     if (!$fp) { return false; }
     stream_set_timeout($fp, 5);
     $ok = (int)substr(smtp_read($fp), 0, 3) === 220;
-    $ehloHost = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $ehloHost = preg_replace('/[^A-Za-z0-9.\-]/', '', $_SERVER['HTTP_HOST'] ?? '') ?: 'localhost';
     if ($ok) { $ok = smtp_cmd($fp, 'EHLO ' . $ehloHost, [250]); }
     if ($ok && $enc === 'tls') {
         $ok = smtp_cmd($fp, 'STARTTLS', [220])
@@ -128,8 +132,11 @@ function send_email(array $c, string $subject, string $body): bool {
     if ($ok) { $ok = smtp_cmd($fp, 'DATA', [354]); }
     if ($ok) {
         $headers = 'From: ' . $from . "\r\nTo: " . $to . "\r\nSubject: =?UTF-8?B?" . base64_encode($subject)
-            . "?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n";
-        $ok = smtp_cmd($fp, $headers . str_replace("\n.", "\n..", $body) . "\r\n.", [250]);
+            . "?=\r\nDate: " . date('r') . "\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n";
+        $bodyCrlf = str_replace(["\r\n", "\r"], "\n", $body);
+        $bodyCrlf = str_replace("\n", "\r\n", $bodyCrlf);
+        $bodyCrlf = preg_replace('/^\./m', '..', $bodyCrlf);
+        $ok = smtp_cmd($fp, $headers . $bodyCrlf . "\r\n.", [250]);
     }
     @fwrite($fp, "QUIT\r\n");
     fclose($fp);
@@ -179,6 +186,7 @@ $token = bin2hex(random_bytes(16));
 $db->prepare('INSERT INTO messages(pc,type,content,token_hash,ip,created_at) VALUES(?,?,?,?,?,?)')
 ->execute([$pc, $type, $content, hash('sha256', $token), client_ip(), date('Y-m-d H:i:s')]);
 $_SESSION['my_tokens'][] = $token;
+$_SESSION['my_tokens'] = array_slice($_SESSION['my_tokens'], -20);
 notify_new_message($db, $pc, $type, $content);
 flash('留言已提交，网管看到后会处理。回复会显示在本页下方。');
 redirect('?ok=1'. ($pc!== ''? '&pc='. urlencode($pc): ''));
@@ -196,19 +204,23 @@ redirect('?admin');
 }
 
 if ($action === 'login') {
-$fails = $_SESSION['login_fails']?? 0;
-if ($fails >= 5 && time() - ($_SESSION['login_lock']?? 0) < 300) {
+$ip = client_ip();
+$row = $db->prepare('SELECT fails, locked_until FROM login_attempts WHERE ip=?');
+$row->execute([$ip]); $att = $row->fetch(PDO::FETCH_ASSOC);
+if ($att && (int)$att['locked_until'] > time()) {
 flash('登录失败次数过多，请 5 分钟后再试。'); redirect('?admin');
 }
-if ($adminHash!== null && password_verify($_POST['password']?? '', $adminHash)) {
+if ($adminHash !== null && password_verify($_POST['password'] ?? '', $adminHash)) {
+$db->prepare('DELETE FROM login_attempts WHERE ip=?')->execute([$ip]);
 session_regenerate_id(true);
 $_SESSION['admin'] = true;
-unset($_SESSION['login_fails'], $_SESSION['login_lock']);
 redirect('?admin');
 }
-$_SESSION['login_fails'] = $fails + 1;
-if ($_SESSION['login_fails'] >= 5) { $_SESSION['login_lock'] = time();}
-flash('密码不正确。');
+$fails = ($att ? (int)$att['fails'] : 0) + 1;
+$lock = $fails >= 5 ? time() + 300 : 0;
+$db->prepare('INSERT INTO login_attempts(ip,fails,locked_until) VALUES(?,?,?) ON CONFLICT(ip) DO UPDATE SET fails=excluded.fails, locked_until=excluded.locked_until')
+->execute([$ip, $lock ? 0 : $fails, $lock]);
+flash($lock ? '登录失败次数过多，请 5 分钟后再试。' : '密码不正确。');
 redirect('?admin');
 }
 
@@ -267,7 +279,7 @@ $pw = $_POST['password']?? '';
 if (!password_verify($_POST['old_password']?? '', (string)$adminHash)) { flash('原密码不正确。');}
 elseif (mb_strlen($pw) < 6) { flash('新密码至少 6 位。');}
 elseif ($pw!== ($_POST['password2']?? '')) { flash('两次输入的新密码不一致。');}
-else { set_setting($db, 'admin_password_hash', password_hash($pw, PASSWORD_DEFAULT)); flash('密码已修改。');}
+else { set_setting($db, 'admin_password_hash', password_hash($pw, PASSWORD_DEFAULT)); session_regenerate_id(true); flash('密码已修改。');}
 redirect('?admin');
 }
 }
