@@ -1,6 +1,6 @@
 <?php
 /**
-* 网吧留言系统 v1.1.1
+* 网吧留言系统 v1.1.2
 * 单文件 PHP + SQLite，零依赖。PHP 7.3+（需 pdo_sqlite 扩展）。
 * 顾客留言：index.php?pc=12（pc 为机号，可省略）
 * 管理后台：index.php?admin（首次访问设置管理员密码）
@@ -8,7 +8,7 @@
 declare(strict_types=1);
 
 define('APP_NAME', '网吧留言');
-define('APP_VERSION', '1.1.1');
+define('APP_VERSION', '1.1.2');
 define('DATA_DIR', __DIR__. '/data');
 define('DB_FILE', DATA_DIR. '/messages.db');
 
@@ -72,7 +72,12 @@ function send_webhook(string $url, string $title, string $text): bool {
     if (strpos($host, 'qyapi.weixin.qq.com') !== false) {
         $payload = ['msgtype' => 'text', 'text' => ['content' => $title . "\n" . $text]];
     } elseif (strpos($host, 'pushplus') !== false) {
-        $payload = ['title' => $title, 'content' => $text, 'template' => 'txt'];
+        // PushPlus 需在请求体带 token：从地址 ?token=xxx 或 /send/xxx 里取
+        parse_str((string)parse_url($url, PHP_URL_QUERY), $q);
+        $token = $q['token'] ?? '';
+        if ($token === '' && preg_match('#/send/([A-Za-z0-9]+)#', (string)parse_url($url, PHP_URL_PATH), $mm)) { $token = $mm[1]; }
+        $payload = ['token' => $token, 'title' => $title, 'content' => $text, 'template' => 'txt'];
+        $url = 'https://www.pushplus.plus/send';
     } else { // Server酱及通用 Webhook
         $payload = ['title' => $title, 'desp' => $text, 'content' => $text, 'text' => $title . "\n" . $text];
     }
@@ -488,7 +493,7 @@ $list = $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
 <label><input type="radio" name="visibility" value="public" <?= $visibility === 'public' ? 'checked' : '' ?>>公开，所有人可见</label>
 </div>
 <label>新留言提醒 · Webhook 地址（Server酱 / PushPlus / 企业微信机器人，推到微信或 QQ 类工具，留空不启用）</label>
-<input type="text" name="notify_webhook" value="<?= h(cfg($db, 'notify_webhook')) ?>" placeholder="如 https://sctapi.ftqq.com/你的SendKey.send 或 PushPlus / 企业微信机器人地址">
+<input type="text" name="notify_webhook" value="<?= h(cfg($db, 'notify_webhook')) ?>" placeholder="Server酱: https://sctapi.ftqq.com/你的SendKey.send ；PushPlus: https://www.pushplus.plus/send?token=你的token ；或企业微信机器人地址">
 <label>新留言提醒 · 邮件</label>
 <div class="checks"><label><input type="checkbox" name="notify_email_on" value="1" <?= cfg($db, 'notify_email_on') === '1' ? 'checked' : '' ?>>启用邮件提醒</label></div>
 <div class="grid2">
