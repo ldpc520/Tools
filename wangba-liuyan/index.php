@@ -1,6 +1,6 @@
 <?php
 /**
-* 网吧留言系统 v1.2.0
+* 网吧留言系统 v1.2.1
 * 单文件 PHP + SQLite，零依赖。PHP 7.3+（需 pdo_sqlite 扩展）。
 * 顾客留言：index.php?pc=12（pc 为机号，可省略）
 * 管理后台：index.php?admin（首次访问设置管理员密码）
@@ -8,7 +8,7 @@
 declare(strict_types=1);
 
 define('APP_NAME', '网吧留言');
-define('APP_VERSION', '1.2.0');
+define('APP_VERSION', '1.2.1');
 define('DATA_DIR', __DIR__. '/data');
 define('DB_FILE', DATA_DIR. '/messages.db');
 
@@ -372,8 +372,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green)}
 <div class="row">
 <div>
 <label>机号</label>
-<input type="text" name="pc" value="<?= h($_GET['pc'] ?? $autoPc) ?>" placeholder="如 12" maxlength="20">
-<?php if ($autoPc !== '' && !isset($_GET['pc'])): ?><div style="font-size:12px;color:var(--muted);margin-top:4px">已按本机 IP 自动识别机号</div><?php endif; ?>
+<input type="text" name="pc" value="<?= h(!empty($_GET['pc']) ? $_GET['pc'] : $autoPc) ?>" placeholder="如 12" maxlength="20">
+<?php if ($autoPc !== '' && empty($_GET['pc'])): ?><div style="font-size:12px;color:var(--muted);margin-top:4px">已按本机 IP 自动识别机号</div><?php endif; ?>
 </div>
 <div>
 <label>类型</label>
@@ -518,6 +518,7 @@ $list = $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
 <label><input type="radio" name="visibility" value="public" <?= $visibility === 'public' ? 'checked' : '' ?>>公开，所有人可见</label>
 </div>
 <label>机号自动识别 · IP 对照表（每行一条，格式 IP=机号，如 192.168.9.101=12；顾客打开留言页会按本机 IP 自动填机号，留空不启用。需顾客机固定 IP 或路由器 DHCP 绑定）</label>
+<div style="font-size:13px;color:var(--muted);margin:4px 0 6px">服务器看到你当前访问的 IP 是 <b><?= h(client_ip()) ?></b><?= $autoPc !== '' ? '，已匹配机号 ' . h($autoPc) : '，对照表里没有这个 IP' ?>。填表时以这个 IP 为准（走反向代理或 Docker 转发时，看到的可能不是顾客机真实 IP）。</div>
 <textarea name="pc_map" style="min-height:90px" placeholder="192.168.9.101=1&#10;192.168.9.102=2&#10;192.168.9.103=3"><?= h(cfg($db, 'pc_map')) ?></textarea>
 <label>新留言提醒 · Webhook 地址（Server酱 / PushPlus / 企业微信机器人，推到微信或 QQ 类工具，留空不启用）</label>
 <input type="text" name="notify_webhook" value="<?= h(cfg($db, 'notify_webhook')) ?>" placeholder="Server酱: https://sctapi.ftqq.com/你的SendKey.send ；PushPlus: https://www.pushplus.plus/send?token=你的token ；或企业微信机器人地址">
