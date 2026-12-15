@@ -1,0 +1,376 @@
+<?php
+/**
+* 网吧留言系统 v1.0.0
+* 单文件 PHP + SQLite，零依赖。PHP 7.3+（需 pdo_sqlite 扩展）。
+* 顾客留言：index.php?pc=12（pc 为机号，可省略）
+* 管理后台：index.php?admin（首次访问设置管理员密码）
+*/
+declare(strict_types=1);
+
+define('APP_NAME', '网吧留言');
+define('APP_VERSION', '1.0.0');
+define('DATA_DIR', __DIR__. '/data');
+define('DB_FILE', DATA_DIR. '/messages.db');
+
+session_name('wangba_liuyan');
+session_set_cookie_params([
+'lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax',
+'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS']!== 'off'),
+]);
+session_start();
+
+if (!is_dir(DATA_DIR)) { @mkdir(DATA_DIR, 0755, true);}
+$db = new PDO('sqlite:'. DB_FILE);
+$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$db->exec('PRAGMA journal_mode=WAL');
+$db->exec("CREATE TABLE IF NOT EXISTS messages(
+id INTEGER PRIMARY KEY AUTOINCREMENT,
+pc TEXT NOT NULL DEFAULT '',
+type TEXT NOT NULL DEFAULT '其他',
+content TEXT NOT NULL,
+token_hash TEXT NOT NULL DEFAULT '',
+ip TEXT NOT NULL DEFAULT '',
+status INTEGER NOT NULL DEFAULT 0,
+reply TEXT NOT NULL DEFAULT '',
+reply_at TEXT,
+created_at TEXT NOT NULL
+)");
+$db->exec("CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT NOT NULL)");
+$db->exec("CREATE INDEX IF NOT EXISTS idx_msg_created ON messages(created_at DESC)");
+
+function setting(PDO $db, string $k):?string {
+$s = $db->prepare('SELECT v FROM settings WHERE k=?');
+$s->execute([$k]);
+$v = $s->fetchColumn();
+return $v === false? null: (string)$v;
+}
+function set_setting(PDO $db, string $k, string $v): void {
+$db->prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v')->execute([$k, $v]);
+}
+function h($s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');}
+function csrf(): string {
+if (empty($_SESSION['csrf'])) { $_SESSION['csrf'] = bin2hex(random_bytes(16));}
+return $_SESSION['csrf'];
+}
+function check_csrf(): void {
+if (!hash_equals($_SESSION['csrf']?? '', $_POST['csrf']?? '')) { exit('请求已过期，请返回刷新重试。');}
+}
+function flash(string $msg): void { $_SESSION['flash'] = $msg;}
+function take_flash():?string { $m = $_SESSION['flash']?? null; unset($_SESSION['flash']); return $m;}
+function redirect(string $url): void { header('Location: '. $url); exit;}
+function client_ip(): string { return $_SERVER['REMOTE_ADDR']?? '';}
+
+$types = ['报修', '建议', '投诉', '呼叫网管', '其他'];
+$isAdminPage = isset($_GET['admin']);
+$adminHash = setting($db, 'admin_password_hash');
+$isLoggedIn =!empty($_SESSION['admin']);
+
+/* ---------------- POST 处理 ---------------- */
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+check_csrf();
+$action = $_POST['action']?? '';
+
+if ($action === 'submit') { // 顾客留言
+if (!empty($_POST['website'])) { redirect('?ok=1');} // 蜜罐
+$pc = mb_substr(trim($_POST['pc']?? ''), 0, 20);
+$type = in_array($_POST['type']?? '', $types, true)? $_POST['type']: '其他';
+$content = mb_substr(trim($_POST['content']?? ''), 0, 1000);
+if ($content === '') { flash('留言内容不能为空。'); redirect('?pc='. urlencode($pc));}
+$s = $db->prepare("SELECT COUNT(*) FROM messages WHERE ip=? AND created_at > datetime('now','-1 minute')");
+$s->execute([client_ip()]);
+if ((int)$s->fetchColumn() >= 3) { flash('提交太频繁了，请稍等一分钟再试。'); redirect('?pc='. urlencode($pc));}
+$token = bin2hex(random_bytes(16));
+$db->prepare('INSERT INTO messages(pc,type,content,token_hash,ip,created_at) VALUES(?,?,?,?,?,?)')
+->execute([$pc, $type, $content, hash('sha256', $token), client_ip(), date('Y-m-d H:i:s')]);
+$_SESSION['my_tokens'][] = $token;
+flash('留言已提交，网管看到后会处理。回复会显示在本页下方。');
+redirect('?ok=1'. ($pc!== ''? '&pc='. urlencode($pc): ''));
+}
+
+if ($action === 'setup' && $adminHash === null) { // 首次设置密码
+$pw = $_POST['password']?? '';
+if (mb_strlen($pw) < 6) { flash('密码至少 6 位。'); redirect('?admin');}
+if ($pw!== ($_POST['password2']?? '')) { flash('两次输入的密码不一致。'); redirect('?admin');}
+set_setting($db, 'admin_password_hash', password_hash($pw, PASSWORD_DEFAULT));
+session_regenerate_id(true);
+$_SESSION['admin'] = true;
+flash('管理员密码已设置。');
+redirect('?admin');
+}
+
+if ($action === 'login') {
+$fails = $_SESSION['login_fails']?? 0;
+if ($fails >= 5 && time() - ($_SESSION['login_lock']?? 0) < 300) {
+flash('登录失败次数过多，请 5 分钟后再试。'); redirect('?admin');
+}
+if ($adminHash!== null && password_verify($_POST['password']?? '', $adminHash)) {
+session_regenerate_id(true);
+$_SESSION['admin'] = true;
+unset($_SESSION['login_fails'], $_SESSION['login_lock']);
+redirect('?admin');
+}
+$_SESSION['login_fails'] = $fails + 1;
+if ($_SESSION['login_fails'] >= 5) { $_SESSION['login_lock'] = time();}
+flash('密码不正确。');
+redirect('?admin');
+}
+
+if ($isLoggedIn) {
+$id = (int)($_POST['id']?? 0);
+if ($action === 'logout') { $_SESSION = []; session_destroy(); redirect('?admin');}
+if ($action === 'toggle' && $id > 0) {
+$db->prepare('UPDATE messages SET status=1-status WHERE id=?')->execute([$id]);
+redirect('?admin'. (($_POST['filter']?? '') === 'open'? '&filter=open': ''));
+}
+if ($action === 'reply' && $id > 0) {
+$reply = mb_substr(trim($_POST['reply']?? ''), 0, 1000);
+$db->prepare('UPDATE messages SET reply=?, reply_at=?, status=1 WHERE id=?')
+->execute([$reply, $reply === ''? null: date('Y-m-d H:i:s'), $id]);
+flash('回复已保存。');
+redirect('?admin'. (($_POST['filter']?? '') === 'open'? '&filter=open': ''));
+}
+if ($action === 'delete' && $id > 0) {
+$db->prepare('DELETE FROM messages WHERE id=?')->execute([$id]);
+flash('留言已删除。');
+redirect('?admin'. (($_POST['filter']?? '') === 'open'? '&filter=open': ''));
+}
+if ($action === 'change_password') {
+$pw = $_POST['password']?? '';
+if (!password_verify($_POST['old_password']?? '', (string)$adminHash)) { flash('原密码不正确。');}
+elseif (mb_strlen($pw) < 6) { flash('新密码至少 6 位。');}
+elseif ($pw!== ($_POST['password2']?? '')) { flash('两次输入的新密码不一致。');}
+else { set_setting($db, 'admin_password_hash', password_hash($pw, PASSWORD_DEFAULT)); flash('密码已修改。');}
+redirect('?admin');
+}
+}
+redirect($isAdminPage? '?admin': '?');
+}
+
+/* 新留言数接口（后台自动刷新用） */
+if (isset($_GET['api']) && $_GET['api'] === 'count' && $isLoggedIn) {
+header('Content-Type: application/json');
+$open = (int)$db->query('SELECT COUNT(*) FROM messages WHERE status=0')->fetchColumn();
+$max = (int)$db->query('SELECT COALESCE(MAX(id),0) FROM messages')->fetchColumn();
+echo json_encode(['open' => $open, 'max' => $max]);
+exit;
+}
+
+$flash = take_flash();
+?>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= h(APP_NAME)?><?= $isAdminPage? ' · 后台': ''?></title>
+<style>
+:root{--green:#20a53a;--green-dark:#178a2f;--border:#dcdfe6;--text:#303133;--muted:#909399;--bg:#f5f7fa;--red:#f56c6c}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+.wrap{max-width:720px;margin:0 auto;padding:20px 14px 40px}
+h1{font-size:22px;margin:8px 0 4px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+.card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:18px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+label:first-child{margin-top:0}
+input[type=text],input[type=password],select,textarea{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:6px;font-size:15px;font-family:inherit;background:#fff}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green)}
+.row{display:flex;gap:12px}.row>div{flex:1}
+.btn{display:inline-block;background:#fff;color:var(--green);border:1px solid var(--green);border-radius:6px;padding:8px 22px;font-size:15px;cursor:pointer;font-family:inherit;text-decoration:none;line-height:1.4}
+.btn:hover,.btn:active{background:var(--green);color:#fff}
+.btn.small{padding:4px 14px;font-size:13px}
+.btn.danger{color:var(--red);border-color:var(--red)}
+.btn.danger:hover{background:var(--red);color:#fff}
+.btn.gray{color:#606266;border-color:var(--border)}
+.btn.gray:hover{background:#f0f2f5;color:#606266}
+.flash{background:#f0f9eb;border:1px solid #c2e7b0;color:#529b2e;border-radius:6px;padding:10px 14px;margin-bottom:14px}
+.msg{border-left:3px solid var(--border);padding:10px 0 10px 14px;margin-bottom:6px}
+.msg.open{border-left-color:var(--green)}
+.meta{font-size:13px;color:var(--muted);margin-bottom:4px}
+.tag{display:inline-block;background:#f0f9eb;color:var(--green-dark);border:1px solid #c2e7b0;border-radius:4px;padding:0 7px;font-size:12px;margin-right:6px}
+.tag.done{background:#f4f4f5;color:var(--muted);border-color:var(--border)}
+.content{white-space:pre-wrap;word-break:break-word}
+.reply{background:#f5f7fa;border-radius:6px;padding:8px 12px;margin-top:8px;font-size:14px}
+.reply b{color:var(--green-dark)}
+.ops{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.ops form{display:inline}
+.reply-form{display:flex;gap:8px;margin-top:10px}
+.reply-form input{flex:1}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.toolbar.spacer{flex:1}
+.empty{color:var(--muted);text-align:center;padding:30px 0}
+.foot{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
+.foot a{color:var(--muted)}
+.hp{position:absolute;left:-9999px}
+details{margin-top:14px}summary{cursor:pointer;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<?php if (!$isAdminPage): /* ---------- 顾客端 ---------- */?>
+<h1><?= h(APP_NAME)?></h1>
+<div class="sub">机器有问题、有建议，直接留言，网管看到就处理。</div>
+<?php if ($flash):?><div class="flash"><?= h($flash)?></div><?php endif;?>
+<div class="card">
+<form method="post">
+<input type="hidden" name="csrf" value="<?= h(csrf())?>">
+<input type="hidden" name="action" value="submit">
+<input class="hp" type="text" name="website" tabindex="-1" autocomplete="off">
+<div class="row">
+<div>
+<label>机号</label>
+<input type="text" name="pc" value="<?= h($_GET['pc']?? '')?>" placeholder="如 12" maxlength="20">
+</div>
+<div>
+<label>类型</label>
+<select name="type">
+<?php foreach ($types as $t):?><option><?= h($t)?></option><?php endforeach;?>
+</select>
+</div>
+</div>
+<label>留言内容</label>
+<textarea name="content" maxlength="1000" placeholder="写清楚一点，网管处理得更快…" required></textarea>
+<div style="margin-top:16px"><button class="btn" type="submit">提交留言</button></div>
+</form>
+</div>
+<?php
+$tokens = $_SESSION['my_tokens']?? [];
+if ($tokens) {
+$in = implode(',', array_fill(0, count($tokens), '?'));
+$s = $db->prepare("SELECT * FROM messages WHERE token_hash IN ($in) ORDER BY id DESC LIMIT 10");
+$s->execute(array_map(function($t){ return hash('sha256', $t); }, $tokens));
+$mine = $s->fetchAll(PDO::FETCH_ASSOC);
+} else { $mine = [];}
+?>
+<?php if ($mine):?>
+<div class="card">
+<div style="font-weight:600;margin-bottom:8px">我的留言</div>
+<?php foreach ($mine as $m):?>
+<div class="msg <?= $m['status']? '': 'open'?>">
+<div class="meta"><span class="tag <?= $m['status']? 'done': ''?>"><?= h($m['type'])?></span>
+<?= $m['pc']!== ''? h($m['pc']). ' 号机 · ': ''?><?= h($m['created_at'])?> · <?= $m['status']? '已处理': '待处理'?></div>
+<div class="content"><?= h($m['content'])?></div>
+<?php if ($m['reply']!== ''):?><div class="reply"><b>网管回复：</b><?= h($m['reply'])?></div><?php endif;?>
+</div>
+<?php endforeach;?>
+</div>
+<?php endif;?>
+<div class="foot"><?= h(APP_NAME)?> v<?= h(APP_VERSION)?> · <a href="?admin">网管入口</a></div>
+
+<?php elseif ($adminHash === null): /* ---------- 首次设置 ---------- */?>
+<h1>设置管理员密码</h1>
+<div class="sub">第一次使用，先设置后台密码（至少 6 位）。</div>
+<?php if ($flash):?><div class="flash"><?= h($flash)?></div><?php endif;?>
+<div class="card">
+<form method="post">
+<input type="hidden" name="csrf" value="<?= h(csrf())?>">
+<input type="hidden" name="action" value="setup">
+<label>管理员密码</label>
+<input type="password" name="password" required autofocus>
+<label>再输一次</label>
+<input type="password" name="password2" required>
+<div style="margin-top:16px"><button class="btn" type="submit">保存设置</button></div>
+</form>
+</div>
+
+<?php elseif (!$isLoggedIn): /* ---------- 登录 ---------- */?>
+<h1>网管登录</h1>
+<div class="sub">输入管理员密码查看留言。</div>
+<?php if ($flash):?><div class="flash"><?= h($flash)?></div><?php endif;?>
+<div class="card">
+<form method="post">
+<input type="hidden" name="csrf" value="<?= h(csrf())?>">
+<input type="hidden" name="action" value="login">
+<label>管理员密码</label>
+<input type="password" name="password" required autofocus>
+<div style="margin-top:16px"><button class="btn" type="submit">登录</button></div>
+</form>
+</div>
+
+<?php else: /* ---------- 后台 ---------- */?>
+<?php
+$filter = ($_GET['filter']?? '') === 'open'? 'open': 'all';
+$openCount = (int)$db->query('SELECT COUNT(*) FROM messages WHERE status=0')->fetchColumn();
+$maxId = (int)$db->query('SELECT COALESCE(MAX(id),0) FROM messages')->fetchColumn();
+$sql = 'SELECT * FROM messages'. ($filter === 'open'? ' WHERE status=0': ''). ' ORDER BY status ASC, id DESC LIMIT 200';
+$list = $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+?>
+<h1>留言管理</h1>
+<div class="sub">未处理 <b id="open-count" style="color:var(--green-dark)"><?= $openCount?></b> 条 · 页面会自动检查新留言，有新留言会响提示音。</div>
+<?php if ($flash):?><div class="flash"><?= h($flash)?></div><?php endif;?>
+<div class="toolbar">
+<a class="btn small <?= $filter === 'all'? '': 'gray'?>" href="?admin">全部</a>
+<a class="btn small <?= $filter === 'open'? '': 'gray'?>" href="?admin&filter=open">未处理（<?= $openCount?>）</a>
+<span class="spacer"></span>
+<form method="post" style="display:inline">
+<input type="hidden" name="csrf" value="<?= h(csrf())?>">
+<input type="hidden" name="action" value="logout">
+<button class="btn small gray" type="submit">退出登录</button>
+</form>
+</div>
+<div class="card">
+<?php if (!$list):?><div class="empty">暂无留言</div><?php endif;?>
+<?php foreach ($list as $m):?>
+<div class="msg <?= $m['status']? '': 'open'?>">
+<div class="meta"><span class="tag <?= $m['status']? 'done': ''?>"><?= h($m['type'])?></span>
+<b><?= $m['pc']!== ''? h($m['pc']). ' 号机': '未填机号'?></b> · <?= h($m['created_at'])?> · <?= $m['status']? '已处理': '未处理'?></div>
+<div class="content"><?= h($m['content'])?></div>
+<?php if ($m['reply']!== ''):?><div class="reply"><b>已回复：</b><?= h($m['reply'])?> <span style="color:var(--muted)">（<?= h($m['reply_at'])?>）</span></div><?php endif;?>
+<form class="reply-form" method="post">
+<input type="hidden" name="csrf" value="<?= h(csrf())?>">
+<input type="hidden" name="action" value="reply">
+<input type="hidden" name="id" value="<?= (int)$m['id']?>">
+<input type="hidden" name="filter" value="<?= h($filter)?>">
+<input type="text" name="reply" value="<?= h($m['reply'])?>" placeholder="回复顾客（可空）" maxlength="1000">
+<button class="btn small" type="submit">回复</button>
+</form>
+<div class="ops">
+<form method="post">
+<input type="hidden" name="csrf" value="<?= h(csrf())?>">
+<input type="hidden" name="action" value="toggle">
+<input type="hidden" name="id" value="<?= (int)$m['id']?>">
+<input type="hidden" name="filter" value="<?= h($filter)?>">
+<button class="btn small" type="submit"><?= $m['status']? '标为未处理': '标记已处理'?></button>
+</form>
+<form method="post" onsubmit="return confirm('确定删除这条留言？')">
+<input type="hidden" name="csrf" value="<?= h(csrf())?>">
+<input type="hidden" name="action" value="delete">
+<input type="hidden" name="id" value="<?= (int)$m['id']?>">
+<input type="hidden" name="filter" value="<?= h($filter)?>">
+<button class="btn small danger" type="submit">删除</button>
+</form>
+</div>
+</div>
+<?php endforeach;?>
+</div>
+<details>
+<summary>修改管理员密码</summary>
+<div class="card" style="margin-top:10px">
+<form method="post">
+<input type="hidden" name="csrf" value="<?= h(csrf())?>">
+<input type="hidden" name="action" value="change_password">
+<label>原密码</label><input type="password" name="old_password" required>
+<label>新密码</label><input type="password" name="password" required>
+<label>再输一次新密码</label><input type="password" name="password2" required>
+<div style="margin-top:14px"><button class="btn" type="submit">保存设置</button></div>
+</form>
+</div>
+</details>
+<div class="foot"><?= h(APP_NAME)?> v<?= h(APP_VERSION)?> · <a href="?">顾客留言页</a></div>
+<script>
+var lastMax = <?= $maxId?>, baseTitle = document.title;
+function beep(){try{var c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();
+o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=0.15;o.start();o.stop(c.currentTime+0.25);}catch(e){}}
+setInterval(function(){
+fetch('?admin&api=count').then(function(r){return r.json();}).then(function(d){
+document.getElementById('open-count').textContent=d.open;
+if(d.max>lastMax){lastMax=d.max;beep();document.title=''+baseTitle;
+setTimeout(function(){location.reload();},600);}
+}).catch(function(){});
+},15000);
+</script>
+<?php endif;?>
+</div>
+</body>
+</html>
