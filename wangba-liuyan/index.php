@@ -1,6 +1,6 @@
 <?php
 /**
-* 网吧留言系统 v1.0.0
+* 网吧留言系统 v1.1.0
 * 单文件 PHP + SQLite，零依赖。PHP 7.3+（需 pdo_sqlite 扩展）。
 * 顾客留言：index.php?pc=12（pc 为机号，可省略）
 * 管理后台：index.php?admin（首次访问设置管理员密码）
@@ -8,7 +8,7 @@
 declare(strict_types=1);
 
 define('APP_NAME', '网吧留言');
-define('APP_VERSION', '1.0.0');
+define('APP_VERSION', '1.1.0');
 define('DATA_DIR', __DIR__. '/data');
 define('DB_FILE', DATA_DIR. '/messages.db');
 
@@ -60,7 +60,97 @@ function take_flash():?string { $m = $_SESSION['flash']?? null; unset($_SESSION[
 function redirect(string $url): void { header('Location: '. $url); exit;}
 function client_ip(): string { return $_SERVER['REMOTE_ADDR']?? '';}
 
-$types = ['报修', '建议', '投诉', '呼叫网管', '其他'];
+
+/* ---------------- 设置与通知 ---------------- */
+function cfg(PDO $db, string $k, string $def = ''): string {
+    $v = setting($db, $k);
+    return $v === null ? $def : $v;
+}
+function send_webhook(string $url, string $title, string $text): bool {
+    if ($url === '' || !preg_match('#^https?://#i', $url)) { return false; }
+    $host = strtolower((string)parse_url($url, PHP_URL_HOST));
+    if (strpos($host, 'qyapi.weixin.qq.com') !== false) {
+        $payload = ['msgtype' => 'text', 'text' => ['content' => $title . "\n" . $text]];
+    } elseif (strpos($host, 'pushplus') !== false) {
+        $payload = ['title' => $title, 'content' => $text, 'template' => 'txt'];
+    } else { // Server酱及通用 Webhook
+        $payload = ['title' => $title, 'desp' => $text, 'content' => $text, 'text' => $title . "\n" . $text];
+    }
+    $ctx = stream_context_create(['http' => [
+        'method' => 'POST', 'timeout' => 5, 'ignore_errors' => true,
+        'header' => "Content-Type: application/json\r\n",
+        'content' => json_encode($payload, JSON_UNESCAPED_UNICODE),
+    ]]);
+    return @file_get_contents($url, false, $ctx) !== false;
+}
+function smtp_read($fp): string {
+    $data = '';
+    while (($line = fgets($fp, 512)) !== false) {
+        $data .= $line;
+        if (isset($line[3]) && $line[3] === ' ') { break; }
+    }
+    return $data;
+}
+function smtp_cmd($fp, string $cmd, array $ok): bool {
+    fwrite($fp, $cmd . "\r\n");
+    $resp = smtp_read($fp);
+    return in_array((int)substr($resp, 0, 3), $ok, true);
+}
+function send_email(array $c, string $subject, string $body): bool {
+    $host = trim($c['host'] ?? ''); $port = (int)($c['port'] ?? 465);
+    $user = trim($c['user'] ?? ''); $pass = (string)($c['pass'] ?? '');
+    $from = trim($c['from'] ?? '') ?: $user; $to = trim($c['to'] ?? '');
+    $enc = $c['enc'] ?? 'ssl';
+    if ($host === '' || $user === '' || $pass === '' || $to === '') { return false; }
+    $remote = ($enc === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port;
+    $fp = @stream_socket_client($remote, $errno, $errstr, 5, STREAM_CLIENT_CONNECT,
+        stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]));
+    if (!$fp) { return false; }
+    stream_set_timeout($fp, 5);
+    $ok = (int)substr(smtp_read($fp), 0, 3) === 220;
+    $ehloHost = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    if ($ok) { $ok = smtp_cmd($fp, 'EHLO ' . $ehloHost, [250]); }
+    if ($ok && $enc === 'tls') {
+        $ok = smtp_cmd($fp, 'STARTTLS', [220])
+            && stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)
+            && smtp_cmd($fp, 'EHLO ' . $ehloHost, [250]);
+    }
+    if ($ok) { $ok = smtp_cmd($fp, 'AUTH LOGIN', [334]); }
+    if ($ok) { $ok = smtp_cmd($fp, base64_encode($user), [334]); }
+    if ($ok) { $ok = smtp_cmd($fp, base64_encode($pass), [235]); }
+    if ($ok) { $ok = smtp_cmd($fp, 'MAIL FROM:<' . $from . '>', [250]); }
+    if ($ok) { $ok = smtp_cmd($fp, 'RCPT TO:<' . $to . '>', [250, 251]); }
+    if ($ok) { $ok = smtp_cmd($fp, 'DATA', [354]); }
+    if ($ok) {
+        $headers = 'From: ' . $from . "\r\nTo: " . $to . "\r\nSubject: =?UTF-8?B?" . base64_encode($subject)
+            . "?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n";
+        $ok = smtp_cmd($fp, $headers . str_replace("\n.", "\n..", $body) . "\r\n.", [250]);
+    }
+    @fwrite($fp, "QUIT\r\n");
+    fclose($fp);
+    return $ok;
+}
+function notify_new_message(PDO $db, string $pc, string $type, string $content): void {
+    $title = '【网吧留言】' . ($pc !== '' ? $pc . ' 号机' : '未填机号') . ' · ' . $type;
+    $text = $content . "\n\n时间：" . date('Y-m-d H:i:s');
+    $url = cfg($db, 'notify_webhook');
+    if ($url !== '') { send_webhook($url, $title, $text); }
+    if (cfg($db, 'notify_email_on') === '1') {
+        send_email([
+            'host' => cfg($db, 'smtp_host', 'smtp.qq.com'), 'port' => cfg($db, 'smtp_port', '465'),
+            'enc' => cfg($db, 'smtp_enc', 'ssl'), 'user' => cfg($db, 'smtp_user'),
+            'pass' => cfg($db, 'smtp_pass'), 'from' => cfg($db, 'smtp_from'), 'to' => cfg($db, 'notify_email_to'),
+        ], $title, $text);
+    }
+}
+
+$allTypes = ['报修', '建议', '投诉', '呼叫网管', '其他'];
+$enabledTypes = json_decode(cfg($db, 'enabled_types', ''), true);
+if (!is_array($enabledTypes) || !$enabledTypes) { $enabledTypes = $allTypes; }
+$enabledTypes = array_values(array_intersect($allTypes, $enabledTypes));
+if (!$enabledTypes) { $enabledTypes = $allTypes; }
+$types = $enabledTypes;
+$visibility = cfg($db, 'visibility', 'admin');
 $isAdminPage = isset($_GET['admin']);
 $adminHash = setting($db, 'admin_password_hash');
 $isLoggedIn =!empty($_SESSION['admin']);
@@ -73,7 +163,7 @@ $action = $_POST['action']?? '';
 if ($action === 'submit') { // 顾客留言
 if (!empty($_POST['website'])) { redirect('?ok=1');} // 蜜罐
 $pc = mb_substr(trim($_POST['pc']?? ''), 0, 20);
-$type = in_array($_POST['type']?? '', $types, true)? $_POST['type']: '其他';
+$type = in_array($_POST['type']?? '', $types, true)? $_POST['type']: $types[0];
 $content = mb_substr(trim($_POST['content']?? ''), 0, 1000);
 if ($content === '') { flash('留言内容不能为空。'); redirect('?pc='. urlencode($pc));}
 $s = $db->prepare("SELECT COUNT(*) FROM messages WHERE ip=? AND created_at > datetime('now','-1 minute')");
@@ -83,6 +173,7 @@ $token = bin2hex(random_bytes(16));
 $db->prepare('INSERT INTO messages(pc,type,content,token_hash,ip,created_at) VALUES(?,?,?,?,?,?)')
 ->execute([$pc, $type, $content, hash('sha256', $token), client_ip(), date('Y-m-d H:i:s')]);
 $_SESSION['my_tokens'][] = $token;
+notify_new_message($db, $pc, $type, $content);
 flash('留言已提交，网管看到后会处理。回复会显示在本页下方。');
 redirect('?ok=1'. ($pc!== ''? '&pc='. urlencode($pc): ''));
 }
@@ -134,6 +225,37 @@ $db->prepare('DELETE FROM messages WHERE id=?')->execute([$id]);
 flash('留言已删除。');
 redirect('?admin'. (($_POST['filter']?? '') === 'open'? '&filter=open': ''));
 }
+
+if ($action === 'save_settings') {
+    $sel = array_values(array_intersect($allTypes, (array)($_POST['enabled_types'] ?? [])));
+    if (!$sel) { flash('至少勾选一个留言类型。'); redirect('?admin'); }
+    set_setting($db, 'enabled_types', json_encode($sel, JSON_UNESCAPED_UNICODE));
+    set_setting($db, 'visibility', (($_POST['visibility'] ?? '') === 'public') ? 'public' : 'admin');
+    set_setting($db, 'notify_webhook', trim($_POST['notify_webhook'] ?? ''));
+    set_setting($db, 'notify_email_on', !empty($_POST['notify_email_on']) ? '1' : '0');
+    set_setting($db, 'smtp_host', trim($_POST['smtp_host'] ?? 'smtp.qq.com'));
+    set_setting($db, 'smtp_port', (string)max(1, (int)($_POST['smtp_port'] ?? 465)));
+    set_setting($db, 'smtp_enc', in_array($_POST['smtp_enc'] ?? '', ['ssl', 'tls', 'none'], true) ? $_POST['smtp_enc'] : 'ssl');
+    set_setting($db, 'smtp_user', trim($_POST['smtp_user'] ?? ''));
+    if (($_POST['smtp_pass'] ?? '') !== '') { set_setting($db, 'smtp_pass', $_POST['smtp_pass']); }
+    set_setting($db, 'smtp_from', trim($_POST['smtp_from'] ?? ''));
+    set_setting($db, 'notify_email_to', trim($_POST['notify_email_to'] ?? ''));
+    flash('设置已保存。');
+    redirect('?admin');
+}
+if ($action === 'test_notify') {
+    $sent = [];
+    $url = cfg($db, 'notify_webhook');
+    if ($url !== '') { $sent[] = 'Webhook' . (send_webhook($url, '【网吧留言】测试提醒', '这是一条测试提醒，收到说明推送通道正常。') ? '已发送' : '发送失败'); }
+    if (cfg($db, 'notify_email_on') === '1') {
+        $ok = send_email(['host'=>cfg($db,'smtp_host','smtp.qq.com'),'port'=>cfg($db,'smtp_port','465'),'enc'=>cfg($db,'smtp_enc','ssl'),
+            'user'=>cfg($db,'smtp_user'),'pass'=>cfg($db,'smtp_pass'),'from'=>cfg($db,'smtp_from'),'to'=>cfg($db,'notify_email_to')],
+            '【网吧留言】测试提醒', '这是一条测试提醒，收到说明邮件通道正常。');
+        $sent[] = '邮件' . ($ok ? '已发送' : '发送失败（检查 SMTP 地址、授权码和收件邮箱）');
+    }
+    flash($sent ? implode('；', $sent) . '。' : '还没有配置任何提醒通道，先保存设置再测试。');
+    redirect('?admin');
+}
 if ($action === 'change_password') {
 $pw = $_POST['password']?? '';
 if (!password_verify($_POST['old_password']?? '', (string)$adminHash)) { flash('原密码不正确。');}
@@ -167,7 +289,7 @@ $flash = take_flash();
 :root{--green:#20a53a;--green-dark:#178a2f;--border:#dcdfe6;--text:#303133;--muted:#909399;--bg:#f5f7fa;--red:#f56c6c}
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:15px}
-.wrap{max-width:720px;margin:0 auto;padding:20px 14px 40px}
+.wrap{max-width:980px;margin:0 auto;padding:20px 14px 40px}
 h1{font-size:22px;margin:8px 0 4px}
 .sub{color:var(--muted);font-size:13px;margin-bottom:16px}
 .card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:18px;margin-bottom:14px}
@@ -203,7 +325,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green)}
 .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
 .foot a{color:var(--muted)}
 .hp{position:absolute;left:-9999px}
-details{margin-top:14px}summary{cursor:pointer;color:var(--muted);font-size:13px}
+.checks{display:flex;gap:16px;flex-wrap:wrap;margin:6px 0 4px}.checks label{display:flex;align-items:center;gap:6px;margin:0;font-size:15px;color:var(--text);cursor:pointer}.checks input{width:17px;height:17px;accent-color:var(--green)}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:640px){.grid2{grid-template-columns:1fr}}details{margin-top:14px}summary{cursor:pointer;color:var(--muted);font-size:13px}
 </style>
 </head>
 <body>
@@ -236,7 +358,9 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--muted);font-size:13px
 </div>
 <?php
 $tokens = $_SESSION['my_tokens']?? [];
-if ($tokens) {
+if ($visibility === 'public') {
+$mine = $db->query('SELECT * FROM messages ORDER BY id DESC LIMIT 50')->fetchAll(PDO::FETCH_ASSOC);
+} elseif ($tokens) {
 $in = implode(',', array_fill(0, count($tokens), '?'));
 $s = $db->prepare("SELECT * FROM messages WHERE token_hash IN ($in) ORDER BY id DESC LIMIT 10");
 $s->execute(array_map(function($t){ return hash('sha256', $t); }, $tokens));
@@ -245,7 +369,7 @@ $mine = $s->fetchAll(PDO::FETCH_ASSOC);
 ?>
 <?php if ($mine):?>
 <div class="card">
-<div style="font-weight:600;margin-bottom:8px">我的留言</div>
+<div style="font-weight:600;margin-bottom:8px"><?= $visibility === 'public' ? '大家的留言' : '我的留言' ?></div>
 <?php foreach ($mine as $m):?>
 <div class="msg <?= $m['status']? '': 'open'?>">
 <div class="meta"><span class="tag <?= $m['status']? 'done': ''?>"><?= h($m['type'])?></span>
@@ -344,6 +468,53 @@ $list = $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
 </div>
 <?php endforeach;?>
 </div>
+
+<details>
+<summary>系统设置（留言类型 / 公开范围 / 新留言提醒）</summary>
+<div class="card" style="margin-top:10px">
+<form method="post">
+<input type="hidden" name="csrf" value="<?= h(csrf()) ?>">
+<input type="hidden" name="action" value="save_settings">
+<label>顾客端显示的留言类型（勾选才显示）</label>
+<div class="checks">
+<?php foreach ($allTypes as $t): ?>
+<label><input type="checkbox" name="enabled_types[]" value="<?= h($t) ?>" <?= in_array($t, $enabledTypes, true) ? 'checked' : '' ?>><?= h($t) ?></label>
+<?php endforeach; ?>
+</div>
+<label>留言可见范围</label>
+<div class="checks">
+<label><input type="radio" name="visibility" value="admin" <?= $visibility !== 'public' ? 'checked' : '' ?>>仅管理员可见（顾客只能看自己的）</label>
+<label><input type="radio" name="visibility" value="public" <?= $visibility === 'public' ? 'checked' : '' ?>>公开，所有人可见</label>
+</div>
+<label>新留言提醒 · Webhook 地址（Server酱 / PushPlus / 企业微信机器人，推到微信或 QQ 类工具，留空不启用）</label>
+<input type="text" name="notify_webhook" value="<?= h(cfg($db, 'notify_webhook')) ?>" placeholder="如 https://sctapi.ftqq.com/你的SendKey.send 或 PushPlus / 企业微信机器人地址">
+<label>新留言提醒 · 邮件</label>
+<div class="checks"><label><input type="checkbox" name="notify_email_on" value="1" <?= cfg($db, 'notify_email_on') === '1' ? 'checked' : '' ?>>启用邮件提醒</label></div>
+<div class="grid2">
+<div><label>SMTP 服务器（QQ邮箱填 smtp.qq.com）</label><input type="text" name="smtp_host" value="<?= h(cfg($db, 'smtp_host', 'smtp.qq.com')) ?>"></div>
+<div><label>端口</label><input type="text" name="smtp_port" value="<?= h(cfg($db, 'smtp_port', '465')) ?>"></div>
+<div><label>加密方式</label><select name="smtp_enc">
+<option value="ssl" <?= cfg($db, 'smtp_enc', 'ssl') === 'ssl' ? 'selected' : '' ?>>SSL（465）</option>
+<option value="tls" <?= cfg($db, 'smtp_enc', 'ssl') === 'tls' ? 'selected' : '' ?>>STARTTLS（587）</option>
+<option value="none" <?= cfg($db, 'smtp_enc', 'ssl') === 'none' ? 'selected' : '' ?>>不加密（25）</option>
+</select></div>
+<div><label>发件邮箱账号</label><input type="text" name="smtp_user" value="<?= h(cfg($db, 'smtp_user')) ?>" placeholder="如 123456@qq.com"></div>
+<div><label>SMTP 授权码（QQ邮箱在设置里开启 SMTP 后生成，不是登录密码；留空不修改）</label><input type="password" name="smtp_pass" value="" placeholder="<?= cfg($db, 'smtp_pass') !== '' ? '已保存，留空不修改' : '填授权码' ?>"></div>
+<div><label>发件人（可空，默认同账号）</label><input type="text" name="smtp_from" value="<?= h(cfg($db, 'smtp_from')) ?>"></div>
+<div><label>接收提醒的邮箱</label><input type="text" name="notify_email_to" value="<?= h(cfg($db, 'notify_email_to')) ?>" placeholder="提醒发到这个邮箱"></div>
+</div>
+<div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+<button class="btn" type="submit">保存设置</button>
+</div>
+</form>
+<form method="post" style="margin-top:10px">
+<input type="hidden" name="csrf" value="<?= h(csrf()) ?>">
+<input type="hidden" name="action" value="test_notify">
+<button class="btn small" type="submit">发送测试提醒</button>
+<span style="color:var(--muted);font-size:13px">先保存设置，再点测试。</span>
+</form>
+</div>
+</details>
 <details>
 <summary>修改管理员密码</summary>
 <div class="card" style="margin-top:10px">
