@@ -649,9 +649,10 @@ if (!oss_is_logged_in($config)) {
     <!-- 右键菜单 -->
     <div id="ctxmenu" class="ctxmenu">
         <div class="ctx-item" id="ctxPreviewItem" onclick="ctxPreview()">预览</div>
-        <div class="ctx-item" onclick="ctxRename()">重命名</div>
-        <div class="ctx-item" onclick="ctxDownload()">下载</div>
-        <div class="ctx-item danger" onclick="ctxDelete()">删除</div>
+        <div class="ctx-item" id="ctxRenameItem" onclick="ctxRename()">重命名</div>
+        <div class="ctx-item" id="ctxDownloadItem" onclick="ctxDownload()">下载</div>
+        <div class="ctx-item danger" id="ctxDeleteItem" onclick="ctxDelete()">删除</div>
+        <div class="ctx-item danger" id="ctxDeleteFolderItem" style="display:none;" onclick="ctxDeleteFolder()">删除文件夹</div>
     </div>
 
     <!-- 设置面板 -->
@@ -1362,6 +1363,50 @@ if (!oss_is_logged_in($config)) {
             } catch (e) { toast(errMsg(e), 'r'); }
         }
 
+        // ============ 删除文件夹（递归） ============
+        function folderStats(folder) {
+            const objs = allFiles.filter(f => f.name.startsWith(folder));
+            const files = objs.filter(f => !f.name.endsWith('/') && !f.name.endsWith('/.keep'));
+            return { objects: objs.length, files: files.length };
+        }
+        // 删除后清理本地状态：勾选、草稿、上次文件；当前目录/文件在被删范围内则回上级并清空中间区
+        function afterFolderDeleted(folder) {
+            [...selected].forEach(n => { if (n.startsWith(folder)) selected.delete(n); });
+            allFiles.forEach(f => {
+                if (f.name.startsWith(folder)) {
+                    localStorage.removeItem(draftKey(f.name)); forgetLastFile(f.name);
+                }
+            });
+            updBatchBtn();
+            if (curDir.startsWith(folder)) {
+                const parent = folder.replace(/\/$/, '').split('/').slice(0, -1).join('/');
+                curDir = parent ? parent + '/' : '';
+                clearEditorState();
+            } else if ((curFile && curFile.startsWith(folder))
+                || (previewName && previewName.startsWith(folder))) {
+                clearEditorState();
+            }
+        }
+        async function deleteFolderByName(folder) {
+            if (!folder || !folder.endsWith('/')) return;
+            const st = folderStats(folder);
+            if (!confirm(`确定删除文件夹「${folder}」吗？\n将递归删除其中全部 ${st.files} 个文件（共 ${st.objects} 个对象，含子文件夹），此操作不可撤销！`)) return;
+            if ((curFile && curFile.startsWith(folder)) && !confirmDiscard()) return;
+            setStatus('loading', '删除文件夹中...');
+            try {
+                const fd = new FormData();
+                fd.append('action', 'deleteFolder');
+                fd.append('folder', folder);
+                const r = await postApi(fd);
+                toast(r.message, r.code === 200 ? 'g' : 'r');
+                if (r.code === 200) {
+                    afterFolderDeleted(folder);
+                    setStatus('ok', '就绪');
+                    await refreshList();
+                } else setStatus('err', r.message || '删除失败');
+            } catch (e) { setStatus('err', errMsg(e)); toast(errMsg(e), 'r'); }
+        }
+
         // ============ 重命名文件 ============
         async function doRename(oldName, force, presetNew) {
             const nw = presetNew || prompt('重命名为（例如: doc.txt、folder/readme.md）:', oldName);
@@ -1538,11 +1583,15 @@ if (!oss_is_logged_in($config)) {
                     if (slash >= 0) folders.add(rest.slice(0, slash));
                     else files.push(f);
                 });
-                html = [...folders].sort().map(name =>
-                    `<div class="fitem folder" data-folder="${attr(name)}" title="进入文件夹 ${attr(curDir + name)}/">
+                html = [...folders].sort().map(name => {
+                    const full = curDir + name + '/';
+                    const checked = selected.has(full) ? ' checked' : '';
+                    return `<div class="fitem folder" data-folder="${attr(name)}" title="进入文件夹 ${attr(full)}">
+                        <input type="checkbox" class="fcheck" data-name="${attr(full)}"${checked} title="勾选后可批量删除（含文件夹内全部文件）">
                         <span class="fi">📁</span>
                         <span class="fn">${attr(name)}/</span>
-                    </div>`).join('')
+                    </div>`;
+                }).join('')
                     + files.map(fileRow).join('');
                 if (!html) html = '<div class="sb-empty">📭 此目录为空，新建文件/文件夹或上传后会显示在这里</div>';
             }
@@ -1568,7 +1617,14 @@ if (!oss_is_logged_in($config)) {
         }
         async function batchDelete() {
             if (!selected.size) return;
-            if (!confirm(`确定删除选中的 ${selected.size} 个文件吗？\n此操作不可撤销！`)) return;
+            const folderItems = [...selected].filter(n => n.endsWith('/'));
+            let extra = '';
+            if (folderItems.length) {
+                const cnt = folderItems.reduce((sum, f) => sum + folderStats(f).files, 0);
+                extra = `\n其中 ${folderItems.length} 个文件夹将递归删除其内全部文件（约 ${cnt} 个文件）！`;
+            }
+            if (!confirm(`确定删除选中的 ${selected.size} 项吗？${extra}\n此操作不可撤销！`)) return;
+            if (curFile && folderItems.some(f => curFile.startsWith(f)) && !confirmDiscard()) return;
             try {
                 const fd = new FormData();
                 fd.append('action', 'batchDelete');
@@ -1576,11 +1632,12 @@ if (!oss_is_logged_in($config)) {
                 const r = await postApi(fd);
                 toast(r.message, r.code === 200 ? 'g' : 'r');
                 if (r.code === 200) {
-                    (r.data.deleted || []).forEach(n => { selected.delete(n); localStorage.removeItem(draftKey(n)); forgetLastFile(n); });
-                    if (curFile && (r.data.deleted || []).includes(curFile)) {
-                        showEditView();
-                        ed.value=''; origin=''; curFile=''; curEtag=''; fp.value='';
-                        curn.textContent='—'; lastLineCount=-1; updLn(); updStats(); updateLink();
+                    const deleted = r.data.deleted || [];
+                    deleted.forEach(n => { selected.delete(n); localStorage.removeItem(draftKey(n)); forgetLastFile(n); });
+                    // 被删文件夹：当前目录在其内回上级、中间区清空（复用 afterFolderDeleted）
+                    deleted.filter(n => n.endsWith('/')).forEach(f => afterFolderDeleted(f));
+                    if (curFile && deleted.includes(curFile)) {
+                        clearEditorState();
                     }
                     updBatchBtn(); refreshList();
                 }
@@ -1745,10 +1802,14 @@ if (!oss_is_logged_in($config)) {
 
         // ============ 右键菜单 ============
         let ctxTarget = '';
-        function showCtx(e, name) {
+        function showCtx(e, name, isFolder) {
             e.preventDefault();
             ctxTarget = name;
-            document.getElementById('ctxPreviewItem').style.display = isImageFile(name) ? '' : 'none';
+            document.getElementById('ctxPreviewItem').style.display = (!isFolder && isImageFile(name)) ? '' : 'none';
+            document.getElementById('ctxRenameItem').style.display = isFolder ? 'none' : '';
+            document.getElementById('ctxDownloadItem').style.display = isFolder ? 'none' : '';
+            document.getElementById('ctxDeleteItem').style.display = isFolder ? 'none' : '';
+            document.getElementById('ctxDeleteFolderItem').style.display = isFolder ? '' : 'none';
             const m = document.getElementById('ctxmenu');
             m.style.display = 'block';
             const x = Math.min(e.clientX, window.innerWidth - 160);
@@ -1759,6 +1820,7 @@ if (!oss_is_logged_in($config)) {
         function hideCtx() { document.getElementById('ctxmenu').style.display = 'none'; }
         function ctxRename() { const n = ctxTarget; hideCtx(); doRename(n); }
         function ctxDelete() { const n = ctxTarget; hideCtx(); deleteFileByName(n, n === curFile); }
+        function ctxDeleteFolder() { const n = ctxTarget; hideCtx(); deleteFolderByName(n); }
         function ctxDownload() { const n = ctxTarget; hideCtx(); downloadByName(n); }
 
         // 列表事件委托
@@ -1775,7 +1837,9 @@ if (!oss_is_logged_in($config)) {
             const it = e.target.closest('.fitem'); if (it) openFromList(it.dataset.name);
         });
         document.getElementById('flist').addEventListener('contextmenu', e => {
-            const it = e.target.closest('.fitem:not(.folder)'); if (it) showCtx(e, it.dataset.name);
+            const fo = e.target.closest('.fitem.folder');
+            if (fo) { showCtx(e, curDir + fo.dataset.folder + '/', true); return; }
+            const it = e.target.closest('.fitem:not(.folder)'); if (it) showCtx(e, it.dataset.name, false);
         });
         document.addEventListener('click', () => { hideCtx(); hideNewMenu(); });
         document.addEventListener('contextmenu', e => { if (!e.target.closest('.fitem')) hideCtx(); });

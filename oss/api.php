@@ -428,7 +428,7 @@ define('LIST_MAX', 10000);
 $action = (string)($_GET['action'] ?? $_POST['action'] ?? '');
 
 // 写操作必须 POST + CSRF token
-$writeActions = ['setupAccount', 'logout', 'setBackend', 'save', 'delete', 'rename', 'upload', 'batchDelete', 'signUrl', 'createFolder', 'getSettings', 'saveSettings', 'testConnection', 'changePassword'];
+$writeActions = ['setupAccount', 'logout', 'setBackend', 'save', 'delete', 'rename', 'upload', 'batchDelete', 'deleteFolder', 'signUrl', 'createFolder', 'getSettings', 'saveSettings', 'testConnection', 'changePassword'];
 if (in_array($action, $writeActions, true)) {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
         sendJson(405, '该操作只允许 POST');
@@ -453,6 +453,7 @@ switch ($action) {
     case 'download':   doDownload();   break;
     case 'preview':    doPreview();    break;
     case 'batchDelete': doBatchDelete(); break;
+    case 'deleteFolder': doDeleteFolder(); break;
     case 'signUrl':    doSignUrl();    break;
     case 'createFolder': doCreateFolder(); break;
     case 'getSettings': doGetSettings(); break;
@@ -1360,21 +1361,130 @@ function doDelete() {
     upstreamFail('删除', $res);
 }
 
-/** 批量删除（files 为 JSON 数组） */
+/**
+ * 文件夹路径校验与规范化：拒绝空路径（防误删根目录）、. / .. 段、
+ * 空段（//）、反斜杠与控制字符；经 normalizeKey 应用 prefix 限制，
+ * 且不允许删除 prefix 本身（允许范围的根）。
+ */
+function normalizeFolderKey($raw) {
+    $raw = trim((string)$raw);
+    if (preg_match('/[\x00-\x1F\x7F]/', $raw) || strpos($raw, '\\') !== false) {
+        sendJson(400, '文件夹路径包含非法字符');
+    }
+    $raw = ltrim($raw, '/');
+    $trimmed = rtrim($raw, '/');
+    if ($trimmed === '' || $trimmed === '.') {
+        sendJson(400, '不能删除根目录，请指定要删除的文件夹');
+    }
+    foreach (explode('/', $trimmed) as $seg) {
+        if ($seg === '' || $seg === '.' || $seg === '..') {
+            sendJson(400, '文件夹路径不合法');
+        }
+    }
+    $key = normalizeKey($trimmed . '/');
+    if (KEY_PREFIX !== '' && $key === KEY_PREFIX) {
+        sendJson(400, '不能删除配置的根目录（prefix 本身）');
+    }
+    return $key;
+}
+
+/**
+ * 递归删除文件夹：分页列出前缀下全部对象（含 name/ 占位与 .keep），
+ * 逐个删除。四后端共用 storageRequest 的 list/delete，分页方式与 doList 一致
+ * （R2/Vercel continuation token/cursor，OSS/COS marker）。
+ * 返回 ['deleted'=>数量, 'failed'=>[key...]]；对象过多时返回 ['error'=>提示] 且不删任何东西。
+ */
+function deleteFolderRecursive($folderKey) {
+    $keys = [];
+    $marker = '';
+    while (true) {
+        $params = ['prefix' => $folderKey, 'max-keys' => 1000];
+        if ($marker !== '') $params['marker'] = $marker;
+        $res = storageRequest('GET', '', null, $params);
+        if (intval($res['code']) !== 200) {
+            error_log('删除文件夹列目录失败 HTTP ' . intval($res['code']) . ': ' . substr((string)$res['body'], 0, 500));
+            return ['error' => '列出文件夹内容失败（HTTP ' . intval($res['code']) . '），未删除任何文件'];
+        }
+        $xml = @simplexml_load_string((string)$res['body']);
+        if ($xml === false) {
+            return ['error' => '解析存储服务返回失败，未删除任何文件'];
+        }
+        $lastKey = '';
+        if (isset($xml->Contents)) {
+            foreach ($xml->Contents as $c) {
+                $k = (string)$c->Key;
+                $lastKey = $k;
+                // 安全兜底：只删目标前缀内的对象
+                if (strpos($k, $folderKey) === 0) $keys[] = $k;
+            }
+        }
+        if (count($keys) > 50000) {
+            return ['error' => '文件夹内对象超过 50000 个，数量过大，请分批删除子文件夹'];
+        }
+        $isTrunc = isset($xml->IsTruncated)
+            && strtolower((string)$xml->IsTruncated) === 'true';
+        if (!$isTrunc) break;
+        $next = isset($xml->NextContinuationToken) ? (string)$xml->NextContinuationToken : '';
+        $marker = $next !== '' ? $next : $lastKey;
+        if ($marker === '') break;
+    }
+    // 占位对象（name/ 本身）最后删，避免中途失败时文件夹先消失不好重试
+    usort($keys, function ($a, $b) {
+        return (substr($a, -1) === '/' ? 1 : 0) <=> (substr($b, -1) === '/' ? 1 : 0);
+    });
+    $deleted = 0; $failed = [];
+    foreach ($keys as $k) {
+        $res = storageRequest('DELETE', $k);
+        if (in_array(intval($res['code']), [200, 204, 404], true)) $deleted++;
+        else $failed[] = $k;
+    }
+    return ['deleted' => $deleted, 'failed' => $failed, 'total' => count($keys)];
+}
+
+/** 删除文件夹（递归删除前缀下全部对象） */
+function doDeleteFolder() {
+    checkLogin();
+    global $backend;
+    $err = validateBackendConfig($backend);
+    if ($err !== '') sendJson(500, $err);
+    $folder = normalizeFolderKey($_POST['folder'] ?? '');
+    $r = deleteFolderRecursive($folder);
+    if (isset($r['error'])) sendJson(502, $r['error']);
+    if (count($r['failed']) > 0) {
+        sendJson(200, '文件夹「' . $folder . '」部分删除：成功 ' . $r['deleted']
+            . ' 个对象，失败 ' . count($r['failed']) . ' 个，可重试',
+            ['folder' => $folder, 'deleted_count' => $r['deleted'], 'failed' => $r['failed']]);
+    }
+    sendJson(200, '已删除文件夹「' . $folder . '」，共 ' . $r['deleted'] . ' 个对象',
+        ['folder' => $folder, 'deleted_count' => $r['deleted'], 'failed' => []]);
+}
+
+/** 批量删除（files 为 JSON 数组；以 / 结尾的条目按文件夹递归删除） */
 function doBatchDelete() {
     checkLogin();
     $files = json_decode((string)($_POST['files'] ?? ''), true);
     if (!is_array($files) || count($files) === 0) sendJson(400, '请选择要删除的文件');
-    if (count($files) > 200) sendJson(400, '单次批量删除最多 200 个文件');
-    $ok = []; $fail = [];
+    if (count($files) > 200) sendJson(400, '单次批量删除最多 200 项');
+    $ok = []; $fail = []; $deletedCount = 0;
     foreach ($files as $f) {
+        $f = (string)$f;
+        if (substr($f, -1) === '/') {
+            $folder = normalizeFolderKey($f);
+            $r = deleteFolderRecursive($folder);
+            if (isset($r['error'])) { $fail[] = $folder; continue; }
+            $deletedCount += $r['deleted'];
+            if (count($r['failed']) === 0) $ok[] = $folder;
+            else { $fail[] = $folder; }
+            continue;
+        }
         $key = normalizeKey($f);
         $res = storageRequest('DELETE', $key);
-        if (in_array(intval($res['code']), [200, 204], true)) $ok[] = $key;
+        if (in_array(intval($res['code']), [200, 204], true)) { $ok[] = $key; $deletedCount++; }
         else $fail[] = $key;
     }
-    sendJson(200, '批量删除完成：成功 ' . count($ok) . '，失败 ' . count($fail),
-        ['deleted' => $ok, 'failed' => $fail]);
+    sendJson(200, '批量删除完成：成功 ' . count($ok) . ' 项（共 ' . $deletedCount
+        . ' 个对象），失败 ' . count($fail) . ' 项',
+        ['deleted' => $ok, 'failed' => $fail, 'deleted_count' => $deletedCount]);
 }
 
 /** 重命名文件（CopyObject + Delete；目标已存在需 force 确认；回滚按当前后端） */
