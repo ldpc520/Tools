@@ -541,13 +541,47 @@ if (!oss_is_logged_in($config)) {
         .preview-actions { display:flex; gap:8px; flex-wrap:wrap; margin-left:auto; }
 
         /* ============ 响应式 ============ */
+        #sbToggle { display:none; }
+        #sbBackdrop { display:none; }
         @media (max-width:768px) {
-            .sidebar { width:0; overflow:hidden; border:none; position:absolute; z-index:20; height:calc(100% - 100px); }
-            .sidebar.show { width:280px; border-right:1px solid var(--bd); box-shadow:var(--shadow); }
-            .top-r { min-width:100%; justify-content:center; }
-            .link-wrap #link { width:60vw; }
+            .topbar { padding:8px 10px; gap:6px; }
+            .top-l { gap:6px; }
             .brand span:last-child { display:none; }
-            .btn { padding:0 11px; }
+            #sbToggle { display:inline-flex; padding:0 10px; }
+            .btn { padding:0 10px; font-size:12.5px; }
+            .top-r { min-width:100%; justify-content:flex-start; gap:6px; }
+            .link-wrap { flex:1 1 100%; order:2; }
+            .link-wrap #link { flex:1; width:auto; min-width:0; }
+            .sel { max-width:130px; padding:0 8px; }
+            .main { position:relative; }
+            .sidebar {
+                position:fixed; left:0; top:0; bottom:0; z-index:60;
+                width:min(84vw,300px); transform:translateX(-105%);
+                transition:transform .25s; box-shadow:var(--shadow);
+            }
+            .sidebar.show { transform:translateX(0); }
+            #sbBackdrop {
+                display:block; position:fixed; inset:0; z-index:55;
+                background:rgba(0,0,0,.45); opacity:0; pointer-events:none; transition:opacity .25s;
+            }
+            #sbBackdrop.show { opacity:1; pointer-events:auto; }
+            .fitem { padding:11px 10px; font-size:13px; }
+            .e-toolbar { padding:7px 10px; }
+            .e-toolbar .cur { max-width:100%; }
+            .ln { width:36px; font-size:12px; }
+            .ln span { padding-right:7px; }
+            textarea#ed { left:36px; width:calc(100% - 36px); padding:10px; font-size:14px; }
+            .status { padding:5px 10px; flex-wrap:wrap; }
+            #chars, #lines { display:none; }
+            .img-stage { padding:10px; }
+            .img-bar { padding:8px 10px; }
+            .preview-actions { margin-left:0; }
+            .modal-mask { padding:12px 8px; }
+            .modal { padding:16px 14px; border-radius:12px; }
+            .set-field input, .set-field select, #search { font-size:16px; }
+            .ctxmenu { min-width:170px; }
+            .ctx-item { height:38px; font-size:14px; }
+            .dropdown { min-width:170px; }
         }
     </style>
 </head>
@@ -556,6 +590,7 @@ if (!oss_is_logged_in($config)) {
     <!-- 顶部栏 -->
     <div class="topbar">
         <div class="top-l">
+            <button class="btn btn-o" id="sbToggle" onclick="toggleSidebar()" title="文件列表">☰</button>
             <div class="brand"><div class="bicon">☁️</div><span>OSS Editor</span></div>
             <span class="menu-wrap">
                 <button class="btn btn-o" onclick="toggleNewMenu(event)">新建 ▾</button>
@@ -588,6 +623,7 @@ if (!oss_is_logged_in($config)) {
         </div>
     </div>
 
+    <div id="sbBackdrop" onclick="closeSidebar()"></div>
     <!-- 主区域 -->
     <div class="main">
         <aside class="sidebar" id="sb">
@@ -1746,7 +1782,17 @@ if (!oss_is_logged_in($config)) {
         }
         function ctxPreview() { const n = ctxTarget; hideCtx(); if (isImageFile(n)) openPreview(n); else toast('该文件不是图片', 'r'); }
 
+        function toggleSidebar() {
+            const sb = document.getElementById('sb');
+            const open = sb.classList.toggle('show');
+            document.getElementById('sbBackdrop').classList.toggle('show', open);
+        }
+        function closeSidebar() {
+            document.getElementById('sb').classList.remove('show');
+            document.getElementById('sbBackdrop').classList.remove('show');
+        }
         function openFromList(name) {
+            closeSidebar();
             if (isImageFile(name)) { openPreview(name); return; }
             fp.value = name; loadFile();
         }
@@ -1836,6 +1882,19 @@ if (!oss_is_logged_in($config)) {
             if (fo) { enterFolder(fo.dataset.folder); return; }
             const it = e.target.closest('.fitem'); if (it) openFromList(it.dataset.name);
         });
+        let pressTimer = null;
+        document.getElementById('flist').addEventListener('touchstart', e => {
+            const it = e.target.closest('.fitem');
+            if (!it || e.target.closest('.fcheck')) return;
+            const t = e.touches[0];
+            pressTimer = setTimeout(() => {
+                const fo = e.target.closest('.fitem.folder');
+                if (fo) showCtx({preventDefault(){}, clientX:t.clientX, clientY:t.clientY}, curDir + fo.dataset.folder + '/', true);
+                else showCtx({preventDefault(){}, clientX:t.clientX, clientY:t.clientY}, it.dataset.name, false);
+            }, 550);
+        }, {passive:true});
+        ['touchend','touchmove','touchcancel'].forEach(ev =>
+            document.getElementById('flist').addEventListener(ev, () => clearTimeout(pressTimer), {passive:true}));
         document.getElementById('flist').addEventListener('contextmenu', e => {
             const fo = e.target.closest('.fitem.folder');
             if (fo) { showCtx(e, curDir + fo.dataset.folder + '/', true); return; }
