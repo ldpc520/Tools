@@ -382,6 +382,7 @@ if (!oss_is_logged_in($config)) {
         .fitem {
             display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:8px;
             cursor:pointer; transition:all .15s; font-size:12.5px; color:var(--tx2); margin-bottom:1px;
+            -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
         }
         .fitem:hover { background:var(--row-hover); color:var(--tx1); }
         .fitem.on { background:var(--row-on); color:var(--ac); }
@@ -1858,8 +1859,8 @@ if (!oss_is_logged_in($config)) {
             document.getElementById('ctxDeleteFolderItem').style.display = isFolder ? '' : 'none';
             const m = document.getElementById('ctxmenu');
             m.style.display = 'block';
-            const x = Math.min(e.clientX, window.innerWidth - 160);
-            const y = Math.min(e.clientY, window.innerHeight - 90);
+            const x = Math.max(8, Math.min(e.clientX, window.innerWidth - m.offsetWidth - 8));
+            const y = Math.max(8, Math.min(e.clientY, window.innerHeight - m.offsetHeight - 8));
             m.style.left = x + 'px';
             m.style.top = y + 'px';
         }
@@ -1870,7 +1871,14 @@ if (!oss_is_logged_in($config)) {
         function ctxDownload() { const n = ctxTarget; hideCtx(); downloadByName(n); }
 
         // 列表事件委托
+        let longPressFired = false;
         document.getElementById('flist').addEventListener('click', e => {
+            // 长按松手后浏览器还会补发一次 click，吞掉它，免得菜单刚弹出就被关掉/误开文件
+            if (longPressFired) {
+                longPressFired = false;
+                e.preventDefault(); e.stopPropagation();
+                return;
+            }
             const chk = e.target.closest('.fcheck');
             if (chk) {
                 if (chk.checked) selected.add(chk.dataset.name);
@@ -1888,13 +1896,18 @@ if (!oss_is_logged_in($config)) {
             if (!it || e.target.closest('.fcheck')) return;
             const t = e.touches[0];
             pressTimer = setTimeout(() => {
+                longPressFired = true;
                 const fo = e.target.closest('.fitem.folder');
                 if (fo) showCtx({preventDefault(){}, clientX:t.clientX, clientY:t.clientY}, curDir + fo.dataset.folder + '/', true);
                 else showCtx({preventDefault(){}, clientX:t.clientX, clientY:t.clientY}, it.dataset.name, false);
             }, 550);
         }, {passive:true});
         ['touchend','touchmove','touchcancel'].forEach(ev =>
-            document.getElementById('flist').addEventListener(ev, () => clearTimeout(pressTimer), {passive:true}));
+            document.getElementById('flist').addEventListener(ev, () => {
+                clearTimeout(pressTimer);
+                // 有些浏览器长按后不补发 click，过期清掉标记，免得吞掉下一次正常点按
+                if (longPressFired) setTimeout(() => { longPressFired = false; }, 800);
+            }, {passive:true}));
         document.getElementById('flist').addEventListener('contextmenu', e => {
             const fo = e.target.closest('.fitem.folder');
             if (fo) { showCtx(e, curDir + fo.dataset.folder + '/', true); return; }
