@@ -1,0 +1,1291 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>网站图标抓取工具</title>
+<style>
+  :root{
+    --green:#20a53a; --green-dark:#1a8a30; --green-soft:#e8f6ec;
+    --bg:#f2f4f7; --card:#ffffff; --text:#333333; --sub:#7a828e; --faint:#a6adb8;
+    --border:#e3e7ec; --border-strong:#d4dae1; --input-bg:#ffffff; --code-bg:#f7f9fb;
+    --sidebar:#2b2f3a; --sidebar-text:#c3c9d4; --sidebar-hover:#363c4a;
+    --red:#e5484d; --red-soft:#fdf0f0; --amber:#b7791f; --amber-soft:#fdf6e3;
+    --shadow:0 1px 4px rgba(31,45,61,.06);
+  }
+  html[data-theme="dark"]{
+    --bg:#1d2129; --card:#262b35; --text:#e6e9ee; --sub:#9aa3b1; --faint:#6e7787;
+    --border:#363d49; --border-strong:#454e5e; --input-bg:#20242e; --code-bg:#20242e;
+    --green-soft:#1e3527; --red-soft:#3a2426; --amber:#e3b341; --amber-soft:#38301c;
+    --shadow:0 1px 4px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:14px/1.55 "Microsoft YaHei","PingFang SC","Hiragino Sans GB",-apple-system,"Segoe UI",sans-serif;
+    display:flex; align-items:stretch; min-height:100vh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font:inherit; cursor:pointer; min-height:36px}
+  input,select,textarea{font:inherit; color:var(--text)}
+  :focus-visible{outline:2px solid var(--green); outline-offset:1px}
+  a{color:var(--green)}
+
+  /* ---------- 左侧菜单（宝塔面板式纯文字菜单） ---------- */
+  .sidebar{
+    width:196px; flex:0 0 196px; background:var(--sidebar); color:var(--sidebar-text);
+    position:sticky; top:0; height:100vh; display:flex; flex-direction:column; z-index:30;
+  }
+  .side-brand{padding:18px 20px 14px; color:#fff; font-size:16px; font-weight:700; letter-spacing:.5px}
+  .side-brand small{display:block; margin-top:3px; font-size:12px; font-weight:400; color:#8b93a5; letter-spacing:0}
+  .side-menu{padding:6px 0; display:flex; flex-direction:column}
+  .side-menu a{
+    color:var(--sidebar-text); text-decoration:none; padding:11px 20px; font-size:14px;
+    border-left:3px solid transparent; display:flex; align-items:center; gap:9px; min-height:42px;
+  }
+  .side-menu a svg{flex:0 0 auto; opacity:.85}
+  .side-menu a:hover{background:var(--sidebar-hover); color:#fff}
+  .side-menu a.active{background:var(--sidebar-hover); color:#fff; border-left-color:var(--green)}
+  .side-foot{margin-top:auto; padding:14px 20px; font-size:12px; color:#7c8496; border-top:1px solid #3a404f; line-height:1.7}
+
+  /* ---------- 主区域 ---------- */
+  .main{flex:1 1 auto; min-width:0; display:flex; flex-direction:column}
+  .topbar{
+    position:sticky; top:0; z-index:20; background:var(--card); border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:10px; padding:8px 20px; min-height:52px; flex-wrap:wrap;
+  }
+  .crumbs{color:var(--sub); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .crumbs b{color:var(--text); font-weight:600}
+  .crumbs .sep{margin:0 7px; color:var(--faint)}
+  .topbar .spacer{flex:1}
+  .content{padding:18px 20px 34px; max-width:1460px; width:100%; margin:0 auto}
+  .layout{display:grid; grid-template-columns:minmax(0,1fr) 420px; gap:16px; align-items:start;
+    grid-template-areas:"work settings"}
+  .col-work{grid-area:work; display:flex; flex-direction:column; gap:16px; min-width:0}
+  .col-settings{grid-area:settings; min-width:0}
+
+  .card{background:var(--card); border:1px solid var(--border); border-radius:6px; box-shadow:var(--shadow)}
+  .card-head{
+    display:flex; align-items:center; gap:8px; padding:13px 18px; border-bottom:1px solid var(--border);
+    font-size:15px; font-weight:700; flex-wrap:wrap;
+  }
+  .card-head .hint{margin-left:auto; font-size:12px; font-weight:400; color:var(--sub)}
+  .card-body{padding:18px}
+
+  /* ---------- 右侧 TAB 标签（多分类切换，宝塔风） ---------- */
+  .settings-card{position:sticky; top:70px; max-height:calc(100vh - 88px); overflow-y:auto}
+  .tabs{display:flex; border-bottom:1px solid var(--border); padding:0 8px; gap:2px;
+    position:sticky; top:0; background:var(--card); z-index:2; border-radius:6px 6px 0 0}
+  .tab-btn{
+    flex:1; background:none; border:0; border-bottom:2px solid transparent; margin-bottom:-1px;
+    padding:13px 2px 11px; font-size:14px; font-weight:600; color:var(--sub);
+    display:inline-flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap;
+    min-height:48px; transition:color .15s,border-color .15s;
+  }
+  .tab-btn:hover{color:var(--green)}
+  .tab-btn.on{color:var(--green); border-bottom-color:var(--green)}
+  .tab-btn .tab-badge{
+    display:none; font-size:11px; font-weight:600; line-height:1; padding:3px 6px;
+    border-radius:8px; background:var(--green-soft); color:var(--green);
+  }
+  .tab-btn .tab-badge.show{display:inline-block}
+  .tab-panel{padding:18px}
+  .tab-panel[hidden]{display:none}
+
+  /* ---------- 按钮（宝塔风：白底绿边，悬停反转） ---------- */
+  .btn{
+    background:var(--card); color:var(--green); border:1px solid var(--green); border-radius:6px;
+    padding:6px 16px; display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    transition:background .15s,color .15s; text-decoration:none; white-space:nowrap;
+  }
+  .btn svg{flex:0 0 auto}
+  .btn:hover:not(:disabled){background:var(--green); color:#fff}
+  .btn:disabled{opacity:.45; cursor:not-allowed}
+  .btn.primary{background:var(--green); color:#fff}
+  .btn.primary:hover:not(:disabled){background:var(--green-dark); border-color:var(--green-dark)}
+  .btn.danger{color:var(--red); border-color:var(--red)}
+  .btn.danger:hover:not(:disabled){background:var(--red); color:#fff}
+  .btn.plain{color:var(--text); border-color:var(--border-strong)}
+  .btn.plain:hover:not(:disabled){background:var(--green); border-color:var(--green); color:#fff}
+  .btn.small{padding:4px 12px; font-size:13px; min-height:32px}
+  .btn.loading svg.spin{animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){ .btn.loading svg.spin,.spinner{animation:none} html{scroll-behavior:auto} }
+
+  /* ---------- 表单控件 ---------- */
+  .field{margin-bottom:16px}
+  .field:last-child{margin-bottom:0}
+  .field>label,.field>.flabel{display:flex; align-items:baseline; gap:6px; font-size:13px; color:var(--sub); margin-bottom:7px}
+  .field .req{color:var(--red); font-weight:700}
+  .field .count{margin-left:auto; font-size:12px; color:var(--faint)}
+  .text-input,textarea.text-input,select.text-input{
+    width:100%; min-height:38px; padding:7px 11px; background:var(--input-bg);
+    border:1px solid var(--border-strong); border-radius:6px;
+  }
+  textarea.text-input{resize:vertical; min-height:110px; line-height:1.6}
+  .text-input:focus{border-color:var(--green); outline:none; box-shadow:0 0 0 2px var(--green-soft)}
+  .text-input.invalid{border-color:var(--red)}
+  .field .field-note{font-size:12px; color:var(--sub); margin-top:6px; line-height:1.6; word-break:break-all}
+  .field .field-note.err{color:var(--red)}
+  .field .field-note code{font-family:Consolas,Menlo,monospace; font-size:12px; background:var(--code-bg);
+    border:1px solid var(--border); border-radius:4px; padding:0 5px}
+  .input-row{display:flex; gap:8px}
+  .input-row .text-input{flex:1; min-width:0}
+  .input-row .btn{flex:0 0 auto}
+  .chip-row{display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; align-items:center}
+  .chip-row .chip-label{font-size:12px; color:var(--faint)}
+  .chip{
+    background:var(--card); color:var(--sub); border:1px solid var(--border-strong); border-radius:14px;
+    padding:3px 12px; font-size:13px; min-height:32px; display:inline-flex; align-items:center; gap:6px;
+  }
+  .chip:hover{border-color:var(--green); color:var(--green)}
+
+  /* 连排单选（策略 / 预览底色） */
+  .seg{display:flex; border:1px solid var(--border-strong); border-radius:6px; overflow:hidden}
+  .seg button{
+    flex:1; background:var(--card); color:var(--sub); border:0; border-right:1px solid var(--border);
+    padding:7px 4px; font-size:13px; min-height:38px; white-space:nowrap;
+  }
+  .seg button:last-child{border-right:0}
+  .seg button:hover{color:var(--green)}
+  .seg button.on{background:var(--green); color:#fff; font-weight:600}
+
+  /* 开关行 */
+  .switch-row{display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px dashed var(--border)}
+  .switch-row:last-of-type{border-bottom:0}
+  .switch-row .sw-text{flex:1; min-width:0}
+  .switch-row .sw-name{font-size:14px}
+  .switch-row .sw-desc{font-size:12px; color:var(--sub); margin-top:1px; line-height:1.5}
+  .switch{
+    flex:0 0 auto; width:46px; height:26px; min-height:26px; border-radius:13px; border:1px solid var(--border-strong);
+    background:var(--code-bg); position:relative; padding:0; transition:background .15s,border-color .15s;
+  }
+  .switch::after{
+    content:""; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%;
+    background:#fff; border:1px solid var(--border-strong); transition:left .15s;
+  }
+  .switch[aria-checked="true"]{background:var(--green); border-color:var(--green)}
+  .switch[aria-checked="true"]::after{left:22px; border-color:#fff}
+  .switch:disabled{opacity:.4; cursor:not-allowed}
+  @media (max-width:860px){ .switch{width:54px;height:32px;border-radius:16px} .switch::after{width:26px;height:26px} .switch[aria-checked="true"]::after{left:24px} }
+
+  .opt-group{margin-bottom:18px}
+  .opt-group:last-child{margin-bottom:0}
+  .opt-title{font-size:13px; font-weight:700; color:var(--sub); margin-bottom:10px;
+    padding-bottom:6px; border-bottom:1px dashed var(--border)}
+  .action-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+  .action-row .btn{flex:1; min-height:42px; font-size:15px}
+  .panel-note{margin-top:14px; font-size:13px; color:var(--sub); line-height:1.7}
+  .panel-note b{color:var(--green); font-weight:600}
+
+  /* ---------- 抓取状态 / 结果 ---------- */
+  .status-line{display:none; align-items:center; gap:10px; margin-top:14px; font-size:13px; color:var(--sub)}
+  .status-line.show{display:flex}
+  .spinner{
+    width:18px; height:18px; flex:0 0 auto; border-radius:50%;
+    border:3px solid var(--green-soft); border-top-color:var(--green); animation:spin .8s linear infinite;
+  }
+  .alert{display:none; margin-top:14px; padding:11px 14px; border-radius:6px; font-size:13px; line-height:1.65}
+  .alert.show{display:block}
+  .alert.err{background:var(--red-soft); color:var(--red); border:1px solid var(--red)}
+  .alert.warn{background:var(--amber-soft); color:var(--amber); border:1px solid var(--amber)}
+
+  .empty-state{padding:36px 18px; text-align:center; color:var(--sub)}
+  .empty-state svg{opacity:.35; margin-bottom:10px}
+  .empty-state p{margin:0; font-size:13px; line-height:1.7}
+
+  .result-main{display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap}
+  .preview-box{
+    flex:0 0 auto; width:132px; height:132px; border:1px solid var(--border); border-radius:6px;
+    display:flex; align-items:center; justify-content:center; overflow:hidden; background:#fff;
+  }
+  .preview-box img{max-width:104px; max-height:104px; object-fit:contain; display:block; image-rendering:auto}
+  .preview-box.bg-dark{background:#2b2f3a}
+  .preview-box.bg-checker{
+    background-image:linear-gradient(45deg,#d9dee6 25%,transparent 25%),linear-gradient(-45deg,#d9dee6 25%,transparent 25%),
+      linear-gradient(45deg,transparent 75%,#d9dee6 75%),linear-gradient(-45deg,transparent 75%,#d9dee6 75%);
+    background-size:16px 16px; background-position:0 0,0 8px,8px -8px,-8px 0; background-color:#fff;
+  }
+  .result-info{flex:1 1 280px; min-width:0}
+  .result-domain{font-size:17px; font-weight:700; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .tag{
+    font-size:11px; font-weight:600; line-height:1; padding:4px 8px; border-radius:8px;
+    background:var(--green-soft); color:var(--green); white-space:nowrap;
+  }
+  .tag.amber{background:var(--amber-soft); color:var(--amber)}
+  .tag.grey{background:var(--code-bg); color:var(--sub); border:1px solid var(--border)}
+  .url-box{
+    margin-top:10px; padding:9px 12px; background:var(--code-bg); border:1px solid var(--border);
+    border-radius:6px; font-family:Consolas,Menlo,monospace; font-size:12.5px; word-break:break-all; line-height:1.6;
+  }
+  .meta-grid{display:flex; flex-wrap:wrap; gap:6px 22px; margin-top:11px; font-size:13px; color:var(--sub)}
+  .meta-grid b{color:var(--text); font-weight:600}
+  .result-actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+
+  .size-strip{display:flex; gap:14px; flex-wrap:wrap; margin-top:16px; padding-top:14px; border-top:1px dashed var(--border)}
+  .size-item{text-align:center; font-size:11px; color:var(--faint)}
+  .size-item .cell{
+    border:1px solid var(--border); border-radius:6px; background:#fff; margin:0 auto 5px;
+    display:flex; align-items:center; justify-content:center; overflow:hidden;
+  }
+  .size-item img{display:block; object-fit:contain}
+  .size-strip-note{flex:1 1 160px; font-size:12px; color:var(--sub); line-height:1.65; align-self:center}
+
+  /* 候选列表 */
+  .cand-title{font-size:13px; font-weight:700; color:var(--sub); margin:18px 0 10px;
+    padding-bottom:6px; border-bottom:1px dashed var(--border); display:flex; align-items:baseline; gap:8px}
+  .cand-title .hint{margin-left:auto; font-weight:400; font-size:12px; color:var(--faint)}
+  .cand-list{display:flex; flex-direction:column; gap:8px}
+  .cand{
+    display:flex; align-items:center; gap:12px; padding:9px 12px; border:1px solid var(--border);
+    border-radius:6px; background:var(--card); text-align:left; width:100%; min-height:56px;
+  }
+  .cand:hover{border-color:var(--green)}
+  .cand.on{border-color:var(--green); background:var(--green-soft)}
+  .cand .thumb{
+    flex:0 0 auto; width:40px; height:40px; border:1px solid var(--border); border-radius:6px; background:#fff;
+    display:flex; align-items:center; justify-content:center; overflow:hidden;
+  }
+  .cand .thumb img{max-width:32px; max-height:32px; object-fit:contain; display:block}
+  .cand .cand-main{flex:1; min-width:0}
+  .cand .cand-url{display:block; font-family:Consolas,Menlo,monospace; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .cand .cand-meta{font-size:12px; color:var(--sub); margin-top:2px; display:flex; gap:6px; flex-wrap:wrap; align-items:center}
+  .cand .cand-copy{flex:0 0 auto}
+
+  /* 批量结果 */
+  .batch-list{display:flex; flex-direction:column; gap:8px}
+  .batch-row{
+    display:flex; align-items:center; gap:12px; padding:9px 12px; border:1px solid var(--border); border-radius:6px;
+  }
+  .batch-row .thumb{
+    flex:0 0 auto; width:40px; height:40px; border:1px solid var(--border); border-radius:6px; background:#fff;
+    display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:12px; color:var(--faint);
+  }
+  .batch-row .thumb img{max-width:32px; max-height:32px; object-fit:contain; display:block}
+  .batch-row .b-main{flex:1; min-width:0}
+  .batch-row .b-domain{font-weight:600; font-size:13.5px; display:flex; gap:7px; align-items:center; flex-wrap:wrap}
+  .batch-row .b-url{display:block; font-family:Consolas,Menlo,monospace; font-size:12px; color:var(--sub);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px}
+  .batch-row .b-actions{flex:0 0 auto; display:flex; gap:6px}
+
+  /* 历史记录 */
+  .history-list{display:flex; flex-direction:column; gap:8px}
+  .history-item{
+    display:flex; align-items:center; gap:11px; padding:8px 10px; border:1px solid var(--border);
+    border-radius:6px; background:var(--card); width:100%; text-align:left; min-height:52px;
+  }
+  .history-item:hover{border-color:var(--green)}
+  .history-item .thumb{
+    flex:0 0 auto; width:34px; height:34px; border:1px solid var(--border); border-radius:6px; background:#fff;
+    display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:13px; font-weight:700; color:var(--sub);
+  }
+  .history-item .thumb img{max-width:26px; max-height:26px; object-fit:contain; display:block}
+  .history-item .h-main{flex:1; min-width:0}
+  .history-item .h-url{display:block; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .history-item .h-time{display:block; font-size:11.5px; color:var(--faint); margin-top:1px}
+  .history-item .h-del{
+    flex:0 0 auto; width:36px; height:36px; min-height:36px; border:0; background:none; border-radius:6px;
+    color:var(--faint); display:inline-flex; align-items:center; justify-content:center;
+  }
+  .history-item .h-del:hover{color:var(--red); background:var(--red-soft)}
+
+  .tips{margin:0; padding-left:19px; font-size:13px; color:var(--sub); line-height:1.95}
+  .tips b{color:var(--text); font-weight:600}
+  .tips code{font-family:Consolas,Menlo,monospace; font-size:12px; background:var(--code-bg);
+    border:1px solid var(--border); border-radius:4px; padding:0 5px; word-break:break-all}
+
+  .toast{
+    position:fixed; left:50%; bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translateX(-50%) translateY(16px); background:#2b2f3a; color:#fff; padding:11px 22px;
+    border-radius:6px; font-size:13.5px; opacity:0; pointer-events:none; transition:opacity .2s,transform .2s;
+    z-index:100; max-width:calc(100vw - 32px); text-align:center; box-shadow:0 6px 24px rgba(0,0,0,.25);
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:1080px){
+    .layout{grid-template-columns:minmax(0,1fr); grid-template-areas:"work" "settings"}
+    .settings-card{position:static; max-height:none; overflow:visible}
+  }
+  @media (max-width:760px){
+    body{flex-direction:column}
+    .sidebar{width:100%; flex:none; height:auto; position:static}
+    .side-brand{padding:13px 16px 6px}
+    .side-brand small{display:inline; margin-left:8px}
+    .side-menu{flex-direction:row; flex-wrap:wrap; padding:4px 8px 10px; gap:2px}
+    .side-menu a{padding:8px 12px; border-left:0; border-radius:6px; min-height:40px}
+    .side-menu a.active{border-left:0; box-shadow:inset 0 -2px 0 var(--green)}
+    .side-foot{display:none}
+    .topbar{padding:8px 14px}
+    .content{padding:14px 12px 30px}
+    .card-body,.tab-panel{padding:15px}
+    .input-row{flex-direction:column}
+    .input-row .btn{min-height:44px}
+    .result-main{flex-direction:column}
+    .preview-box{width:100%; height:150px}
+    .result-actions .btn{flex:1 1 30%}
+    .cand .cand-copy{display:none}
+    .batch-row{flex-wrap:wrap}
+    .batch-row .b-actions{width:100%}
+    .batch-row .b-actions .btn{flex:1}
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="side-brand">工具面板<small>图标工具</small></div>
+  <nav class="side-menu" id="sideMenu">
+    <a href="#sec-fetch" data-nav="fetch" class="active">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      图标抓取</a>
+    <a href="#sec-result" data-nav="result">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+      抓取结果</a>
+    <a href="#sec-batch" data-nav="batch">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+      批量结果</a>
+    <a href="#sec-settings" data-nav="history">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+      历史记录</a>
+    <a href="#sec-settings" data-nav="help">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+      使用说明</a>
+  </nav>
+  <div class="side-foot">图标直接从目标网站加载，<br>不经本站服务器中转。</div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="crumbs">首页<span class="sep">/</span>工具<span class="sep">/</span><b>网站图标抓取</b></div>
+    <div class="spacer"></div>
+    <button class="btn plain small" id="themeBtn" type="button" aria-label="切换深色模式">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <span id="themeLabel">深色</span>
+    </button>
+  </div>
+
+  <div class="content">
+    <div class="layout">
+
+      <!-- ================= 左侧工作区 ================= -->
+      <div class="col-work">
+
+        <section class="card" id="sec-fetch">
+          <div class="card-head">输入网址<span class="hint">支持 PNG、ICO、SVG 等格式</span></div>
+          <div class="card-body">
+            <div class="field">
+              <label for="urlInput">网站地址 <span class="req">*</span></label>
+              <div class="input-row">
+                <input class="text-input" id="urlInput" type="text" inputmode="url" autocomplete="off"
+                       spellcheck="false" placeholder="请输入网站地址，如 https://www.example.com" />
+                <button class="btn primary" id="fetchBtn" type="button">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                  获取图标
+                </button>
+                <button class="btn plain" id="pasteBtn" type="button">粘贴</button>
+                <button class="btn danger" id="clearBtn" type="button">清空</button>
+              </div>
+              <div class="field-note" id="urlNote">不用带 https:// 也可以，会自动补全；带路径的地址会按所在域名抓取。回车直接抓取。</div>
+              <div class="chip-row" id="exampleRow">
+                <span class="chip-label">试一试：</span>
+              </div>
+            </div>
+            <div class="status-line" id="statusLine"><span class="spinner"></span><span id="statusText">正在抓取图标…</span></div>
+            <div class="alert err" id="errorBox" role="alert"></div>
+          </div>
+        </section>
+
+        <section class="card" id="sec-result">
+          <div class="card-head">抓取结果<span class="hint" id="resultHint">尚未抓取</span></div>
+          <div class="card-body">
+            <div class="empty-state" id="resultEmpty">
+              <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+              <p>在上方输入网址并点「获取图标」，<br>找到的全部候选图标会列在这里，可逐个预览、复制和下载。</p>
+            </div>
+
+            <div id="resultBody" hidden>
+              <div class="result-main">
+                <div>
+                  <div class="preview-box" id="previewBox"><img id="previewImg" alt="抓取到的网站图标" /></div>
+                  <div class="seg" id="bgSeg" style="margin-top:9px;width:132px" role="group" aria-label="预览底色">
+                    <button type="button" data-bg="white" class="on">白底</button>
+                    <button type="button" data-bg="dark">深色</button>
+                    <button type="button" data-bg="checker">棋盘</button>
+                  </div>
+                </div>
+                <div class="result-info">
+                  <div class="result-domain"><span id="resultDomain"></span><span class="tag" id="resultTag"></span></div>
+                  <div class="url-box" id="resultUrl"></div>
+                  <div class="meta-grid" id="resultMeta"></div>
+                  <div class="result-actions">
+                    <button class="btn small" id="copyBtn" type="button">复制链接</button>
+                    <button class="btn small" id="copyHtmlBtn" type="button">复制 HTML 标签</button>
+                    <button class="btn small plain" id="openBtn" type="button">打开链接</button>
+                    <button class="btn small" id="downloadBtn" type="button">下载图标</button>
+                    <button class="btn small plain" id="downloadPngBtn" type="button">下载为 PNG</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="size-strip" id="sizeStrip"></div>
+
+              <div class="cand-title">全部候选图标<span class="hint">点击切换预览，默认选中尺寸最大的一张</span></div>
+              <div class="cand-list" id="candList"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" id="sec-batch">
+          <div class="card-head">批量结果<span class="hint" id="batchHint">在右侧「批量抓取」标签里粘贴多个网址</span></div>
+          <div class="card-body">
+            <div class="empty-state" id="batchEmpty">
+              <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+              <p>一次抓多个网站的图标，逐个显示进度，<br>结果可整表复制或导出为文本文件。</p>
+            </div>
+            <div id="batchBody" hidden>
+              <div class="batch-list" id="batchList"></div>
+              <div class="result-actions">
+                <button class="btn small" id="batchCopyBtn" type="button">复制全部（域名 + 图标地址）</button>
+                <button class="btn small plain" id="batchDownloadBtn" type="button">导出为 .txt</button>
+                <button class="btn small danger" id="batchClearBtn" type="button">清空结果</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ================= 右侧 TAB 设置区 ================= -->
+      <div class="col-settings" id="sec-settings">
+        <section class="card settings-card">
+          <div class="tabs" role="tablist" aria-label="抓取设置分类">
+            <button class="tab-btn on" type="button" role="tab" aria-selected="true" data-tab="settings">抓取设置<span class="tab-badge" id="badgeSettings">已改</span></button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="batch">批量抓取<span class="tab-badge" id="badgeBatch"></span></button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="history">历史记录<span class="tab-badge" id="badgeHistory"></span></button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="help">使用说明</button>
+          </div>
+
+          <!-- 抓取设置 -->
+          <div class="tab-panel" data-panel="settings" role="tabpanel">
+            <div class="opt-group">
+              <div class="opt-title">抓取策略</div>
+              <div class="field">
+                <span class="flabel">查找方式</span>
+                <div class="seg" id="strategySeg" role="group" aria-label="抓取策略">
+                  <button type="button" data-strategy="smart" class="on">智能全量</button>
+                  <button type="button" data-strategy="direct">仅网站直连</button>
+                  <button type="button" data-strategy="page">仅页面解析</button>
+                </div>
+                <div class="field-note" id="strategyNote">解析页面源码声明的图标 + 常见图标路径 + 第三方兜底，全部验证后列出。</div>
+              </div>
+              <div class="switch-row">
+                <div class="sw-text">
+                  <div class="sw-name">经公共代理解析页面源码</div>
+                  <div class="sw-desc">浏览器跨域限制下读取目标页 HTML 需要代理中转，只发送去掉查询串的地址；能跟随 302/307 跳转到其它主机。</div>
+                </div>
+                <button class="switch" id="swProxy" type="button" role="switch" aria-checked="true" aria-label="经公共代理解析页面源码"></button>
+              </div>
+              <div class="switch-row">
+                <div class="sw-text">
+                  <div class="sw-name">第三方图标兜底（DuckDuckGo）</div>
+                  <div class="sw-desc">网站自身图标都找不到时，用 DuckDuckGo 图标服务按域名取一张。</div>
+                </div>
+                <button class="switch" id="swThird" type="button" role="switch" aria-checked="true" aria-label="第三方图标兜底"></button>
+              </div>
+              <div class="switch-row">
+                <div class="sw-text">
+                  <div class="sw-name">找不到时生成首字母占位图</div>
+                  <div class="sw-desc">按域名首字母和配色生成一张 SVG，保证每次都有结果可下载。</div>
+                </div>
+                <button class="switch" id="swFallback" type="button" role="switch" aria-checked="true" aria-label="生成首字母占位图"></button>
+              </div>
+            </div>
+
+            <div class="opt-group">
+              <div class="opt-title">验证与超时</div>
+              <div class="field">
+                <label for="timeoutSel">单个图标验证超时</label>
+                <select class="text-input" id="timeoutSel">
+                  <option value="2000">2 秒（快，慢站可能漏检）</option>
+                  <option value="3000" selected>3 秒（默认）</option>
+                  <option value="5000">5 秒</option>
+                  <option value="8000">8 秒（慢站更稳）</option>
+                </select>
+                <div class="field-note">候选图标会并行验证，超时或加载失败的自动剔除，不会出现在结果里。</div>
+              </div>
+              <div class="field">
+                <label for="preferSel">默认选中的图标</label>
+                <select class="text-input" id="preferSel">
+                  <option value="largest" selected>尺寸最大（清晰优先）</option>
+                  <option value="declared">页面声明优先（站点官方指定）</option>
+                  <option value="smallest">尺寸最小（体积优先）</option>
+                </select>
+              </div>
+            </div>
+            <p class="panel-note">设置只在本次打开期间生效。选「仅网站直连」时完全不经第三方，适合抓内网或不想暴露地址的站点。</p>
+          </div>
+
+          <!-- 批量抓取 -->
+          <div class="tab-panel" data-panel="batch" role="tabpanel" hidden>
+            <div class="field">
+              <label for="batchInput">网址列表（一行一个）<span class="count" id="batchCount"></span></label>
+              <textarea class="text-input" id="batchInput" spellcheck="false"
+                placeholder="www.baidu.com&#10;github.com&#10;https://www.bilibili.com"></textarea>
+              <div class="field-note">自动去重、补全 https://；抓取策略与左侧单站抓取共用「抓取设置」里的选项。</div>
+            </div>
+            <div class="action-row">
+              <button class="btn primary" id="batchStartBtn" type="button">开始批量抓取</button>
+              <button class="btn danger" id="batchStopBtn" type="button" hidden>停止</button>
+            </div>
+            <div class="status-line" id="batchStatus"><span class="spinner"></span><span id="batchStatusText"></span></div>
+            <p class="panel-note">批量抓取按顺序逐个进行，结果显示在左侧「批量结果」卡片里，可整表复制或导出。</p>
+          </div>
+
+          <!-- 历史记录 -->
+          <div class="tab-panel" data-panel="history" role="tabpanel" hidden>
+            <div id="historyEmpty" class="empty-state" style="padding:26px 10px">
+              <p>还没有抓取记录。<br>抓过的网站会留在这里，最多保留 20 条。</p>
+            </div>
+            <div class="history-list" id="historyList"></div>
+            <div class="action-row" id="historyActions" hidden>
+              <button class="btn danger" id="clearHistoryBtn" type="button">清空全部历史</button>
+            </div>
+          </div>
+
+          <!-- 使用说明 -->
+          <div class="tab-panel" data-panel="help" role="tabpanel" hidden>
+            <ul class="tips">
+              <li>输入网站地址即可，<b>不用带 https://</b>，带路径的地址会按所在域名抓取。</li>
+              <li>工具会<b>分析网页源码</b>里声明的图标链接，同时试常见路径（如 <code>/favicon.ico</code>、<code>/apple-touch-icon.png</code>），验证能打开的全部列出。</li>
+              <li>支持 <b>PNG、ICO、SVG、GIF、WebP</b> 等格式，结果里标了实际像素尺寸和来源。</li>
+              <li>兼容经过 <b>302/307 重定向</b>跳转到其它主机的网站（经代理解析时）。</li>
+              <li>找不到真实图标时，会<b>自动生成域名首字母占位图</b>，可在「抓取设置」里关掉。</li>
+              <li>「下载为 PNG」把图标转成 128×128 PNG；个别站点禁止跨域读取时转换会失败，可改用「下载图标」下原文件。</li>
+              <li>批量抓取在「批量抓取」标签里，一行一个网址。</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------------- 状态 ---------------- */
+  var settings = { strategy:"smart", proxy:true, third:true, fallback:true, timeout:3000, prefer:"largest" };
+  var current = null;      // { pageUrl, domain, candidates:[{url,source,w,h,format,generated}], selected:idx }
+  var batchResults = [];   // { pageUrl, domain, iconUrl, generated, ok }
+  var batchRunning = false, batchStop = false;
+  var fetching = false;
+
+  var EXAMPLES = ["www.baidu.com","github.com","www.bilibili.com","www.zhihu.com"];
+
+  /* ---------------- 主题 ---------------- */
+  function setTheme(t){
+    document.documentElement.setAttribute("data-theme", t);
+    $("themeLabel").textContent = t === "dark" ? "浅色" : "深色";
+  }
+  if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) setTheme("dark");
+  $("themeBtn").addEventListener("click", function(){
+    setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  /* ---------------- TAB 切换 ---------------- */
+  function switchTab(name){
+    document.querySelectorAll(".tab-btn").forEach(function(b){
+      var on = b.getAttribute("data-tab") === name;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    document.querySelectorAll(".tab-panel").forEach(function(p){
+      p.hidden = p.getAttribute("data-panel") !== name;
+    });
+  }
+  document.querySelectorAll(".tab-btn").forEach(function(b){
+    b.addEventListener("click", function(){ switchTab(b.getAttribute("data-tab")); });
+  });
+
+  /* 左侧菜单：高亮 + 同步 TAB */
+  var navTab = { history:"history", help:"help", batch:"batch" };
+  document.querySelectorAll("#sideMenu a").forEach(function(a){
+    a.addEventListener("click", function(){
+      document.querySelectorAll("#sideMenu a").forEach(function(x){ x.classList.remove("active"); });
+      a.classList.add("active");
+      var nav = a.getAttribute("data-nav");
+      if (navTab[nav]) switchTab(navTab[nav]);
+    });
+  });
+
+  /* ---------------- 工具函数 ---------------- */
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2400);
+  }
+
+  function copyText(text, okMsg){
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); toast(okMsg); }
+      catch(e){ toast("复制失败，请手动选中复制"); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){ toast(okMsg); }, fallback);
+    } else fallback();
+  }
+
+  function normalizeUrl(raw){
+    var url = String(raw || "").trim().replace(/\s+/g, "");
+    if (!url) return null;
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    try {
+      var u = new URL(url);
+      if (!u.hostname || u.hostname.indexOf(".") < 0 && u.hostname !== "localhost") return null;
+      return u;
+    } catch(e){ return null; }
+  }
+
+  function formatOf(url){
+    if (url.indexOf("data:image/svg") === 0) return "SVG";
+    var m = url.split("?")[0].match(/\.([a-z0-9]+)$/i);
+    if (!m) return "图片";
+    var ext = m[1].toUpperCase();
+    return ext === "JPG" ? "JPEG" : ext;
+  }
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  /* 验证图标能否加载，返回实际像素尺寸；失败/超时返回 null */
+  function checkIcon(url, timeout){
+    return new Promise(function(resolve){
+      var img = new Image();
+      var done = false;
+      var timer = setTimeout(function(){ finish(null); }, timeout);
+      function finish(v){ if (!done){ done = true; clearTimeout(timer); resolve(v); } }
+      img.onload = function(){
+        if (img.naturalWidth > 0) finish({ w: img.naturalWidth, h: img.naturalHeight });
+        else finish(null);
+      };
+      img.onerror = function(){ finish(null); };
+      img.src = url;
+    });
+  }
+
+  /* 首字母占位图（与原版相同的生成方式） */
+  function generateFallbackIcon(domain){
+    var letter = (domain.charAt(0) || "?").toUpperCase();
+    var hash = 0;
+    for (var i = 0; i < domain.length; i++) hash = domain.charCodeAt(i) + ((hash << 5) - hash);
+    var hue = Math.abs(hash) % 360;
+    var svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">' +
+      '<rect width="128" height="128" rx="28" fill="hsl(' + hue + ',62%,48%)"/>' +
+      '<text x="50%" y="50%" dy=".1em" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" ' +
+      'font-size="76" font-weight="700" text-anchor="middle" dominant-baseline="central">' + letter + '</text></svg>';
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+
+  function resolveUrl(href, base){
+    try { return new URL(href, base).href; } catch(e){ return null; }
+  }
+
+  /* 经公共代理解析页面源码，提取全部声明的图标（原版代理链，逐个尝试） */
+  function iconsFromPage(pageUrl, onStep){
+    var proxies = [
+      function(q){ return "https://api.allorigins.win/raw?url=" + encodeURIComponent(q); },
+      function(q){ return "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(q); },
+      function(q){ return "https://corsproxy.io/?url=" + encodeURIComponent(q); }
+    ];
+    /* 只把去掉查询串的地址发给代理，避免泄露参数 */
+    var clean = pageUrl.origin + pageUrl.pathname;
+
+    function tryProxy(i){
+      return new Promise(function(resolve){
+        if (i >= proxies.length) return resolve([]);
+        var settled = false;
+        function finish(v){ if (!settled){ settled = true; resolve(v); } }
+        function next(){ tryProxy(i + 1).then(finish); }
+        var timer = setTimeout(next, 7000);
+        fetch(proxies[i](clean)).then(function(r){ return r.text(); }).then(function(html){
+          clearTimeout(timer);
+          if (!html || /<title>\s*3\d\d/i.test(html)) { next(); return; }
+          var doc = new DOMParser().parseFromString(html, "text/html");
+          var baseEl = doc.querySelector("base[href]");
+          var base = baseEl ? (resolveUrl(baseEl.getAttribute("href"), pageUrl.href) || pageUrl.href) : pageUrl.href;
+          var out = [];
+          var links = doc.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="apple-touch-icon-precomposed"], link[rel="mask-icon"]');
+          links.forEach(function(link){
+            var href = link.getAttribute("href");
+            if (!href || href.indexOf("data:") === 0) return;
+            var abs = resolveUrl(href, base);
+            if (!abs) return;
+            var rel = (link.getAttribute("rel") || "").toLowerCase();
+            var label = rel.indexOf("apple-touch") >= 0 ? "页面声明 · Apple Touch"
+                      : rel.indexOf("mask") >= 0 ? "页面声明 · Mask Icon" : "页面声明";
+            var sizes = link.getAttribute("sizes") || "";
+            var declared = 0;
+            var m = sizes.match(/(\d+)x(\d+)/);
+            if (m) declared = Math.max(parseInt(m[1],10), parseInt(m[2],10));
+            out.push({ url: abs, source: label, declared: declared, rank: 0 });
+          });
+          var og = doc.querySelector('meta[property="og:image"]');
+          if (og && og.getAttribute("content")) {
+            var ogUrl = resolveUrl(og.getAttribute("content"), base);
+            if (ogUrl) out.push({ url: ogUrl, source: "页面声明 · og:image", declared: 0, rank: 2 });
+          }
+          finish(out);
+        }).catch(function(){ clearTimeout(timer); next(); });
+      });
+    }
+    if (onStep) onStep("正在解析页面源码查找图标声明…");
+    return tryProxy(0);
+  }
+
+  var COMMON_PATHS = ["/favicon.ico","/favicon.svg","/favicon.png","/icon.svg","/icon.png",
+    "/apple-touch-icon.png","/apple-touch-icon-precomposed.png","/favicon.gif","/favicon.webp"];
+
+  /* 核心抓取：按策略收集候选 → 并行验证 → 排序。返回候选数组（可能为空） */
+  function grabIcons(pageUrl, onStep){
+    var origin = pageUrl.origin;
+    var domain = pageUrl.hostname.replace(/^www\./, "");
+    var jobs = [];
+
+    var usePage = settings.strategy !== "direct" && settings.proxy;
+    var useDirect = settings.strategy !== "page";
+    var useThird = settings.strategy === "smart" && settings.third;
+
+    if (usePage) jobs.push(iconsFromPage(pageUrl, onStep));
+    else jobs.push(Promise.resolve([]));
+
+    return Promise.all(jobs).then(function(results){
+      var cands = results[0].slice();
+      if (useDirect) {
+        COMMON_PATHS.forEach(function(p){
+          cands.push({ url: origin + p, source: "常见路径 " + p, declared: 0, rank: 1 });
+        });
+      }
+      if (useThird) {
+        cands.push({ url: "https://icons.duckduckgo.com/ip3/" + domain + ".ico",
+                     source: "DuckDuckGo 兜底", declared: 0, rank: 3 });
+      }
+      /* 去重（保留来源优先级更高的一条） */
+      var seen = {};
+      cands = cands.filter(function(c){
+        if (seen[c.url]) return false;
+        seen[c.url] = true; return true;
+      });
+      if (onStep) onStep("正在验证 " + cands.length + " 个候选图标…");
+      return Promise.all(cands.map(function(c){
+        return checkIcon(c.url, settings.timeout).then(function(size){
+          if (!size) return null;
+          c.w = size.w; c.h = size.h; c.format = formatOf(c.url); c.generated = false;
+          return c;
+        });
+      })).then(function(list){
+        list = list.filter(Boolean);
+        list.sort(function(a, b){
+          if (settings.prefer === "declared" && a.rank !== b.rank) return a.rank - b.rank;
+          var sa = Math.min(Math.max(a.w, a.h), 512), sb = Math.min(Math.max(b.w, b.h), 512);
+          if (settings.prefer === "smallest") return sa - sb || a.rank - b.rank;
+          if (sb !== sa) return sb - sa;
+          return a.rank - b.rank;
+        });
+        return list;
+      });
+    });
+  }
+
+  /* ---------------- 单站抓取 ---------------- */
+  function setStatus(text){
+    $("statusLine").classList.toggle("show", !!text);
+    if (text) $("statusText").textContent = text;
+  }
+  function showError(msg){
+    var box = $("errorBox");
+    box.textContent = msg || "";
+    box.classList.toggle("show", !!msg);
+  }
+
+  function fetchSingle(){
+    if (fetching) return;
+    var raw = $("urlInput").value;
+    if (!raw.trim()){ showError("请输入网址"); $("urlInput").focus(); return; }
+    var pageUrl = normalizeUrl(raw);
+    if (!pageUrl){
+      $("urlInput").classList.add("invalid");
+      showError("网址格式不对，请检查后重试，例如 www.example.com 或 https://www.example.com");
+      return;
+    }
+    $("urlInput").classList.remove("invalid");
+    $("urlInput").value = pageUrl.href.replace(/\/$/, "");
+    showError("");
+    fetching = true;
+    $("fetchBtn").disabled = true;
+    setStatus("正在抓取图标…");
+
+    grabIcons(pageUrl, setStatus).then(function(cands){
+      var domain = pageUrl.hostname.replace(/^www\./, "");
+      if (!cands.length && settings.fallback) {
+        cands = [{ url: generateFallbackIcon(domain), source: "自动生成占位图",
+                   w: 128, h: 128, format: "SVG", generated: true, rank: 9 }];
+      }
+      if (!cands.length) {
+        showError("没有找到可用图标。可以换「智能全量」策略、调大验证超时，或打开首字母占位图再试。");
+        return;
+      }
+      current = { pageUrl: pageUrl.href.replace(/\/$/, ""), domain: domain,
+                  candidates: cands, selected: 0 };
+      renderResult();
+      addToHistory(current.pageUrl, cands[0].url);
+      $("sec-result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }).catch(function(){
+      showError("获取失败，请检查网址是否正确，或稍后再试。");
+    }).then(function(){
+      fetching = false;
+      $("fetchBtn").disabled = false;
+      setStatus("");
+    });
+  }
+
+  function selectedCand(){ return current ? current.candidates[current.selected] : null; }
+
+  function renderResult(){
+    var c = selectedCand();
+    if (!c) return;
+    $("resultEmpty").hidden = true;
+    $("resultBody").hidden = false;
+    $("resultHint").textContent = current.domain + " · 共 " + current.candidates.length + " 个候选";
+    $("resultDomain").textContent = current.domain;
+    var tag = $("resultTag");
+    tag.textContent = c.generated ? "占位图（未找到真实图标）" : c.source;
+    tag.className = "tag" + (c.generated ? " amber" : "");
+    $("previewImg").src = c.url;
+    $("resultUrl").textContent = c.generated
+      ? "未找到真实图标，已自动生成占位图标（域名首字母），可直接下载为 SVG / PNG"
+      : c.url;
+    $("resultMeta").innerHTML =
+      "<span>格式 <b>" + esc(c.format) + "</b></span>" +
+      "<span>实际尺寸 <b>" + c.w + " × " + c.h + " px</b></span>" +
+      "<span>来源 <b>" + esc(c.source) + "</b></span>" +
+      "<span>网站 <b>" + esc(current.pageUrl) + "</b></span>";
+    $("copyBtn").textContent = c.generated ? "复制网站地址" : "复制链接";
+    $("openBtn").disabled = !!c.generated;
+    $("copyHtmlBtn").disabled = !!c.generated;
+
+    /* 多尺寸预览 */
+    var sizes = [16, 32, 48, 64];
+    var html = sizes.map(function(s){
+      return '<div class="size-item"><div class="cell" style="width:' + (s + 18) + 'px;height:' + (s + 18) + 'px">' +
+        '<img src="' + esc(c.url) + '" alt="" width="' + s + '" height="' + s + '"></div>' + s + 'px</div>';
+    }).join("");
+    html += '<div class="size-strip-note">同一张图标在不同显示尺寸下的样子，' +
+      (Math.max(c.w, c.h) >= 64 ? "原图够大，放大显示也清晰。" : "原图较小，放大显示会发虚，导航卡片里建议用 32px 以内。") + "</div>";
+    $("sizeStrip").innerHTML = html;
+
+    /* 候选列表 */
+    $("candList").innerHTML = current.candidates.map(function(item, i){
+      return '<button type="button" class="cand' + (i === current.selected ? " on" : "") + '" data-i="' + i + '">' +
+        '<span class="thumb"><img src="' + esc(item.url) + '" alt=""></span>' +
+        '<span class="cand-main"><span class="cand-url">' + esc(item.generated ? "自动生成的首字母占位图" : item.url) + "</span>" +
+        '<span class="cand-meta"><span class="tag' + (item.generated ? " amber" : " grey") + '">' + esc(item.source) + "</span>" +
+        "<span>" + item.w + "×" + item.h + " px</span><span>" + esc(item.format) + "</span>" +
+        (i === current.selected ? '<span class="tag">已选中</span>' : "") + "</span></span>" +
+        '<span class="btn small plain cand-copy" data-copy="' + i + '">复制</span></button>';
+    }).join("");
+    $("candList").querySelectorAll(".cand").forEach(function(el){
+      el.addEventListener("click", function(ev){
+        var copyEl = ev.target.closest("[data-copy]");
+        var i = parseInt(el.getAttribute("data-i"), 10);
+        if (copyEl) {
+          ev.stopPropagation();
+          var item = current.candidates[i];
+          copyText(item.generated ? current.pageUrl : item.url,
+                   item.generated ? "已复制网站地址" : "图标链接已复制");
+          return;
+        }
+        current.selected = i;
+        renderResult();
+      });
+    });
+  }
+
+  /* 预览底色 */
+  $("bgSeg").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){
+      $("bgSeg").querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      var box = $("previewBox");
+      box.className = "preview-box" + (b.getAttribute("data-bg") === "dark" ? " bg-dark"
+                     : b.getAttribute("data-bg") === "checker" ? " bg-checker" : "");
+    });
+  });
+
+  /* 结果操作 */
+  $("copyBtn").addEventListener("click", function(){
+    var c = selectedCand(); if (!c) return;
+    copyText(c.generated ? current.pageUrl : c.url,
+             c.generated ? "已复制网站地址" : "链接已复制到剪贴板");
+  });
+  $("copyHtmlBtn").addEventListener("click", function(){
+    var c = selectedCand(); if (!c || c.generated) return;
+    var type = c.format === "SVG" ? ' type="image/svg+xml"'
+             : c.format === "PNG" ? ' type="image/png"'
+             : c.format === "ICO" ? ' type="image/x-icon"' : "";
+    copyText('<link rel="icon" href="' + c.url + '"' + type + ">", "HTML 标签已复制");
+  });
+  $("openBtn").addEventListener("click", function(){
+    var c = selectedCand(); if (!c || c.generated) return;
+    window.open(c.url, "_blank", "noopener");
+  });
+
+  function downloadBlob(blob, name){
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+  }
+  function iconFileName(c, ext){
+    return current.domain.replace(/[^\w.-]+/g, "_") + "-favicon." + ext;
+  }
+  $("downloadBtn").addEventListener("click", function(){
+    var c = selectedCand(); if (!c) return;
+    var ext = c.format.toLowerCase() === "jpeg" ? "jpg" : c.format.toLowerCase();
+    if (c.generated) {
+      downloadBlob(new Blob([decodeURIComponent(c.url.split(",")[1])], { type: "image/svg+xml" }),
+                   iconFileName(c, "svg"));
+      toast("占位图标已下载");
+      return;
+    }
+    toast("正在下载…");
+    fetch(c.url).then(function(r){
+      if (!r.ok) throw new Error("bad");
+      return r.blob();
+    }).then(function(blob){
+      downloadBlob(blob, iconFileName(c, ext));
+      toast("图标已下载");
+    }).catch(function(){
+      /* 跨域读不到文件时退回原版做法：新窗口打开，手动另存 */
+      window.open(c.url, "_blank", "noopener");
+      toast("该站点不允许直接下载，已在新窗口打开，请右键另存为");
+    });
+  });
+  $("downloadPngBtn").addEventListener("click", function(){
+    var c = selectedCand(); if (!c) return;
+    var img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = function(){
+      try {
+        var canvas = document.createElement("canvas");
+        canvas.width = 128; canvas.height = 128;
+        var ctx = canvas.getContext("2d");
+        var scale = Math.min(128 / img.naturalWidth, 128 / img.naturalHeight);
+        var w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+        ctx.drawImage(img, (128 - w) / 2, (128 - h) / 2, w, h);
+        canvas.toBlob(function(blob){
+          if (blob) { downloadBlob(blob, iconFileName(c, "png")); toast("PNG 图标已下载（128×128）"); }
+          else toast("转换失败，请改用「下载图标」");
+        }, "image/png");
+      } catch(e){ toast("该站点禁止跨域转换，请改用「下载图标」下原文件"); }
+    };
+    img.onerror = function(){ toast("该站点禁止跨域转换，请改用「下载图标」下原文件"); };
+    img.src = c.url;
+  });
+
+  /* 输入区 */
+  $("fetchBtn").addEventListener("click", fetchSingle);
+  $("urlInput").addEventListener("keydown", function(e){ if (e.key === "Enter") fetchSingle(); });
+  $("urlInput").addEventListener("input", function(){ this.classList.remove("invalid"); });
+  $("clearBtn").addEventListener("click", function(){
+    $("urlInput").value = ""; showError(""); $("urlInput").focus();
+  });
+  $("pasteBtn").addEventListener("click", function(){
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      toast("当前浏览器不支持读取剪贴板，请长按输入框粘贴"); return;
+    }
+    navigator.clipboard.readText().then(function(text){
+      if (text && text.trim()) { $("urlInput").value = text.trim(); fetchSingle(); }
+      else toast("剪贴板里没有文字");
+    }, function(){ toast("读取剪贴板被拒绝，请手动粘贴"); });
+  });
+  EXAMPLES.forEach(function(site){
+    var chip = document.createElement("button");
+    chip.type = "button"; chip.className = "chip"; chip.textContent = site;
+    chip.addEventListener("click", function(){
+      $("urlInput").value = site; fetchSingle();
+    });
+    $("exampleRow").appendChild(chip);
+  });
+
+
+  /* ---------------- 抓取设置 ---------------- */
+  var STRATEGY_NOTES = {
+    smart: "解析页面源码声明的图标 + 常见图标路径 + 第三方兜底，全部验证后列出。",
+    direct: "只试网站自身的常见图标路径，完全不经第三方代理和图标服务。",
+    page: "只用页面源码里声明的图标链接（需开启代理解析），不试常见路径。"
+  };
+  function refreshSettingsBadge(){
+    var changed = settings.strategy !== "smart" || !settings.proxy || !settings.third ||
+                  !settings.fallback || settings.timeout !== 3000 || settings.prefer !== "largest";
+    $("badgeSettings").classList.toggle("show", changed);
+    /* 策略决定开关是否可用 */
+    $("swProxy").disabled = settings.strategy === "direct";
+    $("swThird").disabled = settings.strategy !== "smart";
+  }
+  $("strategySeg").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){
+      $("strategySeg").querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      settings.strategy = b.getAttribute("data-strategy");
+      $("strategyNote").textContent = STRATEGY_NOTES[settings.strategy];
+      refreshSettingsBadge();
+    });
+  });
+  function bindSwitch(id, key){
+    $(id).addEventListener("click", function(){
+      if (this.disabled) return;
+      settings[key] = !settings[key];
+      this.setAttribute("aria-checked", settings[key] ? "true" : "false");
+      refreshSettingsBadge();
+    });
+  }
+  bindSwitch("swProxy", "proxy");
+  bindSwitch("swThird", "third");
+  bindSwitch("swFallback", "fallback");
+  $("timeoutSel").addEventListener("change", function(){
+    settings.timeout = parseInt(this.value, 10); refreshSettingsBadge();
+  });
+  $("preferSel").addEventListener("change", function(){
+    settings.prefer = this.value; refreshSettingsBadge();
+  });
+
+  /* ---------------- 历史记录（沿用原版 faviconHistory 存储） ---------------- */
+  var history = [];
+  try { history = JSON.parse(localStorage.getItem("faviconHistory") || "[]"); } catch(e){ history = []; }
+  if (!Array.isArray(history)) history = [];
+
+  function saveHistory(){
+    try { localStorage.setItem("faviconHistory", JSON.stringify(history)); } catch(e){}
+  }
+  function addToHistory(pageUrl, faviconUrl){
+    history = [{ pageUrl: pageUrl, faviconUrl: faviconUrl, time: Date.now() }]
+      .concat(history.filter(function(h){ return h.pageUrl !== pageUrl; })).slice(0, 20);
+    saveHistory();
+    renderHistory();
+  }
+  function timeText(ts){
+    if (!ts) return "";
+    var d = new Date(ts), now = new Date();
+    var pad = function(n){ return (n < 10 ? "0" : "") + n; };
+    var hm = pad(d.getHours()) + ":" + pad(d.getMinutes());
+    if (d.toDateString() === now.toDateString()) return "今天 " + hm;
+    return (d.getMonth() + 1) + "月" + d.getDate() + "日 " + hm;
+  }
+  function renderHistory(){
+    var badge = $("badgeHistory");
+    badge.textContent = history.length || "";
+    badge.classList.toggle("show", history.length > 0);
+    $("historyEmpty").hidden = history.length > 0;
+    $("historyActions").hidden = history.length === 0;
+    $("historyList").innerHTML = history.map(function(item, i){
+      var letter = "?";
+      try { letter = new URL(item.pageUrl).hostname.replace(/^www\./,"").charAt(0).toUpperCase(); } catch(e){}
+      return '<div class="history-item" data-i="' + i + '" role="button" tabindex="0" title="点击重新抓取">' +
+        '<span class="thumb"><img src="' + esc(item.faviconUrl) + '" alt="" ' +
+          'onerror="this.parentNode.textContent=\'' + esc(letter) + '\'"></span>' +
+        '<span class="h-main"><span class="h-url">' + esc(item.pageUrl) + "</span>" +
+        '<span class="h-time">' + esc(timeText(item.time)) + " · 点击重新抓取</span></span>" +
+        '<button type="button" class="h-del" data-del="' + i + '" aria-label="删除这条记录">' +
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>' +
+        "</button></div>";
+    }).join("");
+    $("historyList").querySelectorAll(".history-item").forEach(function(el){
+      function open(){
+        var item = history[parseInt(el.getAttribute("data-i"), 10)];
+        if (!item) return;
+        $("urlInput").value = item.pageUrl;
+        fetchSingle();
+        $("sec-fetch").scrollIntoView({ behavior: "smooth" });
+      }
+      el.addEventListener("click", function(ev){
+        var del = ev.target.closest("[data-del]");
+        if (del) {
+          ev.stopPropagation();
+          history.splice(parseInt(del.getAttribute("data-del"), 10), 1);
+          saveHistory(); renderHistory();
+          toast("已删除这条记录");
+          return;
+        }
+        open();
+      });
+      el.addEventListener("keydown", function(ev){
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); }
+      });
+    });
+  }
+  $("clearHistoryBtn").addEventListener("click", function(){
+    history = [];
+    try { localStorage.removeItem("faviconHistory"); } catch(e){}
+    renderHistory();
+    toast("历史记录已清空");
+  });
+
+  /* ---------------- 批量抓取 ---------------- */
+  function batchLines(){
+    var seen = {}, out = [];
+    $("batchInput").value.split(/\r?\n/).forEach(function(line){
+      var u = normalizeUrl(line);
+      if (!u) return;
+      var key = u.hostname;
+      if (seen[key]) return;
+      seen[key] = true;
+      out.push(u);
+    });
+    return out;
+  }
+  function refreshBatchCount(){
+    var n = batchLines().length;
+    $("batchCount").textContent = n ? n + " 个网址" : "";
+    var badge = $("badgeBatch");
+    badge.textContent = batchResults.length ? batchResults.length : "";
+    badge.classList.toggle("show", batchResults.length > 0);
+  }
+  $("batchInput").addEventListener("input", refreshBatchCount);
+
+  function renderBatch(){
+    $("batchEmpty").hidden = batchResults.length > 0;
+    $("batchBody").hidden = batchResults.length === 0;
+    var okCount = batchResults.filter(function(r){ return r.ok && !r.generated; }).length;
+    $("batchHint").textContent = batchResults.length
+      ? "共 " + batchResults.length + " 个 · 真实图标 " + okCount + " 个"
+      : "在右侧「批量抓取」标签里粘贴多个网址";
+    $("batchList").innerHTML = batchResults.map(function(r, i){
+      var status = r.pending ? '<span class="tag grey">抓取中…</span>'
+        : r.generated ? '<span class="tag amber">占位图</span>'
+        : r.ok ? '<span class="tag">已找到</span>' : '<span class="tag amber">未找到</span>';
+      return '<div class="batch-row">' +
+        '<span class="thumb">' + (r.iconUrl ? '<img src="' + esc(r.iconUrl) + '" alt="">' : "…") + "</span>" +
+        '<span class="b-main"><span class="b-domain">' + esc(r.domain) + status + "</span>" +
+        '<span class="b-url">' + esc(r.pending ? r.pageUrl : (r.generated ? "未找到真实图标（占位图）" : (r.iconUrl || "未找到图标"))) + "</span></span>" +
+        '<span class="b-actions">' +
+          '<button type="button" class="btn small plain" data-bcopy="' + i + '"' + (r.pending || !r.iconUrl || r.generated ? " disabled" : "") + ">复制</button>" +
+          '<button type="button" class="btn small" data-bopen="' + i + '">单站查看</button>' +
+        "</span></div>";
+    }).join("");
+    $("batchList").querySelectorAll("[data-bcopy]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var r = batchResults[parseInt(b.getAttribute("data-bcopy"), 10)];
+        if (r && r.iconUrl) copyText(r.iconUrl, r.domain + " 的图标链接已复制");
+      });
+    });
+    $("batchList").querySelectorAll("[data-bopen]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var r = batchResults[parseInt(b.getAttribute("data-bopen"), 10)];
+        if (!r) return;
+        $("urlInput").value = r.pageUrl;
+        fetchSingle();
+        $("sec-fetch").scrollIntoView({ behavior: "smooth" });
+      });
+    });
+    refreshBatchCount();
+  }
+
+  function runBatch(){
+    if (batchRunning) return;
+    var urls = batchLines();
+    if (!urls.length){ toast("请先粘贴网址，一行一个"); $("batchInput").focus(); return; }
+    batchRunning = true; batchStop = false;
+    $("batchStartBtn").disabled = true;
+    $("batchStopBtn").hidden = false;
+    batchResults = urls.map(function(u){
+      return { pageUrl: u.href.replace(/\/$/, ""), domain: u.hostname.replace(/^www\./, ""),
+               iconUrl: "", generated: false, ok: false, pending: true };
+    });
+    renderBatch();
+    $("sec-batch").scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+    var idx = 0;
+    function next(){
+      if (batchStop || idx >= urls.length) { finish(); return; }
+      var u = urls[idx];
+      $("batchStatus").classList.add("show");
+      $("batchStatusText").textContent = "正在抓取 " + (idx + 1) + " / " + urls.length + "：" + u.hostname;
+      grabIcons(u, null).then(function(cands){
+        var r = batchResults[idx];
+        r.pending = false;
+        if (cands.length) {
+          r.iconUrl = cands[0].url; r.ok = true; r.generated = false;
+          addToHistory(r.pageUrl, r.iconUrl);
+        } else if (settings.fallback) {
+          r.iconUrl = generateFallbackIcon(r.domain); r.ok = true; r.generated = true;
+        }
+      }).catch(function(){
+        batchResults[idx].pending = false;
+      }).then(function(){
+        idx++;
+        renderBatch();
+        next();
+      });
+    }
+    function finish(){
+      batchRunning = false;
+      $("batchStartBtn").disabled = false;
+      $("batchStopBtn").hidden = true;
+      $("batchStatus").classList.remove("show");
+      batchResults.forEach(function(r){ r.pending = false; });
+      renderBatch();
+      toast(batchStop ? "已停止批量抓取" : "批量抓取完成");
+    }
+    next();
+  }
+  $("batchStartBtn").addEventListener("click", runBatch);
+  $("batchStopBtn").addEventListener("click", function(){ batchStop = true; });
+  $("batchCopyBtn").addEventListener("click", function(){
+    var lines = batchResults.filter(function(r){ return r.iconUrl && !r.generated; })
+      .map(function(r){ return r.domain + "\t" + r.iconUrl; });
+    if (!lines.length){ toast("还没有可复制的真实图标地址"); return; }
+    copyText(lines.join("\n"), "已复制 " + lines.length + " 条图标地址");
+  });
+  $("batchDownloadBtn").addEventListener("click", function(){
+    if (!batchResults.length) return;
+    var text = batchResults.map(function(r){
+      return r.domain + "\t" + (r.generated ? "（未找到真实图标）" : (r.iconUrl || "（未找到）"));
+    }).join("\r\n");
+    downloadBlob(new Blob(["\ufeff" + text], { type: "text/plain;charset=utf-8" }), "favicon批量抓取结果.txt");
+    toast("结果已导出");
+  });
+  $("batchClearBtn").addEventListener("click", function(){
+    if (batchRunning){ toast("正在抓取，先点停止"); return; }
+    batchResults = [];
+    renderBatch();
+    toast("批量结果已清空");
+  });
+
+  /* ---------------- 初始化 ---------------- */
+  refreshSettingsBadge();
+  renderHistory();
+  refreshBatchCount();
+})();
+</script>
+</body>
+</html>
