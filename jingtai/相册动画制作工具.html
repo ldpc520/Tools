@@ -1,0 +1,1606 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>相册动画制作工具</title>
+<style>
+  :root{
+    --bg:#eef2ee; --panel:#ffffff; --panel2:#f4f7f4; --ink:#1c2a26; --sub:#5d6f68;
+    --line:#d9e2db; --teal:#0f766e; --teal-dark:#0b5a54; --teal-soft:#e0f0ec;
+    --amber:#c2690a; --amber-soft:#fdf0dd; --danger:#b3261e; --radius:16px;
+    --shadow:0 10px 30px rgba(18,45,38,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1513; --panel:#16211d; --panel2:#1b2924; --ink:#e8f0ec; --sub:#9db3aa;
+      --line:#2a3a34; --teal:#2dd4bf; --teal-dark:#5eead4; --teal-soft:#12332e;
+      --amber:#f0a04b; --amber-soft:#33240f; --danger:#f28b82;
+      --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:1260px;margin:0 auto;padding:20px 18px 48px}
+  .intro{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin:2px 2px 18px}
+  .intro h1{font-size:26px;margin:0;letter-spacing:.02em}
+  .intro p{margin:0;color:var(--sub);font-size:14px}
+  .layout{display:grid;grid-template-columns:430px minmax(0,1fr);gap:22px;align-items:start}
+  .layout>*{min-width:0}
+  img,canvas,video{max-width:100%}
+  input{min-width:0}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+
+  /* 1–3 TAB 标签 */
+  .tab-bar{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;box-shadow:var(--shadow);padding:6px;margin:0 0 16px}
+  .tab-btn{position:relative;flex:1;min-width:0;min-height:50px;border:1px solid transparent;
+    background:transparent;border-radius:10px;font-size:15px;font-weight:600;color:var(--sub);
+    display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 4px;
+    white-space:nowrap;transition:background .15s,color .15s}
+  .tab-btn:hover{color:var(--teal-dark);background:var(--teal-soft)}
+  .tab-btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .tab-btn[aria-selected="true"]{background:var(--teal);color:#fff}
+  .tab-num{width:23px;height:23px;flex:0 0 23px;border-radius:50%;background:var(--teal-soft);
+    color:var(--teal-dark);display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:700}
+  .tab-btn[aria-selected="true"] .tab-num{background:rgba(255,255,255,.28);color:#fff}
+  .tab-count{min-width:22px;padding:1px 6px;border-radius:999px;background:var(--amber-soft);
+    color:var(--amber);font-size:12px;font-weight:700;line-height:1.5;text-align:center}
+  .tab-count:empty{display:none}
+  .tab-btn[aria-selected="true"] .tab-count{background:rgba(255,255,255,.28);color:#fff}
+  @media (prefers-color-scheme: dark){
+    .tab-btn[aria-selected="true"]{color:#06231f}
+    .tab-btn[aria-selected="true"] .tab-num,
+    .tab-btn[aria-selected="true"] .tab-count{background:rgba(6,35,31,.25);color:#06231f}
+  }
+  .step-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 14px}
+  .step-num{width:26px;height:26px;flex:0 0 26px;border-radius:50%;background:var(--teal);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+  @media (prefers-color-scheme: dark){.step-num{color:#06231f}}
+  .step-head h2{font-size:17px;margin:0}
+  .step-head .hint{margin-left:auto;font-size:12.5px;color:var(--sub)}
+  label.field{display:block;font-size:13.5px;color:var(--sub);margin:0 0 7px}
+  input[type="text"]{
+    width:100%;min-height:44px;padding:10px 13px;border:1px solid var(--line);border-radius:11px;
+    background:var(--panel2);font-size:15.5px;outline:none;
+  }
+  input[type="text"]:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-soft)}
+
+  /* 上传区 */
+  .dropzone{
+    border:2px dashed var(--line);border-radius:14px;padding:26px 16px;text-align:center;
+    background:var(--panel2);transition:border-color .15s,background .15s;cursor:pointer;
+  }
+  .dropzone:hover,.dropzone.drag{border-color:var(--teal);background:var(--teal-soft)}
+  .dropzone svg{width:40px;height:40px;color:var(--teal)}
+  .dropzone .big{font-size:16px;font-weight:600;margin:8px 0 4px}
+  .dropzone .small{font-size:13px;color:var(--sub);margin:0;line-height:1.55}
+  .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:14px 0 4px;font-size:13.5px;color:var(--sub)}
+  .toolbar .spacer{flex:1}
+  .link-btn{background:none;border:none;color:var(--teal);font-size:13.5px;padding:8px 4px;min-height:36px;font-weight:600}
+  .link-btn.danger{color:var(--danger)}
+  .photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+  .photo-card{min-width:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel2)}
+  .photo-card.dragging{opacity:.45}
+  .photo-card .thumb{position:relative;aspect-ratio:4/3;background:#000}
+  .photo-card .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .photo-card .idx{position:absolute;left:7px;top:7px;background:rgba(0,0,0,.62);color:#fff;
+    font-size:12px;padding:2px 8px;border-radius:999px}
+  .photo-card .demo-tag{position:absolute;right:7px;top:7px;background:var(--amber);color:#fff;
+    font-size:11.5px;padding:2px 8px;border-radius:999px}
+  .photo-card .body{padding:9px}
+  .photo-card input[type="text"]{min-height:38px;padding:7px 9px;font-size:13.5px;border-radius:8px}
+  .photo-card .ops{display:flex;gap:6px;margin-top:8px}
+  .icon-btn{flex:1;min-height:38px;border:1px solid var(--line);background:var(--panel);border-radius:8px;
+    font-size:13px;display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 2px}
+  .icon-btn:hover{border-color:var(--teal);color:var(--teal)}
+  .icon-btn.del:hover{border-color:var(--danger);color:var(--danger)}
+  .icon-btn:disabled{opacity:.35;cursor:default}
+  .icon-btn svg{width:15px;height:15px;flex:0 0 15px}
+  .empty-note{color:var(--sub);font-size:13.5px;text-align:center;padding:14px 0 4px;margin:0}
+  .photo-grid{scroll-margin-top:14px}
+  .pager-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 2px;
+    font-size:13.5px;color:var(--sub)}
+  .pager-bar label{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .pager-bar select{min-height:36px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;
+    background:var(--panel);color:var(--ink);outline:none}
+  .pager-bar select:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-soft)}
+  .pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin-top:14px}
+  .page-btn{min-width:38px;min-height:38px;padding:6px 11px;border:1px solid var(--teal);
+    background:var(--panel);color:var(--teal-dark);border-radius:8px;font-size:13.5px;font-weight:600}
+  .page-btn:hover:not(:disabled){background:var(--teal);color:#fff}
+  .page-btn:disabled{opacity:.38;cursor:default}
+  .page-btn.current{background:var(--teal);color:#fff;font-weight:700;opacity:1}
+  @media (prefers-color-scheme: dark){
+    .page-btn:hover:not(:disabled),.page-btn.current{color:#06231f}
+  }
+  .page-ellipsis{color:var(--sub);padding:0 2px}
+  .page-jump{display:inline-flex;align-items:center;gap:6px;margin-left:8px;color:var(--sub);font-size:13.5px}
+  .page-jump input{width:58px;min-height:38px;padding:6px 8px;border:1px solid var(--line);
+    border-radius:8px;background:var(--panel2);color:var(--ink);text-align:center;outline:none}
+  .page-jump input:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-soft)}
+
+  /* 音乐 */
+  .music-row{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;
+    padding:11px 13px;background:var(--panel2);min-height:56px}
+  .music-row svg{width:22px;height:22px;color:var(--teal);flex:0 0 22px}
+  .music-row .name{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .music-row .name span{display:block;font-size:12.5px;color:var(--sub);margin-top:2px;white-space:normal}
+  .btn{min-height:44px;padding:10px 18px;border-radius:11px;border:1px solid var(--line);
+    background:var(--panel);font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;gap:7px;justify-content:center}
+  .btn:hover{border-color:var(--teal);color:var(--teal)}
+  .btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+  .btn.primary:hover{background:var(--teal-dark);color:#fff}
+  @media (prefers-color-scheme: dark){.btn.primary{color:#06231f}.btn.primary:hover{color:#06231f}}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn svg{width:17px;height:17px}
+  .btn.small{min-height:38px;padding:7px 13px;font-size:13.5px}
+
+  /* 选项组 */
+  .opt-group{display:grid;gap:9px;margin:0 0 18px}
+  .opt-group.cols2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .opt-group.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .opt-group.cols4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .opt{border:1.5px solid var(--line);background:var(--panel2);border-radius:12px;padding:11px 8px;
+    min-height:52px;text-align:center;font-size:14.5px;font-weight:600;line-height:1.35}
+  .opt small{display:block;font-size:12px;color:var(--sub);font-weight:400;margin-top:2px}
+  .opt[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-soft);color:var(--teal-dark)}
+  .opt[aria-pressed="true"] small{color:var(--teal-dark);opacity:.75}
+  .opt .ic{display:flex;align-items:center;justify-content:center;height:26px;margin-bottom:4px;color:var(--sub)}
+  .opt .ic svg{width:25px;height:25px}
+  .opt[aria-pressed="true"] .ic{color:var(--teal)}
+  #effectGroup .opt,#decoGroup .opt{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px}
+  #decoGroup .opt{font-size:13.5px;min-height:64px}
+  #effectGroup .opt{min-height:82px}
+  .opt .ic.colored{color:var(--ic,var(--sub))}
+  .group-label{font-size:13.5px;color:var(--sub);margin:0 0 8px}
+  .slider-row{display:flex;align-items:center;gap:14px}
+  .slider-row input[type="range"]{flex:1;accent-color:var(--teal);min-height:36px}
+  .slider-val{font-size:15px;font-weight:700;min-width:64px;text-align:right}
+  .total-note{font-size:13px;color:var(--sub);margin:6px 0 0}
+
+  /* 预览 */
+  .preview-col{position:sticky;top:16px}
+  .stage{background:#0a100e;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .stage canvas{display:block;width:100%;height:auto;max-height:72vh;object-fit:contain;background:#0a100e}
+  .stage.ratio-916 canvas{width:auto;height:min(72vh,640px);max-width:100%}
+  .stage.ratio-11 canvas{width:auto;height:min(66vh,560px);max-width:100%}
+  .player-bar{display:flex;align-items:center;gap:8px;margin-top:14px}
+  .player-bar .icon-btn{flex:0 0 46px;min-height:46px;border-radius:11px}
+  .player-bar .icon-btn svg{width:19px;height:19px}
+  .player-bar input[type="range"]{flex:1;accent-color:var(--teal);min-height:36px;min-width:60px}
+  .time-label{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .export-row{display:flex;gap:11px;margin-top:16px;flex-wrap:wrap}
+  .export-row .btn{flex:1;min-width:150px;min-height:52px;font-size:16px}
+  .export-note{font-size:13px;color:var(--sub);line-height:1.65;margin:12px 0 0}
+  .progress-wrap{margin-top:16px;display:none}
+  .progress-wrap.show{display:block}
+  .progress-track{height:12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+  .progress-fill{height:100%;width:0%;background:var(--teal);border-radius:999px;transition:width .2s linear}
+  .progress-text{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;color:var(--sub);margin-top:8px;gap:10px}
+  .result{margin-top:18px;display:none;border:1px solid var(--teal);background:var(--teal-soft);border-radius:14px;padding:16px}
+  .result.show{display:block}
+  .result h3{margin:0 0 6px;font-size:16px}
+  .result p{margin:0 0 12px;font-size:13.5px;color:var(--sub);line-height:1.6}
+  .result video{width:100%;max-height:380px;border-radius:10px;background:#000;display:block;margin-bottom:12px}
+  .result a.btn{text-decoration:none;width:100%}
+  .toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translateX(-50%) translateY(20px);background:#16211d;color:#eef6f2;padding:12px 20px;border-radius:12px;
+    font-size:14.5px;box-shadow:0 12px 32px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.25s;z-index:50;
+    max-width:min(92vw,480px);text-align:center;line-height:1.5}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #previewWrap:fullscreen{background:#000;display:flex;flex-direction:column;justify-content:center;padding:10px}
+  #previewWrap:fullscreen .stage{flex:1;min-height:0}
+  #previewWrap:fullscreen .stage canvas{max-height:100%;height:100%;width:auto;max-width:100%}
+  #previewWrap:fullscreen .export-row,#previewWrap:fullscreen .export-note,
+  #previewWrap:fullscreen .progress-wrap,#previewWrap:fullscreen .result{display:none!important}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    .preview-col{position:static;order:-1}
+    .wrap{padding:14px 12px 40px}
+    .panel{padding:16px}
+    .intro h1{font-size:22px}
+    #effectGroup{grid-template-columns:repeat(3,minmax(0,1fr))}
+    #effectGroup .opt{font-size:13.5px;padding:9px 2px;min-height:76px}
+    #decoGroup{grid-template-columns:repeat(4,minmax(0,1fr))}
+    #decoGroup .opt{font-size:13px;padding:8px 2px;min-height:60px}
+    .opt .ic svg{width:22px;height:22px}
+    .layout{grid-template-columns:minmax(0,1fr)}
+    .player-bar{flex-wrap:wrap}
+    .player-bar .icon-btn{flex:0 0 42px;min-height:44px}
+    .player-bar input[type="range"]{flex:1 1 100%;order:6;min-width:0}
+    .time-label{margin-left:auto;font-size:12.5px}
+    .export-row .btn{min-width:0;flex:1 1 130px}
+    .music-row{flex-wrap:wrap}
+    .music-row .name{flex:1 1 140px}
+    .tab-bar{margin-bottom:14px}
+    .tab-btn{flex-direction:column;gap:3px;min-height:58px;padding:7px 2px;font-size:13.5px}
+    .tab-num{width:21px;height:21px;flex-basis:21px;font-size:12px}
+    .tab-count{position:absolute;top:5px;right:5px;min-width:18px;padding:0 5px;font-size:11px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="intro">
+    <h1>把照片做成相册动画</h1>
+    <p>选照片、配音乐、挑特效，导出成视频发给家人朋友。照片只在你的设备上处理，不上传。</p>
+  </div>
+
+  <div class="layout">
+    <div class="controls-col">
+      <!-- 1–3 TAB 标签 -->
+      <div class="tab-bar" role="tablist" aria-label="制作步骤">
+        <button type="button" class="tab-btn" id="tab-photos" role="tab" aria-selected="true" aria-controls="panel-photos">
+          <span class="tab-num">1</span><span>添加照片</span><span class="tab-count" id="photoCount" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="tab-btn" id="tab-title-music" role="tab" aria-selected="false" aria-controls="panel-title-music" tabindex="-1">
+          <span class="tab-num">2</span><span>标题音乐</span>
+        </button>
+        <button type="button" class="tab-btn" id="tab-effects" role="tab" aria-selected="false" aria-controls="panel-effects" tabindex="-1">
+          <span class="tab-num">3</span><span>动画效果</span>
+        </button>
+      </div>
+
+      <!-- 1 照片 -->
+      <section class="panel" id="panel-photos" role="tabpanel" aria-labelledby="tab-photos" tabindex="0">
+        <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="点击选择照片，或把照片拖到这里">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>
+          <p class="big">点击选择照片</p>
+          <p class="small">可以一次多选，电脑上也能把照片拖进来<br>添加自己的照片后，下面的示例图会自动移除</p>
+        </div>
+        <input type="file" id="photoInput" accept="image/*" multiple hidden>
+        <div class="toolbar">
+          <span>拖动卡片或用左右按钮调整顺序</span><span class="spacer"></span>
+          <button type="button" class="link-btn danger" id="clearPhotos">清空全部</button>
+        </div>
+        <div class="pager-bar" id="pagerBar" hidden>
+          <span id="pageRange"></span>
+          <label>每页
+            <select id="pageSizeSelect" aria-label="每页显示的照片张数">
+              <option value="4">4</option>
+              <option value="6" selected>6</option>
+              <option value="8">8</option>
+              <option value="12">12</option>
+            </select> 张</label>
+        </div>
+        <div class="photo-grid" id="photoGrid"></div>
+        <nav class="pager" id="pagerNav" aria-label="照片分页" hidden></nav>
+        <p class="empty-note" id="emptyNote" hidden>还没有照片，先添加几张吧。</p>
+      </section>
+
+      <!-- 2 标题与音乐 -->
+      <section class="panel" id="panel-title-music" role="tabpanel" aria-labelledby="tab-title-music" tabindex="0" hidden>
+        <label class="field" for="albumTitle">相册标题（会做成开场画面，留空则直接播照片）</label>
+        <input type="text" id="albumTitle" value="美好时光" maxlength="30" placeholder="比如：我们的旅行">
+        <div style="height:18px"></div>
+        <label class="field">背景音乐（可选）</label>
+        <div class="music-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <div class="name" id="musicName">还没有音乐<span>支持 mp3 等常见音频，不加音乐也可以导出</span></div>
+          <button type="button" class="btn small" id="musicBtn">选择音乐</button>
+          <button type="button" class="btn small" id="musicRemove" hidden>移除</button>
+        </div>
+        <input type="file" id="musicInput" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden>
+      </section>
+
+      <!-- 3 效果 -->
+      <section class="panel" id="panel-effects" role="tabpanel" aria-labelledby="tab-effects" tabindex="0" hidden>
+        <p class="group-label">照片切换方式（13 种）</p>
+        <div class="opt-group cols3" id="effectGroup" role="group" aria-label="照片切换方式"></div>
+        <p class="group-label">飘落装饰（11 种 + 无）</p>
+        <div class="opt-group cols4" id="decoGroup" role="group" aria-label="飘落装饰"></div>
+        <p class="group-label">装饰密度</p>
+        <div class="opt-group cols3" id="densityGroup" role="group" aria-label="装饰密度">
+          <button type="button" class="opt" data-value="sparse" aria-pressed="false">稀疏<small>少而精</small></button>
+          <button type="button" class="opt" data-value="normal" aria-pressed="true">适中<small>刚刚好</small></button>
+          <button type="button" class="opt" data-value="dense" aria-pressed="false">密集<small>热闹纷飞</small></button>
+        </div>
+        <p class="group-label">画面比例</p>
+        <div class="opt-group cols3" id="ratioGroup" role="group" aria-label="画面比例">
+          <button type="button" class="opt" data-value="16:9" aria-pressed="true">横屏 16:9<small>适合电视、电脑</small></button>
+          <button type="button" class="opt" data-value="9:16" aria-pressed="false">竖屏 9:16<small>适合手机、朋友圈</small></button>
+          <button type="button" class="opt" data-value="1:1" aria-pressed="false">方形 1:1<small>适合社交动态</small></button>
+        </div>
+        <p class="group-label">每张照片停留时间</p>
+        <div class="slider-row">
+          <span style="font-size:13px;color:var(--sub)">2秒</span>
+          <input type="range" id="durationRange" min="2" max="6" step="0.5" value="3" aria-label="每张照片停留时间">
+          <span style="font-size:13px;color:var(--sub)">6秒</span>
+          <span class="slider-val" id="durationVal">3 秒</span>
+        </div>
+        <p class="total-note" id="totalNote"></p>
+      </section>
+    </div>
+
+    <!-- 预览与导出 -->
+    <div class="preview-col">
+      <section class="panel" id="previewWrap" aria-labelledby="h-preview">
+        <div class="step-head"><span class="step-num">4</span><h2 id="h-preview">预览和导出</h2>
+          <span class="hint">点画面也可播放 / 暂停</span></div>
+        <div class="stage" id="stage">
+          <canvas id="canvas" width="1280" height="720" aria-label="相册动画预览画面"></canvas>
+        </div>
+        <div class="player-bar">
+          <button type="button" class="icon-btn" id="prevBtn" aria-label="上一张">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg></button>
+          <button type="button" class="icon-btn" id="playBtn" aria-label="播放或暂停">
+            <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="nextBtn" aria-label="下一张">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg></button>
+          <input type="range" id="seekRange" min="0" max="100" step="0.05" value="0" aria-label="播放进度">
+          <span class="time-label" id="timeLabel">0:00 / 0:00</span>
+          <button type="button" class="icon-btn" id="fsBtn" aria-label="全屏播放">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        </div>
+        <div class="export-row">
+          <button type="button" class="btn" id="fullscreenPlayBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            全屏播放</button>
+          <button type="button" class="btn primary" id="exportBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 19h16"/></svg>
+            导出视频</button>
+        </div>
+        <p class="export-note" id="exportNote">导出会在你的设备上实时合成，时长和相册一样长，导出时请保持这个页面打开。优先生成 MP4，浏览器不支持时自动生成 WebM。</p>
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="progress-text"><span id="progressText">正在合成…</span>
+            <button type="button" class="btn small" id="cancelExportBtn">取消导出</button></div>
+        </div>
+        <div class="result" id="resultBox">
+          <h3 id="resultTitle">视频做好了</h3>
+          <p id="resultDesc"></p>
+          <video id="resultVideo" controls playsinline></video>
+          <a class="btn primary" id="downloadLink" href="#" download>下载视频</a>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<audio id="musicAudio" loop preload="auto"></audio>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var canvas = $("canvas"), ctx = canvas.getContext("2d");
+var TITLE_DUR = 2.4;
+
+var state = {
+  photos: [],           // {id, img, url, caption, name, demo, bgCache:{}}
+  musicFile: null, musicUrl: null, musicBuffer: null,
+  effect: "kenburns", deco: "petals", density: "normal", ratio: "16:9", duration: 3,
+  playing: false, exporting: false, cancelExport: false,
+  page: 1, pageSize: 6,
+  playOffset: 0, playStart: 0, raf: 0, currentT: 0, initialPreview: true
+};
+var uid = 1;
+
+/* ---------- 工具 ---------- */
+function toast(msg){
+  var el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(function(){ el.classList.remove("show"); }, 3400);
+}
+function fmtTime(s){
+  s = Math.max(0, Math.round(s));
+  return Math.floor(s/60) + ":" + ("0" + (s%60)).slice(-2);
+}
+function ease(p){ return p<0?0:p>1?1:p*p*(3-2*p); }
+function clamp(v,a,b){ return Math.min(b, Math.max(a, v)); }
+function titleText(){ return $("albumTitle").value.trim(); }
+function hasTitle(){ return titleText().length > 0 && state.photos.length > 0; }
+function totalDur(){
+  if(!state.photos.length) return 0;
+  return (hasTitle() ? TITLE_DUR : 0) + state.photos.length * state.duration;
+}
+function segStart(i){ return (hasTitle() ? TITLE_DUR : 0) + i * state.duration; }
+/* 随机混合：按照片序号确定性轮换，预览、拖动进度、导出结果一致 */
+var RANDOM_POOL = ["circle","slide","mosaic","fade","flip","blinds",
+  "rotate","kenburns","curtain","blur","wave","push"];
+function effectForIndex(i){
+  if(state.effect !== "random") return state.effect;
+  return RANDOM_POOL[(i*5 + 2) % RANDOM_POOL.length];
+}
+function transitionDur(eff){
+  if(eff==="mosaic"||eff==="blinds"||eff==="curtain"||eff==="wave"||eff==="circle") return 1.05;
+  if(eff==="rotate") return 0.95;
+  return 0.8;
+}
+
+/* ---------- 示例图（程序绘制的风景，可删除） ---------- */
+function makeDemoImage(kind){
+  var c = document.createElement("canvas"); c.width = 1280; c.height = 860;
+  var g = c.getContext("2d");
+  function sky(top, mid, bot){
+    var gr = g.createLinearGradient(0,0,0,860);
+    gr.addColorStop(0,top); gr.addColorStop(.55,mid); gr.addColorStop(1,bot);
+    g.fillStyle = gr; g.fillRect(0,0,1280,860);
+  }
+  function ridge(baseY, amp, color, seed){
+    g.fillStyle = color; g.beginPath(); g.moveTo(0,860);
+    for(var x=0;x<=1280;x+=40){
+      var y = baseY + Math.sin(x*0.004+seed)*amp + Math.sin(x*0.013+seed*2)*amp*0.35;
+      g.lineTo(x,y);
+    }
+    g.lineTo(1280,860); g.closePath(); g.fill();
+  }
+  function sun(x,y,r,color){
+    var gr = g.createRadialGradient(x,y,0,x,y,r*3.2);
+    gr.addColorStop(0,color); gr.addColorStop(.35,color); gr.addColorStop(1,"rgba(255,200,120,0)");
+    g.fillStyle = gr; g.beginPath(); g.arc(x,y,r*3.2,0,7); g.fill();
+    g.fillStyle = "#fff3d6"; g.beginPath(); g.arc(x,y,r,0,7); g.fill();
+  }
+  function trees(y, color, n, seed){
+    g.fillStyle = color;
+    for(var i=0;i<n;i++){
+      var x = ((i*173+seed*97) % 1280), h = 60 + ((i*61+seed) % 90), w = h*0.34;
+      var by = y + ((i*37) % 60);
+      g.beginPath(); g.moveTo(x, by-h); g.lineTo(x-w/2, by); g.lineTo(x+w/2, by); g.closePath(); g.fill();
+      g.fillRect(x-3, by-6, 6, 14);
+    }
+  }
+  if(kind===0){ sky("#2e6f79","#e8a56b","#f7d9a8"); sun(880,330,62,"rgba(255,190,110,.85)");
+    ridge(520,60,"#4a7d74",1.3); ridge(640,50,"#2c554c",4.1); trees(800,"#173b33",26,3); }
+  else if(kind===1){ sky("#7ec8d8","#cfeef2","#fdf3d8"); sun(300,220,48,"rgba(255,230,160,.9)");
+    g.fillStyle="#2e8fa3"; g.fillRect(0,520,1280,340);
+    g.strokeStyle="rgba(255,255,255,.55)"; g.lineWidth=3;
+    for(var i=0;i<26;i++){ var y=545+i*12, x=(i*211)%1150;
+      g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo(x+45,y-7,x+95,y); g.stroke(); }
+    g.fillStyle="#f2dfae"; g.beginPath(); g.moveTo(0,860); g.quadraticCurveTo(420,700,1280,800);
+    g.lineTo(1280,860); g.closePath(); g.fill(); }
+  else if(kind===2){ sky("#bfe3c8","#e6f4d9","#fbf6da"); sun(1060,190,44,"rgba(255,240,170,.9)");
+    ridge(470,70,"#6fae7d",2.2); ridge(610,55,"#3f7d55",5.6); trees(790,"#24513a",34,7);
+    g.fillStyle="rgba(255,255,255,.85)";
+    for(var j=0;j<40;j++){ g.beginPath();
+      g.arc((j*149)%1280, 720+(j*53)%120, 4+(j%3)*2, 0, 7); g.fill(); } }
+  else { sky("#1d3557","#3d5a80","#98c1d9");
+    g.fillStyle="#f4f1de"; g.beginPath(); g.arc(1020,200,52,0,7); g.fill();
+    g.fillStyle="#2a4a73"; g.beginPath(); g.arc(995,185,46,0,7); g.fill();
+    g.fillStyle="#fff";
+    for(var k=0;k<90;k++){ g.globalAlpha=.35+((k*29)%60)/100;
+      g.fillRect((k*137)%1280,(k*89)%420,2.5,2.5); }
+    g.globalAlpha=1; ridge(600,45,"#16283f",3.3); trees(810,"#0d1c2e",24,11); }
+  return c.toDataURL("image/jpeg", .88);
+}
+function loadDemoPhotos(){
+  var captions = ["示例 · 山间日落","示例 · 海边午后","示例 · 林间小路","示例 · 星空之夜"];
+  var pending = 4;
+  captions.forEach(function(cap, i){
+    var img = new Image();
+    img.onload = function(){
+      state.photos.push({ id: uid++, img: img, url: img.src, caption: cap,
+        name: cap, demo: true, bgCache: {} });
+      state.photos.sort(function(a,b){ return a.id-b.id; });
+      if(--pending===0){ state.currentT = 1.2; renderPhotoGrid(); refresh(); }
+    };
+    img.src = makeDemoImage(i);
+  });
+}
+
+/* ---------- 照片管理 ---------- */
+function addFiles(fileList){
+  var files = Array.prototype.filter.call(fileList, function(f){
+    return f.type.indexOf("image/") === 0;
+  });
+  if(!files.length){ toast("没有识别到图片文件，请选择照片再试。"); return; }
+  var hadOnlyDemo = state.photos.length>0 && state.photos.every(function(p){ return p.demo; });
+  if(hadOnlyDemo) state.photos = [];
+  var startIndex = state.photos.length;
+  var done = 0;
+  files.forEach(function(file){
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){
+      state.photos.push({ id: uid++, img: img, url: url, caption: "",
+        name: file.name, demo: false, bgCache: {} });
+      if(++done === files.length){
+        state.page = Math.floor(startIndex/state.pageSize) + 1;
+        renderPhotoGrid(); refresh();
+        toast("已添加 " + files.length + " 张照片，可以给每张写一句说明。");
+      }
+    };
+    img.onerror = function(){
+      if(++done === files.length){
+        state.page = Math.floor(startIndex/state.pageSize) + 1;
+        renderPhotoGrid(); refresh();
+      }
+      toast("有一张照片读取失败，已跳过。");
+    };
+    img.src = url;
+  });
+}
+function renderPhotoGrid(){
+  state.page = clamp(state.page, 1, totalPages());
+  var start = (state.page-1) * state.pageSize;
+  var end = Math.min(start + state.pageSize, state.photos.length);
+  var grid = $("photoGrid"); grid.innerHTML = "";
+  $("emptyNote").hidden = state.photos.length > 0;
+  $("photoCount").textContent = state.photos.length ? String(state.photos.length) : "";
+  $("tab-photos").setAttribute("aria-label", "添加照片" +
+    (state.photos.length ? "，共 " + state.photos.length + " 张" : ""));
+  state.photos.slice(start, end).forEach(function(p, local){
+    var i = start + local;
+    var card = document.createElement("div");
+    card.className = "photo-card"; card.draggable = true; card.dataset.id = p.id;
+    card.innerHTML =
+      '<div class="thumb"><img alt=""><span class="idx">第 ' + (i+1) + ' 张</span>' +
+      (p.demo ? '<span class="demo-tag">示例</span>' : '') + '</div>' +
+      '<div class="body"><input type="text" maxlength="40" placeholder="这张照片的说明（可选）">' +
+      '<div class="ops">' +
+      '<button type="button" class="icon-btn move-left" aria-label="往前移"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>前移</button>' +
+      '<button type="button" class="icon-btn move-right" aria-label="往后移">后移<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>' +
+      '<button type="button" class="icon-btn del" aria-label="删除这张">删除</button>' +
+      '</div></div>';
+    card.querySelector("img").src = p.url;
+    var input = card.querySelector("input");
+    input.value = p.caption;
+    input.addEventListener("input", function(){ p.caption = input.value; drawAt(state.currentT); });
+    card.querySelector(".move-left").disabled = i===0;
+    card.querySelector(".move-right").disabled = i===state.photos.length-1;
+    card.querySelector(".move-left").addEventListener("click", function(){ movePhoto(i,-1); });
+    card.querySelector(".move-right").addEventListener("click", function(){ movePhoto(i,1); });
+    card.querySelector(".del").addEventListener("click", function(){
+      state.photos.splice(i,1); renderPhotoGrid(); refresh();
+    });
+    card.addEventListener("dragstart", function(e){
+      card.classList.add("dragging");
+      e.dataTransfer.setData("text/plain", String(p.id));
+      e.dataTransfer.effectAllowed = "move";
+    });
+    card.addEventListener("dragend", function(){ card.classList.remove("dragging"); });
+    card.addEventListener("dragover", function(e){ e.preventDefault(); });
+    card.addEventListener("drop", function(e){
+      e.preventDefault();
+      var dragId = Number(e.dataTransfer.getData("text/plain"));
+      var from = state.photos.findIndex(function(x){ return x.id===dragId; });
+      if(from<0 || from===i) return;
+      var item = state.photos.splice(from,1)[0];
+      state.photos.splice(i,0,item);
+      renderPhotoGrid(); refresh();
+    });
+    grid.appendChild(card);
+  });
+  renderPager(start, end);
+}
+
+/* ---------- 照片分页 ---------- */
+function totalPages(){
+  return Math.max(1, Math.ceil(state.photos.length / state.pageSize));
+}
+function goToPage(n, scroll){
+  state.page = clamp(n, 1, totalPages());
+  renderPhotoGrid();
+  if(scroll){
+    var reduce = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("photoGrid").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
+}
+function pageNumbers(cur, total){
+  if(total <= 7){
+    var all = [];
+    for(var n = 1; n <= total; n++) all.push(n);
+    return all;
+  }
+  var nums = [];
+  [1, cur-1, cur, cur+1, total].forEach(function(n){
+    if(n >= 1 && n <= total && nums.indexOf(n) < 0) nums.push(n);
+  });
+  nums.sort(function(a, b){ return a - b; });
+  var out = [];
+  nums.forEach(function(n, idx){
+    if(idx > 0){
+      var prev = nums[idx-1];
+      if(n - prev === 2) out.push(prev + 1);
+      else if(n - prev > 2) out.push("\u2026");
+    }
+    out.push(n);
+  });
+  return out;
+}
+function renderPager(start, end){
+  var total = totalPages();
+  var show = state.photos.length > 4;
+  $("pagerBar").hidden = !show;
+  var nav = $("pagerNav");
+  nav.hidden = !show;
+  if(!show){ nav.innerHTML = ""; return; }
+  $("pageRange").textContent = "显示第 " + (start+1) + "\u2013" + end + " 张 / 共 " +
+    state.photos.length + " 张 \u00b7 第 " + state.page + " / " + total + " 页";
+  $("pageSizeSelect").value = String(state.pageSize);
+  nav.innerHTML = "";
+  function btn(label, page, opts){
+    opts = opts || {};
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "page-btn" + (opts.current ? " current" : "");
+    b.textContent = label;
+    if(opts.label) b.setAttribute("aria-label", opts.label);
+    if(opts.current) b.setAttribute("aria-current", "page");
+    b.disabled = !!opts.disabled;
+    b.addEventListener("click", function(){ goToPage(page, true); });
+    nav.appendChild(b);
+    return b;
+  }
+  btn("上一页", state.page-1, { disabled: state.page <= 1, label: "上一页照片" });
+  pageNumbers(state.page, total).forEach(function(n){
+    if(n === "\u2026"){
+      var s = document.createElement("span");
+      s.className = "page-ellipsis"; s.textContent = "\u2026";
+      s.setAttribute("aria-hidden", "true");
+      nav.appendChild(s);
+    } else {
+      btn(String(n), n, { current: n === state.page, disabled: n === state.page,
+        label: "第 " + n + " 页照片" });
+    }
+  });
+  btn("下一页", state.page+1, { disabled: state.page >= total, label: "下一页照片" });
+  if(total > 7){
+    var jump = document.createElement("span");
+    jump.className = "page-jump";
+    jump.appendChild(document.createTextNode("跳至"));
+    var input = document.createElement("input");
+    input.type = "number"; input.min = "1"; input.max = String(total);
+    input.inputMode = "numeric";
+    input.setAttribute("aria-label", "跳转到的页码，1 到 " + total);
+    var go = document.createElement("button");
+    go.type = "button"; go.className = "page-btn"; go.textContent = "跳转";
+    function doJump(){
+      var v = parseInt(input.value, 10);
+      if(isNaN(v)){ input.focus(); return; }
+      goToPage(v, true);
+    }
+    go.addEventListener("click", doJump);
+    input.addEventListener("keydown", function(e){
+      if(e.key === "Enter"){ e.preventDefault(); doJump(); }
+    });
+    jump.appendChild(input);
+    jump.appendChild(document.createTextNode("页"));
+    jump.appendChild(go);
+    nav.appendChild(jump);
+  }
+}
+function movePhoto(i, dir){
+  var j = i + dir;
+  if(j<0 || j>=state.photos.length) return;
+  var t = state.photos[i]; state.photos[i] = state.photos[j]; state.photos[j] = t;
+  state.page = Math.floor(j / state.pageSize) + 1;
+  renderPhotoGrid(); refresh();
+}
+
+/* ---------- 画布尺寸 ---------- */
+var RATIOS = { "16:9":[1280,720], "9:16":[720,1280], "1:1":[960,960] };
+function applyRatio(){
+  var s = RATIOS[state.ratio];
+  canvas.width = s[0]; canvas.height = s[1];
+  var stage = $("stage");
+  stage.className = "stage" + (state.ratio==="9:16" ? " ratio-916" : state.ratio==="1:1" ? " ratio-11" : "");
+  state.photos.forEach(function(p){ p.bgCache = {}; });
+  drawAt(state.currentT);
+}
+
+/* ---------- 绘制 ---------- */
+function blurredBg(p){
+  var key = canvas.width + "x" + canvas.height;
+  if(p.bgCache[key]) return p.bgCache[key];
+  var c = document.createElement("canvas"); c.width = canvas.width; c.height = canvas.height;
+  var g = c.getContext("2d"), img = p.img;
+  var scale = Math.max(c.width/img.naturalWidth, c.height/img.naturalHeight) * 1.15;
+  var w = img.naturalWidth*scale, h = img.naturalHeight*scale;
+  try{ g.filter = "blur(42px) brightness(.62) saturate(1.25)"; }catch(e){}
+  g.drawImage(img, (c.width-w)/2, (c.height-h)/2, w, h);
+  try{ g.filter = "none"; }catch(e){}
+  g.fillStyle = "rgba(8,18,15,.18)"; g.fillRect(0,0,c.width,c.height);
+  p.bgCache[key] = c;
+  return c;
+}
+function wrapText(text, maxWidth, font){
+  ctx.font = font;
+  var lines = [], line = "";
+  for(var i=0;i<text.length;i++){
+    var test = line + text[i];
+    if(ctx.measureText(test).width > maxWidth && line){ lines.push(line); line = text[i]; }
+    else line = test;
+  }
+  if(line) lines.push(line);
+  return lines.slice(0,2);
+}
+function roundRectPath(g,x,y,w,h,r){
+  g.beginPath();
+  g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r);
+  g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath();
+}
+/* 画一张照片场景。opts: alpha, offsetX(比例), scaleX, darken, progress(本张进度) */
+function drawPhoto(p, index, progress, opts){
+  opts = opts || {};
+  var W = canvas.width, H = canvas.height, img = p.img;
+  ctx.save();
+  ctx.globalAlpha = opts.alpha == null ? 1 : opts.alpha;
+  ctx.translate((opts.offsetX||0)*W, (opts.offsetY||0)*H);
+  if(opts.rotate || (opts.scaleAll != null && opts.scaleAll !== 1)){
+    ctx.translate(W/2, H/2);
+    if(opts.rotate) ctx.rotate(opts.rotate);
+    if(opts.scaleAll != null && opts.scaleAll !== 1) ctx.scale(opts.scaleAll, opts.scaleAll);
+    ctx.translate(-W/2, -H/2);
+  }
+  if(opts.scaleX != null && opts.scaleX !== 1){
+    ctx.translate(W/2, 0); ctx.transform(opts.scaleX, (1-opts.scaleX)*0.06, 0, 1, 0, 0); ctx.translate(-W/2, 0);
+  }
+  ctx.drawImage(blurredBg(p), 0, 0);
+  /* 前景：完整显示不裁切 */
+  var scale = Math.min(W/img.naturalWidth, H/img.naturalHeight);
+  var w = img.naturalWidth*scale, h = img.naturalHeight*scale;
+  var kb = 1, panX = 0, panY = 0;
+  var eff = effectForIndex(index);
+  if(eff === "kenburns"){
+    kb = 1 + 0.09 * progress;
+    var dir = index % 2 === 0 ? 1 : -1;
+    panX = dir * (progress - .5) * W * 0.02;
+    panY = (0.5 - progress) * H * 0.015;
+  } else if(eff === "push"){
+    /* 推近特写：先快后慢地快速放大，像镜头猛地推近 */
+    kb = 1 + 0.22 * (1 - Math.pow(1 - progress, 2.2));
+    panY = (0.5 - progress) * H * 0.01;
+  }
+  var dw = w*kb, dh = h*kb, dx = (W-dw)/2 + panX, dy = (H-dh)/2 + panY;
+  var inset = (W-w > 30 || H-h > 30);
+  ctx.save();
+  if(inset){
+    ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 42; ctx.shadowOffsetY = 14;
+    roundRectPath(ctx, dx, dy, dw, dh, 18);
+    ctx.fillStyle = "#000"; ctx.fill();
+    ctx.shadowColor = "transparent";
+    roundRectPath(ctx, dx, dy, dw, dh, 18); ctx.clip();
+  }
+  ctx.drawImage(img, dx, dy, dw, dh);
+  ctx.restore();
+  if(opts.darken){ ctx.fillStyle = "rgba(0,0,0," + opts.darken + ")"; ctx.fillRect(0,0,W,H); }
+  if(opts.shadeLeft){
+    var gr = ctx.createLinearGradient(0,0,W*0.35,0);
+    gr.addColorStop(0,"rgba(0,0,0,.45)"); gr.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle = gr; ctx.fillRect(0,0,W*0.35,H);
+  }
+  /* 说明文字 */
+  var cap = (p.caption||"").trim();
+  if(cap){
+    var unit = W/1280, fontSize = Math.max(26, 36*unit);
+    var font = "600 " + fontSize + "px 'PingFang SC','Microsoft YaHei',sans-serif";
+    var lines = wrapText(cap, W*0.86, font);
+    var lineH = fontSize*1.4, bandH = lines.length*lineH + 56*unit;
+    var appear = ease(clamp(progress*state.duration/0.6, 0, 1));
+    var grad = ctx.createLinearGradient(0, H-bandH-40, 0, H);
+    grad.addColorStop(0,"rgba(0,0,0,0)"); grad.addColorStop(1,"rgba(0,0,0,.62)");
+    ctx.fillStyle = grad; ctx.fillRect(0, H-bandH-40, W, bandH+40);
+    ctx.font = font; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(255,255,255," + (0.96*appear) + ")";
+    ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 8;
+    lines.forEach(function(ln, li){
+      ctx.fillText(ln, W/2, H - bandH/2 - 6 + li*lineH - (lines.length-1)*lineH/2 + (1-appear)*16);
+    });
+    ctx.shadowBlur = 0;
+  }
+  /* 页码 */
+  var unit2 = W/1280;
+  ctx.font = "500 " + Math.max(20,24*unit2) + "px 'PingFang SC','Microsoft YaHei',sans-serif";
+  var label = (index+1) + " / " + state.photos.length;
+  var tw = ctx.measureText(label).width + 30*unit2;
+  ctx.fillStyle = "rgba(0,0,0,.42)";
+  roundRectPath(ctx, W-tw-24*unit2, 22*unit2, tw, 42*unit2, 21*unit2); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(label, W-tw/2-24*unit2, 22*unit2+22*unit2);
+  ctx.restore();
+}
+function drawTitleCard(progress, alpha){
+  var W = canvas.width, H = canvas.height;
+  ctx.save(); ctx.globalAlpha = alpha;
+  var gr = ctx.createLinearGradient(0,0,W,H);
+  gr.addColorStop(0,"#0b3d38"); gr.addColorStop(.55,"#0f766e"); gr.addColorStop(1,"#b97a2c");
+  ctx.fillStyle = gr; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = "rgba(255,255,255,.08)";
+  [[.14,.2,150],[.86,.78,210],[.78,.14,80],[.2,.85,90]].forEach(function(c){
+    ctx.beginPath(); ctx.arc(c[0]*W, c[1]*H, c[2]*(W/1280), 0, 7); ctx.fill();
+  });
+  var appear = ease(clamp(progress/0.45,0,1));
+  var unit = Math.min(W,H)/720;
+  var title = titleText();
+  var fontSize = (title.length > 10 ? 64 : 84) * unit;
+  var font = "700 " + fontSize + "px 'Songti SC','STSong','SimSun',serif";
+  var lines = wrapText(title, W*0.84, font);
+  ctx.font = font; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "rgba(255,255,255," + appear + ")";
+  ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 16;
+  var lineH = fontSize*1.35;
+  lines.forEach(function(ln,i){
+    ctx.fillText(ln, W/2, H/2 - (lines.length-1)*lineH/2 + i*lineH + (1-appear)*26);
+  });
+  ctx.shadowBlur = 0;
+  var lineW = 120*unit*appear;
+  ctx.fillStyle = "rgba(255,214,150,.95)";
+  ctx.fillRect(W/2-lineW/2, H/2 + lines.length*lineH/2 + 26*unit, lineW, Math.max(3,4*unit));
+  ctx.font = "400 " + 30*unit + "px 'PingFang SC','Microsoft YaHei',sans-serif";
+  ctx.fillStyle = "rgba(255,255,255," + (0.85*appear) + ")";
+  ctx.fillText("共 " + state.photos.length + " 张照片", W/2,
+    H/2 + lines.length*lineH/2 + 78*unit);
+  ctx.restore();
+}
+/* 把一张照片场景先画到离屏画布，供百叶窗/马赛克/水波纹切条拼贴 */
+var offCanvas = document.createElement("canvas");
+function renderScene(p, index, progress){
+  if(offCanvas.width !== canvas.width || offCanvas.height !== canvas.height){
+    offCanvas.width = canvas.width; offCanvas.height = canvas.height;
+  }
+  var octx = offCanvas.getContext("2d");
+  octx.clearRect(0, 0, offCanvas.width, offCanvas.height);
+  var saved = ctx; ctx = octx;
+  drawPhoto(p, index, progress, {});
+  ctx = saved;
+  return offCanvas;
+}
+/* 装饰粒子（由时间 t 决定位置，预览与导出一致） */
+var particles = [];
+(function(){
+  var seed = 42;
+  function rnd(){ seed = (seed*1103515245 + 12345) % 2147483648; return seed/2147483648; }
+  for(var i=0;i<180;i++) particles.push({
+    x: rnd(), y: rnd(), size: .55+rnd()*.95, speed: .026+rnd()*.05,
+    phase: rnd()*6.28, sway: .012+rnd()*.032, rot: rnd()*6.28,
+    c: rnd(), spin: (rnd()-.5)*3.2
+  });
+})();
+var DECO_BASE = { petals:38, sakura:40, snow:72, hearts:30, leaves:34, stars:38,
+  fireflies:46, bubbles:30, rain:115, confetti:80, butterflies:12 };
+var DECO_COLORS = {
+  petals:["rgba(251,182,206,.9)","rgba(249,168,212,.85)","rgba(253,205,224,.9)","rgba(244,143,177,.85)"],
+  leaves:["rgba(217,119,43,.92)","rgba(194,65,43,.92)","rgba(224,168,46,.92)","rgba(160,84,36,.92)","rgba(190,90,40,.92)"],
+  hearts:["rgba(224,82,96,.92)","rgba(236,110,128,.9)","rgba(214,60,82,.92)","rgba(244,140,155,.9)"],
+  confetti:["#e05260","#f2a03d","#f6cf4b","#3fae7a","#3d8fd1","#ec7fa5","#2a9d8f"],
+  butterflies:[["#ec7fa5","#f6c3d4"],["#3d8fd1","#a8d4f0"],["#f2a03d","#f9d29a"],["#3fae7a","#a9dec2"]]
+};
+function pickColor(arr, pt){ return arr[Math.floor(pt.c*arr.length)%arr.length]; }
+function drawDeco(t){
+  if(state.deco === "none") return;
+  var W = canvas.width, H = canvas.height, unit = Math.min(W,H)/720;
+  var factor = state.density === "sparse" ? .45 : state.density === "dense" ? 1.9 : 1;
+  var count = Math.min(particles.length, Math.round((DECO_BASE[state.deco]||38)*factor));
+  ctx.save();
+  ctx.lineCap = "round";
+  for(var i=0;i<count;i++){
+    var pt = particles[i];
+    var fallY = ((pt.y + t*pt.speed) % 1.12) - .06;
+    var swayX = pt.x + Math.sin(t*.9 + pt.phase)*pt.sway;
+    if(state.deco === "petals"){
+      var s = 13*pt.size*unit;
+      ctx.save(); ctx.translate(swayX*W, fallY*H);
+      ctx.rotate(pt.rot + t*.7 + Math.sin(t+pt.phase)*.6);
+      ctx.fillStyle = pickColor(DECO_COLORS.petals, pt);
+      ctx.beginPath(); ctx.moveTo(0,-s);
+      ctx.quadraticCurveTo(s*.95,-s*.25,0,s); ctx.quadraticCurveTo(-s*.95,-s*.25,0,-s);
+      ctx.fill(); ctx.restore();
+    } else if(state.deco === "sakura"){
+      var s1 = 13*pt.size*unit;
+      ctx.save(); ctx.translate(swayX*W, fallY*H);
+      ctx.rotate(pt.rot + t*.55 + Math.sin(t*.8+pt.phase)*.5);
+      ctx.fillStyle = "rgba(249,180,205,.92)";
+      for(var k=0;k<5;k++){
+        ctx.save(); ctx.rotate(k*1.2566);
+        ctx.beginPath(); ctx.ellipse(0,-s1*.58,s1*.44,s1*.66,0,0,7); ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = "rgba(255,236,170,.95)";
+      ctx.beginPath(); ctx.arc(0,0,s1*.24,0,7); ctx.fill();
+      ctx.restore();
+    } else if(state.deco === "snow"){
+      var y2 = ((pt.y + t*pt.speed*.85) % 1.1) - .05;
+      var x2 = pt.x + Math.sin(t*.7 + pt.phase)*pt.sway*1.3;
+      var r2 = 4.6*pt.size*unit;
+      ctx.save(); ctx.translate(x2*W, y2*H);
+      if(pt.size > 1.18){
+        ctx.rotate(t*.4 + pt.rot);
+        ctx.strokeStyle = "rgba(255,255,255,.92)";
+        ctx.lineWidth = Math.max(1.4, 1.8*unit);
+        var arm = r2*2.1;
+        for(var a=0;a<3;a++){
+          ctx.save(); ctx.rotate(a*1.0472);
+          ctx.beginPath(); ctx.moveTo(-arm,0); ctx.lineTo(arm,0);
+          ctx.moveTo(arm*.55,0); ctx.lineTo(arm*.85,-arm*.3);
+          ctx.moveTo(arm*.55,0); ctx.lineTo(arm*.85,arm*.3);
+          ctx.moveTo(-arm*.55,0); ctx.lineTo(-arm*.85,-arm*.3);
+          ctx.moveTo(-arm*.55,0); ctx.lineTo(-arm*.85,arm*.3);
+          ctx.stroke(); ctx.restore();
+        }
+      } else {
+        ctx.fillStyle = "rgba(255,255,255," + (.5 + .45*pt.c) + ")";
+        ctx.beginPath(); ctx.arc(0,0,r2,0,7); ctx.fill();
+      }
+      ctx.restore();
+    } else if(state.deco === "hearts"){
+      var y3 = 1.06 - ((pt.y + t*pt.speed*.85) % 1.14);
+      var x3 = pt.x + Math.sin(t*.8 + pt.phase)*pt.sway;
+      var s3 = 13*pt.size*unit*(1 + .12*Math.sin(t*2.4 + pt.phase));
+      ctx.save(); ctx.translate(x3*W, y3*H);
+      ctx.rotate(Math.sin(t*.9 + pt.phase)*.28);
+      ctx.fillStyle = pickColor(DECO_COLORS.hearts, pt);
+      ctx.beginPath();
+      ctx.moveTo(0, s3*.85);
+      ctx.bezierCurveTo(-s3*1.25, s3*.05, -s3*.72, -s3*.95, 0, -s3*.38);
+      ctx.bezierCurveTo(s3*.72, -s3*.95, s3*1.25, s3*.05, 0, s3*.85);
+      ctx.fill(); ctx.restore();
+    } else if(state.deco === "leaves"){
+      var s4 = 15*pt.size*unit;
+      ctx.save(); ctx.translate(swayX*W, fallY*H);
+      ctx.rotate(pt.rot + t*.6 + Math.sin(t*.7+pt.phase)*.7);
+      ctx.scale(Math.max(.22, Math.abs(Math.cos(t*1.5 + pt.phase))), 1);
+      ctx.fillStyle = pickColor(DECO_COLORS.leaves, pt);
+      ctx.beginPath(); ctx.moveTo(0,-s4);
+      ctx.quadraticCurveTo(s4*.9,-s4*.2,0,s4);
+      ctx.quadraticCurveTo(-s4*.9,-s4*.2,0,-s4);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(90,45,15,.55)"; ctx.lineWidth = Math.max(1,1.4*unit);
+      ctx.beginPath(); ctx.moveTo(0,-s4*.85); ctx.lineTo(0,s4*1.12); ctx.stroke();
+      ctx.restore();
+    } else if(state.deco === "stars"){
+      var y5 = ((pt.y + t*pt.speed*.45) % 1.08) - .04;
+      var tw = .35 + .65*Math.abs(Math.sin(t*1.8 + pt.phase));
+      var s5 = 11*pt.size*unit*tw;
+      ctx.save(); ctx.translate(pt.x*W, y5*H);
+      ctx.fillStyle = "rgba(255,226,150," + (.9*tw) + ")";
+      ctx.beginPath();
+      ctx.moveTo(0,-s5); ctx.quadraticCurveTo(s5*.18,-s5*.18,s5,0);
+      ctx.quadraticCurveTo(s5*.18,s5*.18,0,s5); ctx.quadraticCurveTo(-s5*.18,s5*.18,-s5,0);
+      ctx.quadraticCurveTo(-s5*.18,-s5*.18,0,-s5); ctx.fill(); ctx.restore();
+    } else if(state.deco === "fireflies"){
+      var x6 = pt.x + Math.sin(t*.32 + pt.phase)*.045 + Math.sin(t*.85 + pt.phase*2)*.014;
+      var y6 = .06 + pt.y*.88 + Math.cos(t*.26 + pt.phase)*.04;
+      var glow = .25 + .75*Math.abs(Math.sin(t*1.35 + pt.phase));
+      var r6 = 4.2*pt.size*unit;
+      ctx.save(); ctx.translate(x6*W, y6*H);
+      ctx.fillStyle = "rgba(255,214,110," + (.16*glow) + ")";
+      ctx.beginPath(); ctx.arc(0,0,r6*3.4,0,7); ctx.fill();
+      ctx.fillStyle = "rgba(255,224,140," + (.38*glow) + ")";
+      ctx.beginPath(); ctx.arc(0,0,r6*1.8,0,7); ctx.fill();
+      ctx.fillStyle = "rgba(255,246,200," + (.95*glow) + ")";
+      ctx.beginPath(); ctx.arc(0,0,r6,0,7); ctx.fill();
+      ctx.restore();
+    } else if(state.deco === "bubbles"){
+      var y7 = 1.06 - ((pt.y + t*pt.speed*1.15) % 1.14);
+      var x7 = pt.x + Math.sin(t*.8 + pt.phase)*pt.sway*.7;
+      var r7 = 15*pt.size*unit;
+      ctx.save(); ctx.translate(x7*W, y7*H);
+      ctx.strokeStyle = "rgba(200,238,255,.75)"; ctx.lineWidth = Math.max(1.5,2*unit);
+      ctx.fillStyle = "rgba(190,230,255,.13)";
+      ctx.beginPath(); ctx.arc(0,0,r7,0,7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.8)";
+      ctx.beginPath(); ctx.arc(-r7*.35,-r7*.35,r7*.18,0,7); ctx.fill(); ctx.restore();
+    } else if(state.deco === "rain"){
+      var y8 = ((pt.y + t*(.5 + pt.speed*4.5)) % 1.12) - .06;
+      var len = (20 + 16*pt.c)*unit*pt.size;
+      var x8 = (pt.x + y8*.05)*W, yy8 = y8*H;
+      ctx.strokeStyle = "rgba(175,214,255," + (.35 + .35*pt.c) + ")";
+      ctx.lineWidth = Math.max(1.2, 2*unit);
+      ctx.beginPath(); ctx.moveTo(x8, yy8); ctx.lineTo(x8 - len*.16, yy8 + len); ctx.stroke();
+    } else if(state.deco === "confetti"){
+      var y9 = ((pt.y + t*pt.speed*1.5) % 1.12) - .06;
+      var x9 = pt.x + Math.sin(t*1.6 + pt.phase)*pt.sway*1.6;
+      var w9 = 11*pt.size*unit, h9 = 6.5*pt.size*unit;
+      ctx.save(); ctx.translate(x9*W, y9*H);
+      ctx.rotate(pt.rot + t*pt.spin);
+      ctx.scale(1, Math.cos(t*3.2 + pt.phase));
+      ctx.fillStyle = pickColor(DECO_COLORS.confetti, pt);
+      ctx.globalAlpha = .92;
+      if(pt.c > .78){ ctx.beginPath(); ctx.arc(0,0,w9*.42,0,7); ctx.fill(); }
+      else ctx.fillRect(-w9/2, -h9/2, w9, h9);
+      ctx.restore();
+    } else if(state.deco === "butterflies"){
+      var x10 = .5 + (pt.x-.5)*.86 + Math.sin(t*.2 + pt.phase)*.07;
+      var y10 = .16 + pt.y*.62 + Math.sin(t*.65 + pt.phase*2)*.045;
+      var s10 = 17*pt.size*unit;
+      var flap = .3 + .7*Math.abs(Math.sin(t*8.5 + pt.phase));
+      var cols = pickColor(DECO_COLORS.butterflies, pt);
+      ctx.save(); ctx.translate(x10*W, y10*H);
+      ctx.rotate(Math.sin(t*.5 + pt.phase)*.3);
+      ctx.scale(flap, 1);
+      ctx.fillStyle = cols[0]; ctx.globalAlpha = .92;
+      [-1,1].forEach(function(side){
+        ctx.save(); ctx.scale(side,1);
+        ctx.beginPath(); ctx.ellipse(s10*.62,-s10*.34,s10*.66,s10*.46,-.55,0,7); ctx.fill();
+        ctx.fillStyle = cols[1];
+        ctx.beginPath(); ctx.ellipse(s10*.5,s10*.42,s10*.5,s10*.36,.5,0,7); ctx.fill();
+        ctx.fillStyle = cols[0];
+        ctx.restore();
+      });
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "rgba(45,40,38,.9)";
+      ctx.beginPath(); ctx.ellipse(0,0,s10*.13,s10*.72,0,0,7); ctx.fill();
+      ctx.strokeStyle = "rgba(45,40,38,.8)"; ctx.lineWidth = Math.max(1,1.4*unit);
+      ctx.beginPath();
+      ctx.moveTo(0,-s10*.66); ctx.quadraticCurveTo(-s10*.3,-s10*1.05,-s10*.48,-s10*1.02);
+      ctx.moveTo(0,-s10*.66); ctx.quadraticCurveTo(s10*.3,-s10*1.05,s10*.48,-s10*1.02);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+function drawEmpty(){
+  var W = canvas.width, H = canvas.height;
+  var gr = ctx.createLinearGradient(0,0,W,H);
+  gr.addColorStop(0,"#12332e"); gr.addColorStop(1,"#0f766e");
+  ctx.fillStyle = gr; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  var unit = Math.min(W,H)/720;
+  ctx.font = "600 " + 40*unit + "px 'PingFang SC','Microsoft YaHei',sans-serif";
+  ctx.fillText("添加照片后，这里会播放你的相册", W/2, H/2);
+}
+function drawAt(t){
+  state.currentT = t;
+  var W = canvas.width, H = canvas.height;
+  ctx.fillStyle = "#0a100e"; ctx.fillRect(0,0,W,H);
+  if(!state.photos.length){ drawEmpty(); return; }
+  var total = totalDur();
+  t = clamp(t, 0, Math.max(0, total - 0.001));
+  var tr = Math.min(0.8, state.duration*0.35);
+  if(hasTitle() && t < TITLE_DUR){
+    if(t > TITLE_DUR - tr){
+      var p0 = (t - (TITLE_DUR - tr)) / tr;
+      drawPhoto(state.photos[0], 0, 0, {});
+      drawTitleCard(t/TITLE_DUR, 1 - ease(p0));
+    } else {
+      drawTitleCard(t/TITLE_DUR, 1);
+    }
+    drawDeco(t); return;
+  }
+  var local = t - (hasTitle() ? TITLE_DUR : 0);
+  var i = clamp(Math.floor(local / state.duration), 0, state.photos.length-1);
+  var segT = local - i*state.duration;
+  var progress = segT / state.duration;
+  var eff = effectForIndex(i);
+  tr = Math.min(transitionDur(eff), state.duration*0.45);
+  if(segT < tr && i > 0){
+    var pRaw = segT/tr, p = ease(pRaw), prev = state.photos[i-1], cur = state.photos[i];
+    var unit = Math.min(W,H)/720;
+    if(eff === "slide"){
+      drawPhoto(prev, i-1, 1, { offsetX: -0.28*p, darken: .25*p });
+      drawPhoto(cur, i, progress, { offsetX: 1-p });
+    } else if(eff === "flip"){
+      drawPhoto(prev, i-1, 1, { darken: .35*p });
+      drawPhoto(cur, i, progress, { scaleX: Math.max(.02,p), shadeLeft: true });
+    } else if(eff === "rotate"){
+      drawPhoto(prev, i-1, 1, { scaleAll: 1 + .07*p, darken: .3*p });
+      drawPhoto(cur, i, progress, { alpha: p, rotate: (1-p)*-0.14, scaleAll: .7 + .3*p });
+    } else if(eff === "circle"){
+      drawPhoto(prev, i-1, 1, {});
+      var rad = p * Math.sqrt(W*W + H*H)/2;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(W/2, H/2, Math.max(0.1, rad), 0, 7); ctx.clip();
+      drawPhoto(cur, i, progress, {});
+      ctx.restore();
+      if(pRaw < 1){
+        ctx.strokeStyle = "rgba(255,255,255," + (.65*(1-pRaw)) + ")";
+        ctx.lineWidth = Math.max(2, 3.5*unit);
+        ctx.beginPath(); ctx.arc(W/2, H/2, Math.max(0.1, rad), 0, 7); ctx.stroke();
+      }
+    } else if(eff === "blinds"){
+      drawPhoto(prev, i-1, 1, {});
+      var sceneB = renderScene(cur, i, progress);
+      var vertical = (i % 2 === 0), strips = 10, si, reveal;
+      for(si=0; si<strips; si++){
+        reveal = ease(clamp(pRaw*1.4 - si*0.045, 0, 1));
+        if(reveal <= 0) continue;
+        if(vertical){
+          var sw = W/strips, sx = si*sw, wdt = sw*reveal;
+          ctx.drawImage(sceneB, sx, 0, wdt, H, sx, 0, wdt, H);
+          if(reveal < 1){
+            ctx.fillStyle = "rgba(0,0,0,.28)";
+            ctx.fillRect(sx + wdt - 2, 0, 2, H);
+          }
+        } else {
+          var sh = H/strips, sy = si*sh, hgt = sh*reveal;
+          ctx.drawImage(sceneB, 0, sy, W, hgt, 0, sy, W, hgt);
+          if(reveal < 1){
+            ctx.fillStyle = "rgba(0,0,0,.28)";
+            ctx.fillRect(0, sy + hgt - 2, W, 2);
+          }
+        }
+      }
+    } else if(eff === "mosaic"){
+      drawPhoto(prev, i-1, 1, { darken: .18*p });
+      var sceneM = renderScene(cur, i, progress);
+      var cols = W >= H ? 12 : 8;
+      var rows = Math.max(4, Math.round(cols*H/W));
+      var tw = W/cols, th = H/rows;
+      for(var ry=0; ry<rows; ry++) for(var rx=0; rx<cols; rx++){
+        var idx = ry*cols + rx;
+        var order = ((idx*73 + 29) % 97) / 97;
+        var lp = clamp((pRaw - order*.72) / .28, 0, 1);
+        if(lp <= 0) continue;
+        var e = ease(lp), sc = .55 + .45*e;
+        var dw = tw*sc + 1, dh = th*sc + 1;
+        ctx.save(); ctx.globalAlpha = e;
+        ctx.drawImage(sceneM, rx*tw, ry*th, tw, th,
+          rx*tw + (tw-dw)/2, ry*th + (th-dh)/2, dw, dh);
+        ctx.restore();
+      }
+    } else if(eff === "blur"){
+      drawPhoto(prev, i-1, 1, {});
+      ctx.save();
+      try{ ctx.filter = "blur(" + ((1-p)*24*unit).toFixed(1) + "px)"; }catch(e2){}
+      drawPhoto(cur, i, progress, { alpha: p, scaleAll: 1.07 - .07*p });
+      ctx.restore();
+    } else if(eff === "push"){
+      drawPhoto(prev, i-1, 1, { darken: .3*p });
+      drawPhoto(cur, i, progress, { alpha: p, scaleAll: .94 + .06*p });
+    } else if(eff === "curtain"){
+      drawPhoto(cur, i, progress, {});
+      var open = p*W/2;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, Math.max(0, W/2 - open), H); ctx.clip();
+      drawPhoto(prev, i-1, 1, { offsetX: -0.5*p, darken: .18*p });
+      ctx.restore();
+      ctx.save();
+      ctx.beginPath(); ctx.rect(W/2 + open, 0, Math.max(0, W/2 - open), H); ctx.clip();
+      drawPhoto(prev, i-1, 1, { offsetX: 0.5*p, darken: .18*p });
+      ctx.restore();
+      if(pRaw < 1){
+        ctx.fillStyle = "rgba(0,0,0,.35)";
+        ctx.fillRect(W/2 - open - 2, 0, 3, H);
+        ctx.fillRect(W/2 + open - 1, 0, 3, H);
+      }
+    } else if(eff === "wave"){
+      drawPhoto(prev, i-1, 1, {});
+      var sceneW = renderScene(cur, i, progress);
+      var stripH = Math.max(10, Math.round(H/36));
+      ctx.save(); ctx.globalAlpha = .3 + .7*p;
+      for(var wy=0; wy<H; wy+=stripH){
+        var off = Math.sin(wy*0.018 + pRaw*9) * 36*unit * (1-pRaw);
+        ctx.drawImage(sceneW, 0, wy, W, stripH+1, off, wy, W, stripH+1);
+      }
+      ctx.restore();
+    } else {
+      /* fade / kenburns */
+      drawPhoto(prev, i-1, 1, {});
+      drawPhoto(cur, i, progress, { alpha: p });
+    }
+  } else {
+    drawPhoto(state.photos[i], i, progress, {});
+  }
+  /* 结尾淡出 */
+  var remain = total - t;
+  if(remain < 0.6){ ctx.fillStyle = "rgba(0,0,0," + (1-remain/0.6)*0.85 + ")"; ctx.fillRect(0,0,W,H); }
+  drawDeco(t);
+}
+
+/* ---------- 播放控制 ---------- */
+var audio = $("musicAudio");
+function updatePlayerUI(){
+  var total = totalDur();
+  $("seekRange").max = total || 0;
+  if(document.activeElement !== $("seekRange")) $("seekRange").value = state.currentT;
+  $("timeLabel").textContent = fmtTime(state.currentT) + " / " + fmtTime(total);
+  $("playIcon").style.display = state.playing ? "none" : "";
+  $("pauseIcon").style.display = state.playing ? "" : "none";
+  var est = total ? ("预计总时长约 " + fmtTime(total) + (hasTitle() ? "（含开场标题）" : "")) : "";
+  $("totalNote").textContent = est;
+}
+function refresh(){
+  state.currentT = clamp(state.currentT, 0, Math.max(0, totalDur()-0.001));
+  drawAt(state.currentT); updatePlayerUI();
+}
+function syncMusic(t){
+  if(!state.musicUrl) return;
+  try{
+    if(audio.duration && isFinite(audio.duration)) audio.currentTime = t % audio.duration;
+  }catch(e){}
+}
+function play(fromT){
+  if(!state.photos.length){ toast("先添加几张照片再播放。"); return; }
+  if(state.exporting) return;
+  var start = (fromT == null ? (state.initialPreview ? 0 : state.currentT) : fromT);
+  state.initialPreview = false;
+  if(start >= totalDur() - 0.05) start = 0;
+  state.playing = true;
+  state.playOffset = start;
+  state.playStart = performance.now();
+  syncMusic(start);
+  if(state.musicUrl) audio.play().catch(function(){});
+  cancelAnimationFrame(state.raf);
+  var tick = function(now){
+    if(!state.playing) return;
+    var t = state.playOffset + (now - state.playStart)/1000;
+    if(t >= totalDur()){
+      state.playing = false; drawAt(totalDur()-0.001); updatePlayerUI();
+      audio.pause(); return;
+    }
+    drawAt(t); updatePlayerUI();
+    state.raf = requestAnimationFrame(tick);
+  };
+  state.raf = requestAnimationFrame(tick);
+  updatePlayerUI();
+}
+function pause(){
+  state.playing = false;
+  cancelAnimationFrame(state.raf);
+  audio.pause();
+  updatePlayerUI();
+}
+function togglePlay(){ state.playing ? pause() : play(); }
+function seekTo(t){
+  state.initialPreview = false;
+  var wasPlaying = state.playing;
+  pause();
+  drawAt(clamp(t, 0, Math.max(0, totalDur()-0.001)));
+  updatePlayerUI();
+  if(wasPlaying) play(state.currentT);
+}
+function currentIndex(){
+  var local = state.currentT - (hasTitle() ? TITLE_DUR : 0);
+  return clamp(Math.floor(local/state.duration), 0, state.photos.length-1);
+}
+
+/* ---------- 导出视频 ---------- */
+function pickMime(){
+  if(typeof MediaRecorder === "undefined") return null;
+  var candidates = [
+    "video/mp4;codecs=avc1.640028,mp4a.40.2",
+    "video/mp4;codecs=avc1,mp4a.40.2",
+    "video/mp4",
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm"
+  ];
+  for(var i=0;i<candidates.length;i++){
+    try{ if(MediaRecorder.isTypeSupported(candidates[i])) return candidates[i]; }catch(e){}
+  }
+  return "";
+}
+async function exportVideo(){
+  if(state.exporting) return;
+  if(!state.photos.length){ toast("先添加几张照片再导出。"); return; }
+  if(!canvas.captureStream || typeof MediaRecorder === "undefined"){
+    toast("这个浏览器不支持导出视频，请换 Chrome 或 Edge 再试；预览播放不受影响。");
+    return;
+  }
+  var mime = pickMime();
+  var isMp4 = mime.indexOf("mp4") !== -1;
+  pause();
+  state.exporting = true; state.cancelExport = false;
+  $("exportBtn").disabled = true;
+  $("resultBox").classList.remove("show");
+  $("progressWrap").classList.add("show");
+  $("progressFill").style.width = "0%";
+  $("progressText").textContent = "正在准备" + (state.musicFile ? "音乐和画面" : "画面") + "…";
+
+  var stream, audioCtx = null, audioSource = null, recorder = null;
+  try{
+    stream = canvas.captureStream(30);
+    if(state.musicFile){
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if(!state.musicBuffer){
+        var buf = await state.musicFile.arrayBuffer();
+        state.musicBuffer = await audioCtx.decodeAudioData(buf);
+      }
+      var dest = audioCtx.createMediaStreamDestination();
+      var gain = audioCtx.createGain();
+      var total = totalDur(), now = audioCtx.currentTime;
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.92, now + 0.8);
+      gain.gain.setValueAtTime(0.92, now + Math.max(0.8, total - 1.6));
+      gain.gain.linearRampToValueAtTime(0, now + total);
+      audioSource = audioCtx.createBufferSource();
+      audioSource.buffer = state.musicBuffer;
+      audioSource.loop = true;
+      audioSource.connect(gain); gain.connect(dest); gain.connect(audioCtx.destination);
+      dest.stream.getAudioTracks().forEach(function(tr){ stream.addTrack(tr); });
+    }
+  }catch(err){
+    if(audioCtx) audioCtx.close().catch(function(){});
+    audioCtx = null; audioSource = null;
+    stream = canvas.captureStream(30);
+    toast("音乐读取失败，这次将导出无声视频。");
+  }
+
+  var chunks = [];
+  try{
+    recorder = new MediaRecorder(stream, mime ?
+      { mimeType: mime, videoBitsPerSecond: 8000000, audioBitsPerSecond: 192000 } :
+      { videoBitsPerSecond: 8000000 });
+  }catch(err){
+    finishExportUI();
+    toast("这个浏览器不支持录制视频，请换 Chrome 或 Edge 再试。");
+    if(audioCtx) audioCtx.close().catch(function(){});
+    return;
+  }
+  recorder.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
+  var stopped = new Promise(function(res){ recorder.onstop = res; });
+  recorder.start(300);
+  if(audioSource) audioSource.start();
+
+  var total = totalDur(), startAt = performance.now();
+  await new Promise(function(resolve){
+    var frame = function(now){
+      if(state.cancelExport){ resolve(); return; }
+      var t = (now - startAt)/1000;
+      if(t >= total){ drawAt(total-0.001); resolve(); return; }
+      drawAt(t);
+      var pct = Math.round(t/total*100);
+      $("progressFill").style.width = pct + "%";
+      $("progressText").textContent = "正在合成视频… " + pct + "%（约还需 " +
+        Math.max(0, Math.ceil(total-t)) + " 秒，请保持页面打开）";
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+
+  try{ if(audioSource) audioSource.stop(); }catch(e){}
+  if(recorder.state !== "inactive") recorder.stop();
+  await stopped;
+  if(audioCtx) audioCtx.close().catch(function(){});
+  finishExportUI();
+
+  if(state.cancelExport){
+    toast("已取消导出。"); drawAt(0); updatePlayerUI(); return;
+  }
+  var type = recorder.mimeType || mime || "video/webm";
+  var ext = type.indexOf("mp4") !== -1 ? "mp4" : "webm";
+  var blob = new Blob(chunks, { type: type });
+  var url = URL.createObjectURL(blob);
+  var name = (titleText() || "相册动画").replace(/[\\/:*?"<>|]/g, "") + "." + ext;
+  var link = $("downloadLink");
+  link.href = url; link.download = name;
+  link.textContent = "下载视频（" + name + "，" + (blob.size/1048576).toFixed(1) + " MB）";
+  $("resultVideo").src = url;
+  $("resultTitle").textContent = "视频做好了";
+  $("resultDesc").textContent = ext === "mp4"
+    ? "已生成 MP4 视频" + (state.musicFile ? "（含背景音乐）" : "") + "，点下面按钮保存，就可以发微信或朋友圈了。"
+    : "这个浏览器不支持生成 MP4，已生成 WebM 视频" + (state.musicFile ? "（含背景音乐）" : "") +
+      "。电脑和安卓手机可直接播放；如需 MP4，请用 Chrome 或 Edge 重新导出。";
+  $("resultBox").classList.add("show");
+  $("resultBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  drawAt(0); updatePlayerUI();
+  toast("导出完成，点「下载视频」保存。");
+}
+function finishExportUI(){
+  state.exporting = false;
+  $("exportBtn").disabled = false;
+  $("progressWrap").classList.remove("show");
+}
+
+/* ---------- 事件绑定 ---------- */
+var dropzone = $("dropzone"), photoInput = $("photoInput");
+dropzone.addEventListener("click", function(){ photoInput.click(); });
+dropzone.addEventListener("keydown", function(e){
+  if(e.key === "Enter" || e.key === " "){ e.preventDefault(); photoInput.click(); }
+});
+photoInput.addEventListener("change", function(){
+  if(photoInput.files.length) addFiles(photoInput.files);
+  photoInput.value = "";
+});
+["dragenter","dragover"].forEach(function(ev){
+  dropzone.addEventListener(ev, function(e){ e.preventDefault(); dropzone.classList.add("drag"); });
+});
+["dragleave","drop"].forEach(function(ev){
+  dropzone.addEventListener(ev, function(e){ e.preventDefault(); dropzone.classList.remove("drag"); });
+});
+dropzone.addEventListener("drop", function(e){
+  if(e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+});
+$("clearPhotos").addEventListener("click", function(){
+  if(!state.photos.length) return;
+  pause(); state.photos = []; state.currentT = 0; state.page = 1;
+  renderPhotoGrid(); refresh(); toast("已清空全部照片。");
+});
+$("pageSizeSelect").addEventListener("change", function(e){
+  var firstVisible = (state.page-1) * state.pageSize;
+  state.pageSize = Number(e.target.value) || 6;
+  state.page = Math.floor(firstVisible / state.pageSize) + 1;
+  renderPhotoGrid();
+});
+$("albumTitle").addEventListener("input", function(){ refresh(); });
+
+var musicInput = $("musicInput");
+$("musicBtn").addEventListener("click", function(){ musicInput.click(); });
+musicInput.addEventListener("change", function(){
+  var file = musicInput.files[0]; musicInput.value = "";
+  if(!file) return;
+  if(state.musicUrl) URL.revokeObjectURL(state.musicUrl);
+  state.musicFile = file; state.musicBuffer = null;
+  state.musicUrl = URL.createObjectURL(file);
+  audio.src = state.musicUrl;
+  $("musicName").innerHTML = "";
+  $("musicName").appendChild(document.createTextNode(file.name));
+  var span = document.createElement("span");
+  span.textContent = "播放预览和导出视频时都会带上这首音乐";
+  $("musicName").appendChild(span);
+  $("musicBtn").textContent = "换一首";
+  $("musicRemove").hidden = false;
+  toast("音乐已添加，点播放就能听效果。");
+});
+$("musicRemove").addEventListener("click", function(){
+  pause();
+  if(state.musicUrl) URL.revokeObjectURL(state.musicUrl);
+  state.musicFile = null; state.musicUrl = null; state.musicBuffer = null;
+  audio.removeAttribute("src"); audio.load();
+  $("musicName").innerHTML = "还没有音乐<span>支持 mp3 等常见音频，不加音乐也可以导出</span>";
+  $("musicBtn").textContent = "选择音乐";
+  $("musicRemove").hidden = true;
+});
+
+/* ---------- 特效选项（图标 + 文字网格） ---------- */
+var EFFECT_OPTIONS = [
+  { v:"fade", label:"淡入淡出", desc:"柔和经典",
+    icon:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" opacity=".45"/>' },
+  { v:"kenburns", label:"缓慢缩放", desc:"镜头推近",
+    icon:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.6"/>' },
+  { v:"slide", label:"滑动", desc:"横向推走",
+    icon:'<rect x="3" y="6" width="11" height="12" rx="2"/><path d="M17.5 12H21m0 0-2.4-2.4M21 12l-2.4 2.4"/>' },
+  { v:"flip", label:"翻页", desc:"像翻相册",
+    icon:'<path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2Z"/><path d="M12 6v14"/>' },
+  { v:"rotate", label:"旋转缩放", desc:"旋转进入",
+    icon:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20.2 3v4.2H16"/>' },
+  { v:"circle", label:"圆形扩散", desc:"圆圈展开",
+    icon:'<circle cx="12" cy="12" r="2.8"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3.2"/>' },
+  { v:"blinds", label:"百叶窗", desc:"条纹展开",
+    icon:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.3 4v16M14.7 4v16"/>' },
+  { v:"mosaic", label:"马赛克", desc:"拼图显现",
+    icon:'<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1" opacity=".4"/><rect x="4" y="13" width="7" height="7" rx="1" opacity=".4"/><rect x="13" y="13" width="7" height="7" rx="1"/>' },
+  { v:"blur", label:"模糊渐清", desc:"由糊变清",
+    icon:'<circle cx="6" cy="8" r="2.6" opacity=".3"/><circle cx="12" cy="8" r="2.6" opacity=".55"/><circle cx="18" cy="8" r="2.6"/><circle cx="6" cy="16" r="2.6" opacity=".3"/><circle cx="12" cy="16" r="2.6" opacity=".55"/><circle cx="18" cy="16" r="2.6"/>' },
+  { v:"push", label:"推近特写", desc:"快速放大",
+    icon:'<circle cx="12" cy="12" r="3"/><path d="M12 2.8V7M12 17v4.2M2.8 12H7M17 12h4.2"/>' },
+  { v:"curtain", label:"左右对开", desc:"幕布拉开",
+    icon:'<path d="M5 4v16M19 4v16"/><path d="M5 4c2.6 2.2 2.6 13.8 0 16M19 4c-2.6 2.2-2.6 13.8 0 16"/><path d="M10 12H7.6m8.8 0H14"/>' },
+  { v:"wave", label:"水波纹", desc:"波浪荡漾",
+    icon:'<path d="M3 7.5c3-3 6-3 9 0s6 3 9 0"/><path d="M3 12.5c3-3 6-3 9 0s6 3 9 0" opacity=".55"/><path d="M3 17.5c3-3 6-3 9 0s6 3 9 0" opacity=".3"/>' },
+  { v:"random", label:"随机混合", desc:"每张不同",
+    icon:'<path d="M4 6h4l8 12h4m0 0-3-3m3 3-3 3"/><path d="M4 18h4l2.4-3.6M13.6 9.6 16 6h4m0 0-3-3m3 3-3 3"/>' }
+];
+var DECO_OPTIONS = [
+  { v:"none", label:"无", color:"",
+    icon:'<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>' },
+  { v:"petals", label:"花瓣", color:"#e87aa2",
+    icon:'<path d="M12 3.5c3 3.8 3 8.6 0 12.5-3-3.9-3-8.7 0-12.5Z"/><path d="M12 16v4.5"/>' },
+  { v:"sakura", label:"樱花", color:"#ef9dbd",
+    icon:'<circle cx="12" cy="6.8" r="3.1"/><circle cx="17" cy="10.8" r="3.1"/><circle cx="15.2" cy="16.6" r="3.1"/><circle cx="8.8" cy="16.6" r="3.1"/><circle cx="7" cy="10.8" r="3.1"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>' },
+  { v:"snow", label:"雪花", color:"#6fa8cf",
+    icon:'<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="M9.5 5 12 7.5 14.5 5M9.5 19 12 16.5 14.5 19"/>' },
+  { v:"hearts", label:"红心", color:"#e05260",
+    icon:'<path d="M12 20s-7.5-4.6-9.3-9C1.3 7.6 3.4 4.5 6.6 4.5c2 0 3.9 1.1 5.4 3 1.5-1.9 3.4-3 5.4-3 3.2 0 5.3 3.1 3.9 6.5C19.5 15.4 12 20 12 20Z" fill="currentColor" stroke="none"/>' },
+  { v:"leaves", label:"落叶", color:"#d9822b",
+    icon:'<path d="M5.5 18.5C5.5 10 11 4.5 19.5 4.5c0 8.5-5.5 14-14 14Z"/><path d="M5.5 18.5C8.5 13.5 12.5 9.5 17 7"/>' },
+  { v:"stars", label:"星光", color:"#dfa51a",
+    icon:'<path d="M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8Z" fill="currentColor" stroke="none"/>' },
+  { v:"fireflies", label:"萤火虫", color:"#c9a227",
+    icon:'<circle cx="8" cy="9" r="2.2" fill="currentColor" stroke="none"/><circle cx="16.5" cy="7" r="1.5" fill="currentColor" stroke="none" opacity=".6"/><circle cx="15" cy="15.5" r="2.6" fill="currentColor" stroke="none" opacity=".85"/><circle cx="6.5" cy="16.5" r="1.3" fill="currentColor" stroke="none" opacity=".5"/>' },
+  { v:"bubbles", label:"泡泡", color:"#5aa7c7",
+    icon:'<circle cx="9" cy="14" r="5.5"/><circle cx="17" cy="7.5" r="3.6"/><circle cx="18.5" cy="16.5" r="2.4"/>' },
+  { v:"rain", label:"雨滴", color:"#5b8fd6",
+    icon:'<path d="M7 14.5a4.3 4.3 0 1 1 .8-8.5A5.4 5.4 0 0 1 18.3 7.6 3.7 3.7 0 0 1 17.3 14.5Z"/><path d="M8 17.5 7 20M12.5 17.5l-1 2.5M17 17.5 16 20"/>' },
+  { v:"confetti", label:"纸屑", color:"#d96a4b",
+    icon:'<rect x="3.5" y="4.5" width="5.5" height="3.2" rx=".8" transform="rotate(-20 6 6)"/><rect x="14.5" y="3.8" width="5.5" height="3.2" rx=".8" transform="rotate(25 17 5.5)"/><rect x="8.8" y="11" width="5.5" height="3.2" rx=".8" transform="rotate(-32 11.5 12.5)"/><circle cx="5.5" cy="17.5" r="1.6"/><circle cx="18" cy="16.5" r="1.6"/>' },
+  { v:"butterflies", label:"蝴蝶", color:"#2a9d8f",
+    icon:'<ellipse cx="7.4" cy="9" rx="4" ry="3" transform="rotate(-28 7.4 9)"/><ellipse cx="16.6" cy="9" rx="4" ry="3" transform="rotate(28 16.6 9)"/><ellipse cx="8" cy="15.6" rx="3.1" ry="2.3" transform="rotate(24 8 15.6)"/><ellipse cx="16" cy="15.6" rx="3.1" ry="2.3" transform="rotate(-24 16 15.6)"/><path d="M12 7v11"/>' }
+];
+function renderOptGroup(id, options, current){
+  var group = $(id);
+  group.innerHTML = "";
+  options.forEach(function(o){
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "opt";
+    btn.dataset.value = o.v;
+    btn.setAttribute("aria-pressed", o.v === current ? "true" : "false");
+    var ic = document.createElement("span");
+    ic.className = "ic" + (o.color ? " colored" : "");
+    if(o.color) ic.style.setProperty("--ic", o.color);
+    ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      o.icon + "</svg>";
+    btn.appendChild(ic);
+    btn.appendChild(document.createTextNode(o.label));
+    if(o.desc){
+      var small = document.createElement("small");
+      small.textContent = o.desc;
+      btn.appendChild(small);
+    }
+    group.appendChild(btn);
+  });
+}
+renderOptGroup("effectGroup", EFFECT_OPTIONS, state.effect);
+renderOptGroup("decoGroup", DECO_OPTIONS, state.deco);
+function bindOptGroup(id, key, after){
+  var group = $(id);
+  group.addEventListener("click", function(e){
+    var btn = e.target.closest(".opt"); if(!btn) return;
+    group.querySelectorAll(".opt").forEach(function(b){
+      b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+    });
+    state[key] = btn.dataset.value;
+    if(after) after();
+    drawAt(state.currentT); updatePlayerUI();
+  });
+}
+bindOptGroup("effectGroup", "effect");
+bindOptGroup("decoGroup", "deco");
+bindOptGroup("densityGroup", "density");
+bindOptGroup("ratioGroup", "ratio", applyRatio);
+
+$("durationRange").addEventListener("input", function(e){
+  state.duration = Number(e.target.value);
+  $("durationVal").textContent = state.duration + " 秒";
+  refresh();
+});
+$("playBtn").addEventListener("click", togglePlay);
+canvas.addEventListener("click", togglePlay);
+$("prevBtn").addEventListener("click", function(){
+  if(!state.photos.length) return;
+  var i = currentIndex();
+  var segT = state.currentT - segStart(i);
+  seekTo(segStart(segT > 0.6 ? i : Math.max(0, i-1)) + 0.01);
+});
+$("nextBtn").addEventListener("click", function(){
+  if(!state.photos.length) return;
+  var i = Math.min(state.photos.length-1, currentIndex()+1);
+  seekTo(segStart(i) + 0.01);
+});
+$("seekRange").addEventListener("input", function(e){ seekTo(Number(e.target.value)); });
+function goFullscreen(autoplay){
+  var wrap = $("previewWrap");
+  var req = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
+  if(req){
+    var p = req.call(wrap);
+    if(p && p.catch) p.catch(function(){ toast("这个浏览器不支持全屏，已在页面内播放。"); });
+  } else {
+    toast("这个浏览器不支持全屏，已在页面内播放。");
+  }
+  if(autoplay) play(0);
+}
+$("fsBtn").addEventListener("click", function(){ goFullscreen(false); });
+$("fullscreenPlayBtn").addEventListener("click", function(){ goFullscreen(true); });
+$("exportBtn").addEventListener("click", exportVideo);
+$("cancelExportBtn").addEventListener("click", function(){ state.cancelExport = true; });
+
+/* ---------- 1–3 TAB 标签切换 ---------- */
+var tabBtns = Array.prototype.slice.call(document.querySelectorAll(".tab-btn"));
+function selectTab(btn, focus){
+  tabBtns.forEach(function(b){
+    var on = b === btn;
+    b.setAttribute("aria-selected", on ? "true" : "false");
+    b.tabIndex = on ? 0 : -1;
+    $(b.getAttribute("aria-controls")).hidden = !on;
+  });
+  if(focus) btn.focus();
+}
+tabBtns.forEach(function(btn, i){
+  btn.addEventListener("click", function(){ selectTab(btn, false); });
+  btn.addEventListener("keydown", function(e){
+    var j = null;
+    if(e.key === "ArrowRight") j = (i+1) % tabBtns.length;
+    else if(e.key === "ArrowLeft") j = (i-1+tabBtns.length) % tabBtns.length;
+    else if(e.key === "Home") j = 0;
+    else if(e.key === "End") j = tabBtns.length-1;
+    if(j !== null){ e.preventDefault(); selectTab(tabBtns[j], true); }
+  });
+});
+
+/* 初始化：先放示例图，打开就能看效果 */
+applyRatio();
+renderPhotoGrid();
+loadDemoPhotos();
+refresh();
+})();
+</script>
+</body>
+</html>
