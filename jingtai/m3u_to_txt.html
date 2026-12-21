@@ -1,0 +1,1141 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>M3U/M3U8/TXT转换工具</title>
+<style>
+  :root{
+    --green:#20a53a; --green-dark:#1a8a30; --green-soft:#e8f6ec;
+    --bg:#f2f4f7; --card:#ffffff; --text:#333333; --sub:#7a828e; --faint:#a6adb8;
+    --border:#e3e7ec; --border-strong:#d4dae1; --input-bg:#ffffff; --code-bg:#f7f9fb;
+    --sidebar:#2b2f3a; --sidebar-text:#c3c9d4; --sidebar-hover:#363c4a;
+    --red:#e5484d; --red-soft:#fdf0f0; --amber:#b7791f; --amber-soft:#fdf6e3;
+    --shadow:0 1px 4px rgba(31,45,61,.06);
+  }
+  html[data-theme="dark"]{
+    --bg:#1d2129; --card:#262b35; --text:#e6e9ee; --sub:#9aa3b1; --faint:#6e7787;
+    --border:#363d49; --border-strong:#454e5e; --input-bg:#20242e; --code-bg:#20242e;
+    --green-soft:#1e3527; --red-soft:#3a2426; --amber:#e3b341; --amber-soft:#38301c;
+    --shadow:0 1px 4px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:14px/1.55 "Microsoft YaHei","PingFang SC","Hiragino Sans GB",-apple-system,"Segoe UI",sans-serif;
+    display:flex; align-items:stretch; min-height:100vh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font:inherit; cursor:pointer; min-height:36px}
+  input,select,textarea{font:inherit; color:var(--text)}
+  :focus-visible{outline:2px solid var(--green); outline-offset:1px}
+
+  /* ---------- 左侧菜单（宝塔面板式纯文字菜单） ---------- */
+  .sidebar{
+    width:196px; flex:0 0 196px; background:var(--sidebar); color:var(--sidebar-text);
+    position:sticky; top:0; height:100vh; display:flex; flex-direction:column; z-index:30;
+  }
+  .side-brand{padding:18px 20px 14px; color:#fff; font-size:16px; font-weight:700; letter-spacing:.5px}
+  .side-brand small{display:block; margin-top:3px; font-size:12px; font-weight:400; color:#8b93a5; letter-spacing:0}
+  .side-menu{padding:6px 0; display:flex; flex-direction:column}
+  .side-menu a{
+    color:var(--sidebar-text); text-decoration:none; padding:11px 20px; font-size:14px;
+    border-left:3px solid transparent; display:flex; align-items:center; gap:9px; min-height:42px;
+  }
+  .side-menu a svg{flex:0 0 auto; opacity:.85}
+  .side-menu a:hover{background:var(--sidebar-hover); color:#fff}
+  .side-menu a.active{background:var(--sidebar-hover); color:#fff; border-left-color:var(--green)}
+  .side-foot{margin-top:auto; padding:14px 20px; font-size:12px; color:#7c8496; border-top:1px solid #3a404f}
+
+  /* ---------- 主区域 ---------- */
+  .main{flex:1 1 auto; min-width:0; display:flex; flex-direction:column}
+  .topbar{
+    position:sticky; top:0; z-index:20; background:var(--card); border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:12px; padding:8px 20px; min-height:52px;
+  }
+  .crumbs{color:var(--sub); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .crumbs b{color:var(--text); font-weight:600}
+  .crumbs .sep{margin:0 7px; color:var(--faint)}
+  .topbar .spacer{flex:1}
+  .content{padding:18px 20px 34px; max-width:1460px; width:100%; margin:0 auto}
+  .layout{display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:16px; align-items:start;
+    grid-template-areas:"work settings"}
+  .col-work{grid-area:work; display:flex; flex-direction:column; gap:16px; min-width:0}
+  .col-settings{grid-area:settings; min-width:0}
+
+  .card{background:var(--card); border:1px solid var(--border); border-radius:6px; box-shadow:var(--shadow)}
+  .card-head{
+    display:flex; align-items:center; gap:8px; padding:13px 18px; border-bottom:1px solid var(--border);
+    font-size:15px; font-weight:700; flex-wrap:wrap;
+  }
+  .card-head .hint{margin-left:auto; font-size:12px; font-weight:400; color:var(--sub)}
+  .card-body{padding:18px}
+
+  /* ---------- 右侧 TAB 标签（多分类切换，宝塔风） ---------- */
+  .settings-card{position:sticky; top:70px; max-height:calc(100vh - 88px); overflow-y:auto}
+  .tabs{display:flex; border-bottom:1px solid var(--border); padding:0 8px; gap:2px;
+    position:sticky; top:0; background:var(--card); z-index:2; border-radius:6px 6px 0 0}
+  .tab-btn{
+    flex:1; background:none; border:0; border-bottom:2px solid transparent; margin-bottom:-1px;
+    padding:13px 2px 11px; font-size:14px; font-weight:600; color:var(--sub);
+    display:inline-flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap;
+    min-height:48px; transition:color .15s,border-color .15s;
+  }
+  .tab-btn:hover{color:var(--green)}
+  .tab-btn.on{color:var(--green); border-bottom-color:var(--green)}
+  .tab-btn .tab-badge{
+    display:none; font-size:11px; font-weight:600; line-height:1; padding:3px 6px;
+    border-radius:8px; background:var(--green-soft); color:var(--green);
+  }
+  .tab-btn .tab-badge.show{display:inline-block}
+  .tab-panel{padding:18px}
+  .tab-panel[hidden]{display:none}
+
+  /* ---------- 按钮（宝塔风：白底绿边，悬停反转） ---------- */
+  .btn{
+    background:var(--card); color:var(--green); border:1px solid var(--green); border-radius:6px;
+    padding:6px 16px; display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    transition:background .15s,color .15s; text-decoration:none; white-space:nowrap;
+  }
+  .btn svg{flex:0 0 auto}
+  .btn:hover:not(:disabled){background:var(--green); color:#fff}
+  .btn:disabled{opacity:.45; cursor:not-allowed}
+  .btn.primary{background:var(--green); color:#fff}
+  .btn.primary:hover:not(:disabled){background:var(--green-dark); border-color:var(--green-dark)}
+  .btn.danger{color:var(--red); border-color:var(--red)}
+  .btn.danger:hover:not(:disabled){background:var(--red); color:#fff}
+  .btn.plain{color:var(--text); border-color:var(--border-strong)}
+  .btn.plain:hover:not(:disabled){background:var(--green); border-color:var(--green); color:#fff}
+  .btn.small{min-height:32px; padding:3px 12px; font-size:13px}
+  @media (max-width:860px){ .btn.small{min-height:36px} }
+
+  /* ---------- 输入 / 输出区 ---------- */
+  .fmt-chip{
+    font-size:12px; font-weight:600; color:var(--green); background:var(--green-soft);
+    border-radius:8px; padding:2px 9px; white-space:nowrap;
+  }
+  .toolbar{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+  .toolbar .spacer{flex:1}
+  textarea.code{
+    width:100%; height:252px; resize:vertical; padding:12px 14px;
+    background:var(--code-bg); border:1px solid var(--border-strong); border-radius:6px;
+    font:13px/1.65 Consolas,"Cascadia Mono","SF Mono",Menlo,"Microsoft YaHei",monospace;
+    white-space:pre-wrap; word-break:break-all; overflow:auto; tab-size:2;
+  }
+  textarea.code:focus{border-color:var(--green); outline:none; box-shadow:0 0 0 2px var(--green-soft)}
+  textarea.code[readonly]{background:var(--code-bg)}
+  .stats-line{display:flex; gap:6px 16px; flex-wrap:wrap; margin-top:10px; font-size:13px; color:var(--sub)}
+  .stats-line b{color:var(--text); font-weight:600}
+  .stats-line .warn{color:var(--amber)}
+  .notice{
+    display:none; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px;
+    padding:10px 12px; border:1px solid var(--amber); border-radius:6px;
+    background:var(--amber-soft); font-size:13px;
+  }
+  .notice.show{display:flex}
+  .notice .spacer{flex:1}
+  .convert-row{display:flex; gap:10px; flex-wrap:wrap}
+  .convert-row .btn{flex:1; min-height:44px; font-size:15px}
+  .convert-row .btn.grow2{flex:1.8}
+  .action-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+  .action-row .btn{flex:1; min-height:42px; font-size:15px}
+  .action-row .btn.grow2{flex:1.6}
+
+  /* ---------- 转换方向选项 ---------- */
+  .mode-list{display:flex; flex-direction:column; gap:10px}
+  .mode-opt{
+    text-align:left; width:100%; background:var(--card); color:var(--text);
+    border:1px solid var(--border-strong); border-radius:6px; padding:13px 14px;
+    display:flex; gap:11px; align-items:flex-start; transition:border-color .15s,background .15s;
+  }
+  .mode-opt:hover{border-color:var(--green)}
+  .mode-opt.on{border-color:var(--green); background:var(--green-soft)}
+  .mode-opt .radio{
+    flex:0 0 auto; width:18px; height:18px; margin-top:2px; border-radius:50%;
+    border:2px solid var(--border-strong); position:relative; background:var(--card);
+  }
+  .mode-opt.on .radio{border-color:var(--green)}
+  .mode-opt.on .radio::after{
+    content:""; position:absolute; inset:3px; border-radius:50%; background:var(--green);
+  }
+  .mode-opt .m-main{flex:1; min-width:0}
+  .mode-opt .m-title{font-size:15px; font-weight:700; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .mode-opt .m-desc{font-size:13px; color:var(--sub); margin-top:3px; line-height:1.55}
+  .mode-opt .m-ext{font-size:11px; font-weight:600; color:var(--green); background:var(--card);
+    border:1px solid var(--green); border-radius:8px; padding:1px 8px}
+  .panel-note{margin-top:14px; font-size:13px; color:var(--sub); line-height:1.7}
+  .panel-note b{color:var(--green); font-weight:600}
+
+  /* ---------- 表单控件 ---------- */
+  .field{margin-bottom:16px}
+  .field:last-child{margin-bottom:0}
+  .field>label,.field>.flabel{display:block; font-size:13px; color:var(--sub); margin-bottom:7px}
+  .text-input{
+    width:100%; min-height:36px; padding:6px 11px; background:var(--input-bg);
+    border:1px solid var(--border-strong); border-radius:6px;
+  }
+  .text-input:focus{border-color:var(--green); outline:none; box-shadow:0 0 0 2px var(--green-soft)}
+  .input-with-suffix{display:flex; align-items:stretch}
+  .input-with-suffix .text-input{border-radius:6px 0 0 6px; min-width:0}
+  .input-with-suffix .suffix{
+    display:flex; align-items:center; padding:0 12px; background:var(--bg); color:var(--sub);
+    border:1px solid var(--border-strong); border-left:0; border-radius:0 6px 6px 0; font-size:13px;
+  }
+  .segmented{display:flex; border:1px solid var(--border-strong); border-radius:6px; overflow:hidden}
+  .segmented button{
+    flex:1; background:var(--card); color:var(--text); border:0; border-right:1px solid var(--border);
+    padding:7px 4px; min-height:38px; font-size:13px;
+  }
+  .segmented button:last-child{border-right:0}
+  .segmented button:hover:not(.on){background:var(--green-soft); color:var(--green)}
+  .segmented button.on{background:var(--green); color:#fff; font-weight:600}
+  .switch-row{display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--border);
+    border-radius:6px; background:var(--bg); margin-bottom:12px}
+  .switch-row:last-child{margin-bottom:0}
+  .switch-row .sw-text{flex:1; min-width:0}
+  .switch-row .sw-title{font-weight:600}
+  .switch-row .sw-sub{color:var(--sub); font-size:13px}
+  .switch{width:50px; height:28px; min-height:28px; flex:0 0 auto; border-radius:14px; border:1px solid var(--border-strong);
+    background:var(--card); position:relative; padding:0; transition:background .15s}
+  .switch::after{content:""; position:absolute; top:2px; left:2px; width:22px; height:22px; border-radius:50%;
+    background:#c8cfd9; transition:left .15s,background .15s}
+  .switch[aria-checked="true"]{background:var(--green); border-color:var(--green)}
+  .switch[aria-checked="true"]::after{left:24px; background:#fff}
+  @media (max-width:860px){ .switch{width:54px;height:32px;border-radius:16px} .switch::after{width:26px;height:26px} .switch[aria-checked="true"]::after{left:24px} }
+  .opt-group{margin-bottom:18px}
+  .opt-group:last-child{margin-bottom:0}
+  .opt-group[hidden]{display:none}
+  .opt-title{font-size:13px; font-weight:700; color:var(--sub); margin-bottom:10px;
+    padding-bottom:6px; border-bottom:1px dashed var(--border)}
+  .field .field-note{font-size:12px; color:var(--sub); margin-top:6px; line-height:1.6; word-break:break-all}
+  .link-btn{background:none; border:0; color:var(--green); padding:2px 4px; min-height:32px; font-size:13px}
+  .link-btn:hover{text-decoration:underline}
+
+  /* ---------- 导出 / 统计 ---------- */
+  .export-meta{font-size:13px; color:var(--sub); margin-top:14px; line-height:1.9}
+  .export-meta b{color:var(--text); font-weight:600; word-break:break-all}
+  .cat-list{margin-top:8px; display:flex; flex-wrap:wrap; gap:6px}
+  .cat-chip{font-size:12px; background:var(--bg); border:1px solid var(--border);
+    border-radius:8px; padding:2px 9px; color:var(--sub)}
+  .cat-chip b{color:var(--green); font-weight:600}
+  .cat-empty{font-size:13px; color:var(--faint)}
+
+  /* ---------- 使用说明 ---------- */
+  .help{font-size:13px; line-height:1.75; color:var(--text)}
+  .help h4{margin:16px 0 6px; font-size:14px}
+  .help h4:first-child{margin-top:0}
+  .help p{margin:0 0 8px; color:var(--sub)}
+  .help p b,.help li b{color:var(--text)}
+  .help ul{margin:0 0 8px; padding-left:18px; color:var(--sub)}
+  .help code{font-family:Consolas,Menlo,monospace; font-size:12px; background:var(--code-bg);
+    border:1px solid var(--border); border-radius:4px; padding:0 5px; word-break:break-all}
+  .help pre{
+    margin:6px 0 10px; padding:10px 12px; background:var(--code-bg); border:1px solid var(--border);
+    border-radius:6px; font:12px/1.65 Consolas,Menlo,"Microsoft YaHei",monospace;
+    white-space:pre-wrap; word-break:break-all; color:var(--text);
+  }
+
+  .drag-overlay{
+    position:fixed; inset:0; z-index:60; background:rgba(32,165,58,.12); display:none;
+    align-items:center; justify-content:center; pointer-events:none;
+  }
+  .drag-overlay.show{display:flex}
+  .drag-overlay .box{border:2px dashed var(--green); border-radius:8px; background:var(--card);
+    color:var(--green); font-size:18px; font-weight:700; padding:34px 52px; text-align:center}
+  .toast{
+    position:fixed; left:50%; transform:translate(-50%,16px); z-index:70;
+    bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:#2b2f3a; color:#fff; padding:11px 20px; border-radius:6px; font-size:14px;
+    opacity:0; pointer-events:none; transition:opacity .2s,transform .2s; max-width:calc(100vw - 32px);
+    text-align:center; box-shadow:0 6px 22px rgba(0,0,0,.25);
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+  .toast.err{background:var(--red)}
+
+  @media (max-width:1080px){
+    .layout{grid-template-columns:minmax(0,1fr) 352px}
+    .tab-btn{font-size:13px}
+  }
+  @media (max-width:860px){
+    body{flex-direction:column}
+    .sidebar{width:100%; flex:none; height:auto; position:static}
+    .side-brand{padding:14px 16px 6px}
+    .side-brand small{display:inline; margin-left:8px}
+    .side-menu{flex-direction:row; flex-wrap:wrap; padding:4px 8px 10px}
+    .side-menu a{border-left:0; border-radius:6px; padding:8px 13px; min-height:38px}
+    .side-menu a.active{background:var(--green); color:#fff}
+    .side-foot{display:none}
+    .topbar{padding:8px 14px}
+    .crumb-pre{display:none}
+    .content{padding:14px 12px 30px}
+    .layout{grid-template-columns:minmax(0,1fr); grid-template-areas:"settings" "work"}
+    .settings-card{position:static; max-height:none; overflow:visible}
+    .tabs{padding:0 4px}
+    .tab-btn{font-size:14px; padding:12px 2px 10px}
+    .tab-panel{padding:15px}
+    .card-body{padding:15px}
+    textarea.code{height:210px}
+    .convert-row .btn{flex:1 1 40%}
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="side-brand">工具面板<small>播放列表</small></div>
+  <nav class="side-menu" id="sideMenu">
+    <a href="#inputCard" data-target="inputCard" class="active">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+      格式转换</a>
+    <a href="#settingsCard" data-target="settingsCard" data-tab="tabOptions">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      转换设置</a>
+    <a href="#settingsCard" data-target="settingsCard" data-tab="tabExport">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      导出下载</a>
+    <a href="#settingsCard" data-target="settingsCard" data-tab="tabHelp">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      使用说明</a>
+  </nav>
+  <div class="side-foot">内容只在本机浏览器处理，不上传服务器</div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="crumbs"><span class="crumb-pre">首页<span class="sep">/</span>工具<span class="sep">/</span></span><b>M3U/M3U8/TXT转换工具</b></div>
+    <div class="spacer"></div>
+    <button class="btn plain small" id="themeBtn" type="button" aria-label="切换深色模式">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <span id="themeLabel">深色</span>
+    </button>
+    <button class="btn primary small" id="topExportBtn" type="button" disabled>导出文件</button>
+  </div>
+
+  <div class="content">
+    <div class="layout">
+
+      <!-- 输入 / 输出常驻 -->
+      <div class="col-work">
+        <section class="card" id="inputCard">
+          <div class="card-head">输入内容
+            <span class="fmt-chip" id="inputFmtChip">M3U / M3U8</span>
+            <span class="hint" id="detectHint"></span>
+          </div>
+          <div class="card-body">
+            <div class="toolbar">
+              <button class="btn small" id="importBtn" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                导入文件</button>
+              <button class="btn small" id="pasteBtn" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+                粘贴</button>
+              <button class="btn small" id="sampleBtn" type="button">示例内容</button>
+              <span class="spacer"></span>
+              <button class="btn danger small" id="clearInputBtn" type="button">清空输入</button>
+            </div>
+            <textarea class="code" id="input" wrap="soft" spellcheck="false"
+              placeholder="把 M3U / M3U8 / TXT 内容粘贴到这里，或把文件拖到页面任意位置导入…"
+              aria-label="输入内容"></textarea>
+            <div class="stats-line" id="inputStats"></div>
+            <div class="notice" id="mismatchNotice">
+              <span id="mismatchText"></span>
+              <span class="spacer"></span>
+              <button class="btn small" id="mismatchBtn" type="button">切换方向</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="convert-row">
+          <button class="btn primary grow2" id="convertBtn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+            <span id="convertLabel">转换</span></button>
+          <button class="btn" id="swapBtn" type="button" disabled title="把转换结果放回输入框，方便反向转换">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+            结果回填</button>
+          <button class="btn danger" id="clearAllBtn" type="button">全部清空</button>
+        </div>
+
+        <section class="card" id="outputCard">
+          <div class="card-head">转换结果
+            <span class="fmt-chip" id="outputFmtChip">TXT</span>
+            <span class="hint" id="outputHint"></span>
+          </div>
+          <div class="card-body">
+            <textarea class="code" id="output" wrap="soft" spellcheck="false" readonly
+              placeholder="转换结果将显示在这里…" aria-label="转换结果"></textarea>
+            <div class="stats-line" id="outputStats"></div>
+            <div class="action-row">
+              <button class="btn grow2" id="copyBtn" type="button" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                复制结果</button>
+              <button class="btn primary grow2" id="exportBtn" type="button" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span id="exportLabel">导出 playlist.txt</span></button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 右侧多分类 TAB -->
+      <div class="col-settings">
+        <section class="card settings-card" id="settingsCard">
+          <div class="tabs" role="tablist" aria-label="转换设置分类">
+            <button class="tab-btn on" type="button" role="tab" id="tabBtnMode"
+              aria-selected="true" aria-controls="tabMode" data-tab="tabMode">转换方向</button>
+            <button class="tab-btn" type="button" role="tab" id="tabBtnOptions"
+              aria-selected="false" aria-controls="tabOptions" data-tab="tabOptions" tabindex="-1">转换选项<span class="tab-badge" id="optBadge" aria-hidden="true">已改</span></button>
+            <button class="tab-btn" type="button" role="tab" id="tabBtnExport"
+              aria-selected="false" aria-controls="tabExport" data-tab="tabExport" tabindex="-1">导出下载</button>
+            <button class="tab-btn" type="button" role="tab" id="tabBtnHelp"
+              aria-selected="false" aria-controls="tabHelp" data-tab="tabHelp" tabindex="-1">使用说明</button>
+          </div>
+
+          <!-- TAB：转换方向 -->
+          <div class="tab-panel" id="tabMode" role="tabpanel" aria-labelledby="tabBtnMode">
+            <div class="mode-list" role="radiogroup" aria-label="转换方向">
+              <button class="mode-opt on" type="button" role="radio" aria-checked="true" data-mode="m3u2txt">
+                <span class="radio" aria-hidden="true"></span>
+                <span class="m-main">
+                  <span class="m-title">M3U/M3U8 → TXT <span class="m-ext">.txt</span></span>
+                  <span class="m-desc">把播放列表转成「频道名称,URL」的 TXT，group-title 分类默认保留在第三列。</span>
+                </span>
+              </button>
+              <button class="mode-opt" type="button" role="radio" aria-checked="false" data-mode="txt2m3u">
+                <span class="radio" aria-hidden="true"></span>
+                <span class="m-main">
+                  <span class="m-title">TXT → M3U <span class="m-ext">.m3u</span></span>
+                  <span class="m-desc">把「名称,URL」格式的 TXT 转成标准 M3U 播放列表。</span>
+                </span>
+              </button>
+              <button class="mode-opt" type="button" role="radio" aria-checked="false" data-mode="txt2m3u8">
+                <span class="radio" aria-hidden="true"></span>
+                <span class="m-main">
+                  <span class="m-title">TXT → M3U8 <span class="m-ext">.m3u8</span></span>
+                  <span class="m-desc">带扩展信息：tvg-id / tvg-name / tvg-logo 自动生成，分类写入 group-title。</span>
+                </span>
+              </button>
+            </div>
+            <p class="panel-note">粘贴或导入内容后会自动识别格式；方向不对时输入区下方会出现一键切换提示。也可以把 <b>.m3u / .m3u8 / .txt</b> 文件直接拖到页面里。</p>
+          </div>
+
+          <!-- TAB：转换选项 -->
+          <div class="tab-panel" id="tabOptions" role="tabpanel" aria-labelledby="tabBtnOptions" hidden>
+            <div class="opt-group" data-modes="m3u2txt">
+              <div class="opt-title">M3U/M3U8 → TXT</div>
+              <div class="field">
+                <span class="flabel">分类（group-title）输出方式</span>
+                <div class="segmented" id="catFormatSeg" role="group" aria-label="分类输出方式">
+                  <button type="button" data-val="column" class="on">第三列</button>
+                  <button type="button" data-val="genre">#genre# 分组</button>
+                  <button type="button" data-val="none">不保留</button>
+                </div>
+                <div class="field-note">第三列：<code>名称,URL,分类</code>；#genre# 分组：先写 <code>分类,#genre#</code> 再跟该分类频道，适合 TVBox 类软件。</div>
+              </div>
+            </div>
+
+            <div class="opt-group" data-modes="txt2m3u" hidden>
+              <div class="opt-title">TXT → M3U</div>
+              <div class="switch-row">
+                <div class="sw-text">
+                  <div class="sw-title">写入分类 #EXTGRP</div>
+                  <div class="sw-sub">TXT 里的分类 / #genre# 分组写成 #EXTGRP 行</div>
+                </div>
+                <button class="switch" id="extgrpSwitch" type="button" role="switch" aria-checked="true" aria-label="写入分类 EXTGRP"></button>
+              </div>
+            </div>
+
+            <div class="opt-group" data-modes="txt2m3u8" hidden>
+              <div class="opt-title">TXT → M3U8</div>
+              <div class="switch-row">
+                <div class="sw-text">
+                  <div class="sw-title">自动生成 tvg-logo</div>
+                  <div class="sw-sub">按频道名拼 logo 地址；关掉则不写 tvg-logo</div>
+                </div>
+                <button class="switch" id="autoLogoSwitch" type="button" role="switch" aria-checked="true" aria-label="自动生成 tvg-logo"></button>
+              </div>
+              <div class="field" style="margin-top:14px">
+                <label for="logoBaseInput">logo 基础地址</label>
+                <input class="text-input" id="logoBaseInput" type="text" spellcheck="false"
+                  value="https://github.sdjy.eu.org/https://raw.githubusercontent.com/ldpc520/TVlogo/main/tvlogo" />
+                <div class="field-note">自动 logo 与 TXT 里只写文件名的 logo 都拼在这个地址后面。
+                  <button class="link-btn" id="logoBaseReset" type="button">恢复默认</button></div>
+              </div>
+            </div>
+
+            <div class="opt-group">
+              <div class="opt-title">通用</div>
+              <div class="switch-row">
+                <div class="sw-text">
+                  <div class="sw-title">实时转换</div>
+                  <div class="sw-sub">输入或改选项后自动出结果，不用点转换</div>
+                </div>
+                <button class="switch" id="liveSwitch" type="button" role="switch" aria-checked="true" aria-label="实时转换"></button>
+              </div>
+              <div class="switch-row">
+                <div class="sw-text">
+                  <div class="sw-title">去除重复频道</div>
+                  <div class="sw-sub">名称 + URL 相同的只保留第一条</div>
+                </div>
+                <button class="switch" id="dedupSwitch" type="button" role="switch" aria-checked="false" aria-label="去除重复频道"></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB：导出下载 -->
+          <div class="tab-panel" id="tabExport" role="tabpanel" aria-labelledby="tabBtnExport" hidden>
+            <div class="field">
+              <label for="fileNameInput">导出文件名</label>
+              <div class="input-with-suffix">
+                <input class="text-input" id="fileNameInput" type="text" value="playlist" spellcheck="false" />
+                <span class="suffix" id="fileExtSuffix">.txt</span>
+              </div>
+              <div class="field-note">导入文件时会自动用原文件名；扩展名随转换方向变化。</div>
+            </div>
+            <div class="switch-row">
+              <div class="sw-text">
+                <div class="sw-title">导出带 UTF-8 BOM</div>
+                <div class="sw-sub">老软件 / Windows 记事本打开中文不乱码</div>
+              </div>
+              <button class="switch" id="bomSwitch" type="button" role="switch" aria-checked="false" aria-label="导出带 UTF-8 BOM"></button>
+            </div>
+            <div class="export-meta" id="exportMeta"></div>
+            <div class="field" style="margin-top:14px">
+              <span class="flabel">结果分类统计</span>
+              <div class="cat-list" id="catList"><span class="cat-empty">暂无结果</span></div>
+            </div>
+            <div class="action-row">
+              <button class="btn" id="copyBtn2" type="button" disabled>复制结果</button>
+              <button class="btn primary grow2" id="exportBtn2" type="button" disabled>导出文件</button>
+            </div>
+          </div>
+
+          <!-- TAB：使用说明 -->
+          <div class="tab-panel" id="tabHelp" role="tabpanel" aria-labelledby="tabBtnHelp" hidden>
+            <div class="help">
+              <h4>三种转换方向</h4>
+              <ul>
+                <li><b>M3U/M3U8 → TXT</b>：转成「频道名称,URL」或「频道名称,URL,分类」，保留 group-title 分类；也认 <code>#EXTGRP:</code> 分类行。</li>
+                <li><b>TXT → M3U</b>：转成标准 M3U 播放列表，分类可写成 <code>#EXTGRP</code>。</li>
+                <li><b>TXT → M3U8</b>：带 tvg-id / tvg-name / tvg-logo / group-title 扩展信息。</li>
+              </ul>
+              <h4>TXT 输入支持的写法</h4>
+              <pre>名称,URL
+名称,URL,分类
+名称,URL,logo文件名
+名称,URL,logo文件名,分类
+名称,URL,分类,logo文件名
+分类,#genre#   ← 分组声明，后面的频道归入该分类</pre>
+              <p>logo 列以 <code>http/https</code> 开头或带图片扩展名（png/jpg/gif/webp/svg）时会被识别，其余额外列视为分类。URL 本身带 <code>&amp;</code>、<code>=</code> 查询参数时，后面的逗号段都算 URL 的一部分。</p>
+              <h4>logo 自动生成规则</h4>
+              <p>默认按频道名自动生成：字母数字部分 ≥3 位时取其（如 <code>CCTV-13新闻</code> → <code>CCTV13.png</code>），否则保留中文全名，避免「广东4K超高清」与「广东卫视4K」都指向 <code>4k.png</code> 冲突。基础地址可在「转换选项」里改。</p>
+              <h4>示例</h4>
+              <pre>#EXTINF:-1 tvg-id="民視第一台" tvg-name="民視第一台" tvg-logo="https://example.com/logo.png" group-title="綜合其他",民視第一台
+http://example.com/channel1.m3u8?proxy=true</pre>
+              <p>转 TXT（保留分类）：</p>
+              <pre>民視第一台,http://example.com/channel1.m3u8?proxy=true,綜合其他</pre>
+              <p>TXT 自定义 logo：</p>
+              <pre>CCTV-13新闻,http://example.com/cctv13.m3u8,CCTV13.png,新聞</pre>
+              <p>转 M3U8 后 tvg-logo 为基础地址 + <code>CCTV13.png</code>，group-title 为「新聞」。</p>
+              <h4>小技巧</h4>
+              <ul>
+                <li>文件可直接拖进页面导入，GBK 编码的 TXT 也能识别。</li>
+                <li><b>结果回填</b>把结果放回输入框并自动切到反向，方便来回转。</li>
+                <li>按 <code>Ctrl+Enter</code> 立即转换；开启实时转换后改动自动出结果。</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept=".m3u,.m3u8,.txt,text/plain" hidden />
+<div class="drag-overlay" id="dragOverlay"><div class="box">松开导入播放列表文件</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var DEFAULT_LOGO_BASE = "https://github.sdjy.eu.org/https://raw.githubusercontent.com/ldpc520/TVlogo/main/tvlogo";
+  var MODES = {
+    m3u2txt: { label:"M3U/M3U8 → TXT", inFmt:"M3U / M3U8", outFmt:"TXT",  ext:"txt",  mime:"text/plain;charset=utf-8" },
+    txt2m3u: { label:"TXT → M3U",      inFmt:"TXT",        outFmt:"M3U",  ext:"m3u",  mime:"application/mpegurl;charset=utf-8" },
+    txt2m3u8:{ label:"TXT → M3U8",     inFmt:"TXT",        outFmt:"M3U8", ext:"m3u8", mime:"application/vnd.apple.mpegurl;charset=utf-8" }
+  };
+  var SAMPLE_M3U =
+    "#EXTM3U\n" +
+    "#EXTINF:-1 tvg-id=\"民視第一台\" tvg-name=\"民視第一台\" tvg-logo=\"https://example.com/logo.png\" group-title=\"綜合其他\",民視第一台\n" +
+    "http://example.com/channel1.m3u8?proxy=true\n" +
+    "#EXTINF:-1 tvg-id=\"CCTV-13新闻\" tvg-name=\"CCTV-13新闻\" tvg-logo=\"\" group-title=\"新聞\",CCTV-13新闻\n" +
+    "http://example.com/cctv13.m3u8\n" +
+    "#EXTINF:-1 tvg-id=\"测试频道\" tvg-name=\"测试频道\" tvg-logo=\"\" group-title=\"其他\",测试频道\n" +
+    "http://example.com/channel2.m3u8";
+  var SAMPLE_TXT =
+    "央视,#genre#\n" +
+    "CCTV-1综合,http://example.com/cctv1.m3u8\n" +
+    "CCTV-13新闻,http://example.com/cctv13.m3u8,CCTV13.png\n" +
+    "綜合其他,#genre#\n" +
+    "民視第一台,http://example.com/channel1.m3u8\n" +
+    "广东4K超高清,http://example.com/gd4k.m3u8";
+
+  var state = {
+    mode: "m3u2txt",
+    catFormat: "column",      /* column | genre | none */
+    extgrp: true,
+    autoLogo: true,
+    logoBase: DEFAULT_LOGO_BASE,
+    live: true,
+    dedup: false,
+    bom: false
+  };
+  var lastEntries = [];
+  var lastSkipped = 0;
+
+  function $(id){ return document.getElementById(id); }
+  var inputEl = $("input"), outputEl = $("output");
+  var toastTimer = null;
+  function toast(msg, isErr){
+    var t = $("toast");
+    t.textContent = msg;
+    t.className = "toast show" + (isErr ? " err" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.className = "toast"; }, 2600);
+  }
+  function esc(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  /* ================= 解析 ================= */
+  function isLogoField(field){
+    return /^https?:\/\//i.test(field) || /\.(png|jpe?g|gif|webp|svg)$/i.test(field);
+  }
+  /* #EXTINF 行里找引号外的第一个逗号，之后是频道名 */
+  function extinfName(line){
+    var inQuote = false;
+    for (var i = 0; i < line.length; i++){
+      var c = line[i];
+      if (c === '"') inQuote = !inQuote;
+      else if (c === "," && !inQuote) return line.slice(i + 1).trim();
+    }
+    return "";
+  }
+  function attr(line, name){
+    var m = line.match(new RegExp(name + "\\s*=\\s*\"([^\"]*)\"")) ||
+            line.match(new RegExp(name + "\\s*=\\s*'([^']*)'"));
+    return m ? m[1].trim() : "";
+  }
+  function parseM3u(text){
+    var lines = text.split(/\r\n|\r|\n/);
+    var entries = [], skipped = 0, currentGroup = "";
+    for (var i = 0; i < lines.length; i++){
+      var line = lines[i].trim();
+      if (!line) continue;
+      if (line.indexOf("#EXTGRP:") === 0){ currentGroup = line.slice(8).trim(); continue; }
+      if (line.indexOf("#EXTINF") === 0){
+        var name = extinfName(line) || attr(line, "tvg-name") || "未命名频道";
+        var group = attr(line, "group-title") || currentGroup;
+        var logo = attr(line, "tvg-logo");
+        var found = false;
+        for (var j = i + 1; j < lines.length; j++){
+          var cand = lines[j].trim();
+          if (!cand || cand.charAt(0) === "#") continue;
+          entries.push({ name:name, url:cand, group:group, logoField:logo });
+          i = j; found = true; break;
+        }
+        if (!found) skipped++;
+        continue;
+      }
+      if (line.charAt(0) === "#") continue; /* #EXTM3U 等头行 */
+      skipped++; /* 没有 #EXTINF 的裸行 */
+    }
+    return { entries:entries, skipped:skipped };
+  }
+  function parseTxt(text){
+    var lines = text.split(/\r\n|\r|\n/);
+    var entries = [], skipped = 0, currentGroup = "";
+    lines.forEach(function(raw){
+      var trimmed = raw.trim();
+      if (!trimmed) return;
+      if (trimmed.indexOf("#genre#") !== -1){
+        currentGroup = trimmed.split("#genre#")[0].trim().replace(/,\s*$/, "");
+        return;
+      }
+      var parts = trimmed.split(",").map(function(p){ return p.trim(); });
+      if (parts.length < 2){ skipped++; return; }
+      var name = parts[0];
+      var urlStart = -1;
+      for (var i = 1; i < parts.length; i++){
+        if (/^https?:\/\//i.test(parts[i])){ urlStart = i; break; }
+      }
+      if (urlStart === -1) urlStart = 1;
+      var urlCandidate = parts[urlStart];
+      if (!name || !urlCandidate){ skipped++; return; }
+      var url, category = "", logoField = "";
+      if (/[&=+]/.test(urlCandidate)){
+        /* URL 带查询参数：后面的逗号段都属于 URL */
+        url = parts.slice(urlStart).join(",");
+      } else {
+        url = urlCandidate;
+        var extras = parts.slice(urlStart + 1).filter(function(x){ return x !== ""; });
+        if (extras.length === 1){
+          if (isLogoField(extras[0])) logoField = extras[0]; else category = extras[0];
+        } else if (extras.length >= 2){
+          var logoIndex = -1;
+          for (var k = 0; k < extras.length; k++) if (isLogoField(extras[k])){ logoIndex = k; break; }
+          if (logoIndex !== -1){
+            logoField = extras[logoIndex];
+            category = extras.filter(function(_, idx){ return idx !== logoIndex; }).join(",");
+          } else {
+            category = extras.join(",");
+          }
+        }
+      }
+      if (!category && currentGroup) category = currentGroup;
+      entries.push({ name:name, url:url, group:category, logoField:logoField });
+    });
+    return { entries:entries, skipped:skipped };
+  }
+  function detectFormat(text){
+    if (!text.trim()) return "";
+    if (/#EXTINF|#EXTM3U/i.test(text)) return "m3u";
+    var lines = text.split(/\r\n|\r|\n/).filter(function(l){ return l.trim(); });
+    var txtLike = lines.filter(function(l){ return l.indexOf(",") !== -1; }).length;
+    if (txtLike > 0 && txtLike >= lines.length / 2) return "txt";
+    return "";
+  }
+  function dedupEntries(entries){
+    var seen = {}, out = [];
+    entries.forEach(function(e){
+      var key = e.name + "\u0000" + e.url;
+      if (seen[key]) return;
+      seen[key] = true; out.push(e);
+    });
+    return out;
+  }
+
+  /* ================= 生成 ================= */
+  function logoUrlFor(entry){
+    var base = (state.logoBase || "").trim().replace(/\/+$/, "");
+    if (entry.logoField){
+      if (/^https?:\/\//i.test(entry.logoField)) return entry.logoField;
+      var file = /\.(png|jpe?g|gif|webp|svg)$/i.test(entry.logoField)
+        ? entry.logoField : entry.logoField + ".png";
+      return base ? base + "/" + file : file;
+    }
+    if (!state.autoLogo) return "";
+    var ascii = entry.name.replace(/[^A-Za-z0-9]/g, "");
+    var full = entry.name.replace(/\s+/g, "");
+    var name = ascii.length >= 3 ? ascii : full;
+    return base ? base + "/" + name + ".png" : name + ".png";
+  }
+  function renderTxt(entries){
+    var lines = [];
+    if (state.catFormat === "genre"){
+      var order = [], byGroup = {};
+      entries.forEach(function(e){
+        var g = e.group || "未分类";
+        if (!byGroup[g]){ byGroup[g] = []; order.push(g); }
+        byGroup[g].push(e);
+      });
+      order.forEach(function(g){
+        lines.push(g + ",#genre#");
+        byGroup[g].forEach(function(e){ lines.push(e.name + "," + e.url); });
+      });
+    } else if (state.catFormat === "none"){
+      entries.forEach(function(e){ lines.push(e.name + "," + e.url); });
+    } else {
+      entries.forEach(function(e){
+        lines.push(e.group ? e.name + "," + e.url + "," + e.group : e.name + "," + e.url);
+      });
+    }
+    return lines.join("\n");
+  }
+  function renderM3u(entries){
+    var lines = ["#EXTM3U"], lastGroup = null;
+    entries.forEach(function(e){
+      if (state.extgrp && e.group && e.group !== lastGroup){
+        lines.push("#EXTGRP:" + e.group);
+        lastGroup = e.group;
+      }
+      lines.push("#EXTINF:-1," + e.name);
+      lines.push(e.url);
+    });
+    return lines.join("\n");
+  }
+  function renderM3u8(entries){
+    var lines = ["#EXTM3U"];
+    entries.forEach(function(e){
+      var logoId = e.name.replace(/\s+/g, "");
+      var logo = logoUrlFor(e);
+      var logoAttr = logo ? " tvg-logo=\"" + logo + "\"" : "";
+      var groupAttr = e.group ? " group-title=\"" + e.group + "\"" : "";
+      lines.push("#EXTINF:-1 tvg-id=\"" + logoId + "\" tvg-name=\"" + e.name + "\"" +
+                 logoAttr + groupAttr + "," + e.name);
+      lines.push(e.url);
+    });
+    return lines.join("\n");
+  }
+
+  /* ================= 转换与统计 ================= */
+  function parseInput(){
+    return state.mode === "m3u2txt" ? parseM3u(inputEl.value) : parseTxt(inputEl.value);
+  }
+  function categoryCounts(entries){
+    var map = {}, order = [];
+    entries.forEach(function(e){
+      var g = e.group || "未分类";
+      if (!(g in map)){ map[g] = 0; order.push(g); }
+      map[g]++;
+    });
+    return order.map(function(g){ return { name:g, count:map[g] }; });
+  }
+  function statsHtml(entries, text, skipped){
+    if (!text.trim()) return "<span>暂无内容</span>";
+    var lines = text.split(/\r\n|\r|\n/).filter(function(l){ return l.trim(); }).length;
+    var cats = categoryCounts(entries).filter(function(c){ return c.name !== "未分类"; }).length;
+    var html = "<span>条目 <b>" + entries.length + "</b></span>" +
+               "<span>分类 <b>" + cats + "</b></span>" +
+               "<span>行数 <b>" + lines + "</b></span>" +
+               "<span>字符 <b>" + text.length + "</b></span>";
+    if (skipped > 0) html += "<span class=\"warn\">跳过无法识别的行 <b>" + skipped + "</b></span>";
+    return html;
+  }
+  function fileName(){
+    var base = ($("fileNameInput").value || "").trim().replace(/[\\/:*?"<>|]/g, "") || "playlist";
+    return base + "." + MODES[state.mode].ext;
+  }
+  function refreshChrome(){
+    var m = MODES[state.mode];
+    $("inputFmtChip").textContent = m.inFmt;
+    $("outputFmtChip").textContent = m.outFmt;
+    $("convertLabel").textContent = "转换（" + m.label + "）";
+    $("exportLabel").textContent = "导出 " + fileName();
+    $("fileExtSuffix").textContent = "." + m.ext;
+    document.querySelectorAll(".mode-opt").forEach(function(btn){
+      var on = btn.getAttribute("data-mode") === state.mode;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-checked", on ? "true" : "false");
+    });
+    document.querySelectorAll(".opt-group[data-modes]").forEach(function(g){
+      g.hidden = g.getAttribute("data-modes").split(" ").indexOf(state.mode) === -1;
+    });
+    var modified = state.catFormat !== "column" || !state.extgrp || !state.autoLogo ||
+                   state.logoBase !== DEFAULT_LOGO_BASE || !state.live || state.dedup;
+    $("optBadge").classList.toggle("show", modified);
+  }
+  function refreshButtons(){
+    var hasOut = !!outputEl.value.trim();
+    ["copyBtn","exportBtn","copyBtn2","exportBtn2","topExportBtn","swapBtn"].forEach(function(id){
+      $(id).disabled = !hasOut;
+    });
+  }
+  function refreshExportMeta(){
+    var text = outputEl.value;
+    var size = text ? new Blob([text]).size : 0;
+    var sizeText = size >= 1024 ? (size / 1024).toFixed(1) + " KB" : size + " B";
+    $("exportMeta").innerHTML =
+      "导出文件：<b>" + esc(fileName()) + "</b><br>" +
+      "结果条目：<b>" + lastEntries.length + "</b>　大小约：<b>" + sizeText + "</b>";
+    var cats = categoryCounts(lastEntries);
+    $("catList").innerHTML = lastEntries.length
+      ? cats.map(function(c){
+          return "<span class=\"cat-chip\">" + esc(c.name) + " <b>" + c.count + "</b></span>";
+        }).join("")
+      : "<span class=\"cat-empty\">暂无结果</span>";
+    $("outputHint").textContent = lastEntries.length ? "共 " + lastEntries.length + " 条" : "";
+  }
+  function checkMismatch(){
+    var detected = detectFormat(inputEl.value);
+    var notice = $("mismatchNotice");
+    $("detectHint").textContent = detected
+      ? "已识别为 " + (detected === "m3u" ? "M3U/M3U8" : "TXT") + " 格式" : "";
+    var wantM3u = state.mode === "m3u2txt";
+    if (detected && ((detected === "m3u") !== wantM3u)){
+      $("mismatchText").textContent = detected === "m3u"
+        ? "输入看起来是 M3U/M3U8，但当前方向是 TXT 转出，切换到 M3U/M3U8 → TXT？"
+        : "输入看起来是 TXT，但当前方向是 M3U/M3U8 → TXT，切换到 TXT → M3U8？";
+      notice.classList.add("show");
+    } else {
+      notice.classList.remove("show");
+    }
+  }
+  function convert(silent){
+    var parsed = parseInput();
+    var entries = state.dedup ? dedupEntries(parsed.entries) : parsed.entries;
+    lastEntries = entries;
+    lastSkipped = parsed.skipped;
+    var out = "";
+    if (entries.length){
+      if (state.mode === "m3u2txt") out = renderTxt(entries);
+      else if (state.mode === "txt2m3u") out = renderM3u(entries);
+      else out = renderM3u8(entries);
+    }
+    outputEl.value = out;
+    $("inputStats").innerHTML = statsHtml(parsed.entries, inputEl.value, parsed.skipped);
+    $("outputStats").innerHTML = statsHtml(entries, out, 0);
+    checkMismatch();
+    refreshButtons();
+    refreshExportMeta();
+    if (!silent){
+      if (!inputEl.value.trim()) toast("请输入要转换的内容", true);
+      else if (!entries.length) toast("没有识别到频道条目，检查一下格式和转换方向", true);
+      else toast("转换成功，共 " + entries.length + " 条");
+    }
+  }
+  var liveTimer = null;
+  function scheduleConvert(){
+    if (!state.live){
+      /* 非实时：只更新输入统计，提示结果可能过期 */
+      var parsed = parseInput();
+      $("inputStats").innerHTML = statsHtml(parsed.entries, inputEl.value, parsed.skipped);
+      checkMismatch();
+      return;
+    }
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(function(){ convert(true); }, 180);
+  }
+  function setMode(mode, silent){
+    state.mode = mode;
+    refreshChrome();
+    convert(true);
+    if (!silent) toast("已切换到 " + MODES[mode].label);
+  }
+
+  /* ================= TAB 与侧栏 ================= */
+  function activateTab(tabId){
+    document.querySelectorAll(".tab-btn").forEach(function(btn){
+      var on = btn.getAttribute("data-tab") === tabId;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+      btn.tabIndex = on ? 0 : -1;
+    });
+    document.querySelectorAll(".tab-panel").forEach(function(p){
+      p.hidden = p.id !== tabId;
+    });
+  }
+  document.querySelectorAll(".tab-btn").forEach(function(btn, idx, all){
+    btn.addEventListener("click", function(){ activateTab(btn.getAttribute("data-tab")); });
+    btn.addEventListener("keydown", function(ev){
+      var next = null;
+      if (ev.key === "ArrowRight") next = all[(idx + 1) % all.length];
+      if (ev.key === "ArrowLeft") next = all[(idx - 1 + all.length) % all.length];
+      if (next){ activateTab(next.getAttribute("data-tab")); next.focus(); }
+    });
+  });
+  document.querySelectorAll("#sideMenu a").forEach(function(a){
+    a.addEventListener("click", function(ev){
+      ev.preventDefault();
+      document.querySelectorAll("#sideMenu a").forEach(function(x){ x.classList.remove("active"); });
+      a.classList.add("active");
+      var tab = a.getAttribute("data-tab");
+      if (tab) activateTab(tab);
+      var target = $(a.getAttribute("data-target"));
+      if (target) target.scrollIntoView({ behavior:"smooth", block:"start" });
+    });
+  });
+
+  /* ================= 控件事件 ================= */
+  document.querySelectorAll(".mode-opt").forEach(function(btn){
+    btn.addEventListener("click", function(){ setMode(btn.getAttribute("data-mode")); });
+  });
+  $("mismatchBtn").addEventListener("click", function(){
+    var detected = detectFormat(inputEl.value);
+    setMode(detected === "m3u" ? "m3u2txt" : "txt2m3u8");
+    activateTab("tabMode");
+  });
+  document.querySelectorAll("#catFormatSeg button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      state.catFormat = btn.getAttribute("data-val");
+      document.querySelectorAll("#catFormatSeg button").forEach(function(b){
+        b.classList.toggle("on", b === btn);
+      });
+      refreshChrome(); scheduleConvert();
+    });
+  });
+  function bindSwitch(id, key, after){
+    $(id).addEventListener("click", function(){
+      state[key] = !state[key];
+      $(id).setAttribute("aria-checked", state[key] ? "true" : "false");
+      refreshChrome();
+      if (after) after(); else scheduleConvert();
+    });
+  }
+  bindSwitch("extgrpSwitch", "extgrp");
+  bindSwitch("autoLogoSwitch", "autoLogo");
+  bindSwitch("liveSwitch", "live", function(){ if (state.live) convert(true); });
+  bindSwitch("dedupSwitch", "dedup");
+  bindSwitch("bomSwitch", "bom", function(){});
+  $("logoBaseInput").addEventListener("input", function(){
+    state.logoBase = this.value;
+    refreshChrome(); scheduleConvert();
+  });
+  $("logoBaseReset").addEventListener("click", function(){
+    state.logoBase = DEFAULT_LOGO_BASE;
+    $("logoBaseInput").value = DEFAULT_LOGO_BASE;
+    refreshChrome(); scheduleConvert();
+    toast("logo 基础地址已恢复默认");
+  });
+  $("fileNameInput").addEventListener("input", function(){
+    refreshChrome(); refreshExportMeta();
+  });
+  inputEl.addEventListener("input", scheduleConvert);
+  inputEl.addEventListener("keydown", function(ev){
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter"){ ev.preventDefault(); convert(false); }
+  });
+  $("convertBtn").addEventListener("click", function(){ convert(false); });
+
+  function clearAll(){
+    inputEl.value = ""; outputEl.value = "";
+    convert(true);
+    toast("已清空所有内容");
+  }
+  $("clearAllBtn").addEventListener("click", clearAll);
+  $("clearInputBtn").addEventListener("click", function(){
+    inputEl.value = ""; convert(true); inputEl.focus();
+  });
+  $("swapBtn").addEventListener("click", function(){
+    if (!outputEl.value.trim()) return;
+    inputEl.value = outputEl.value;
+    /* 自动切到反向：TXT 结果 → TXT 转 M3U8；M3U/M3U8 结果 → 转 TXT */
+    setMode(state.mode === "m3u2txt" ? "txt2m3u8" : "m3u2txt", true);
+    toast("结果已回填到输入框，方向切换为 " + MODES[state.mode].label);
+    $("inputCard").scrollIntoView({ behavior:"smooth", block:"start" });
+  });
+  $("sampleBtn").addEventListener("click", function(){
+    inputEl.value = state.mode === "m3u2txt" ? SAMPLE_M3U : SAMPLE_TXT;
+    convert(true);
+    toast("已载入" + (state.mode === "m3u2txt" ? " M3U8" : " TXT") + " 示例内容");
+  });
+  $("pasteBtn").addEventListener("click", function(){
+    if (!navigator.clipboard || !navigator.clipboard.readText){
+      toast("浏览器不支持按钮粘贴，请在输入框里按 Ctrl+V", true);
+      inputEl.focus(); return;
+    }
+    navigator.clipboard.readText().then(function(text){
+      if (!text.trim()){ toast("剪贴板里没有文本", true); return; }
+      inputEl.value = text;
+      autoModeForContent();
+      convert(true);
+      toast("已粘贴剪贴板内容");
+    }).catch(function(){
+      toast("读取剪贴板被拒绝，请在输入框里按 Ctrl+V", true);
+      inputEl.focus();
+    });
+  });
+
+  /* ================= 复制 / 导出 ================= */
+  function copyOutput(){
+    var text = outputEl.value;
+    if (!text.trim()){ toast("输出内容为空，无法复制", true); return; }
+    function fallback(){
+      var tmp = document.createElement("textarea");
+      tmp.value = text;
+      tmp.setAttribute("readonly", "");
+      tmp.style.position = "absolute"; tmp.style.left = "-9999px";
+      document.body.appendChild(tmp);
+      tmp.select();
+      try {
+        if (document.execCommand("copy")) toast("已复制到剪贴板");
+        else toast("浏览器不支持直接复制，请手动选择并复制", true);
+      } catch (e) {
+        toast("复制失败，请手动选择并复制", true);
+      }
+      document.body.removeChild(tmp);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text)
+        .then(function(){ toast("已复制到剪贴板"); })
+        .catch(fallback);
+    } else fallback();
+  }
+  $("copyBtn").addEventListener("click", copyOutput);
+  $("copyBtn2").addEventListener("click", copyOutput);
+  function exportFile(){
+    var text = outputEl.value;
+    if (!text.trim()){ toast("输出内容为空，无法导出", true); return; }
+    var content = state.bom ? "\uFEFF" + text : text;
+    var blob = new Blob([content], { type: MODES[state.mode].mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = fileName();
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 800);
+    toast("文件已导出为 " + fileName());
+  }
+  $("exportBtn").addEventListener("click", exportFile);
+  $("exportBtn2").addEventListener("click", exportFile);
+  $("topExportBtn").addEventListener("click", exportFile);
+
+  /* ================= 文件导入（点击 / 拖放，UTF-8 失败回退 GBK） ================= */
+  function autoModeForContent(){
+    var detected = detectFormat(inputEl.value);
+    if (detected === "m3u" && state.mode !== "m3u2txt") state.mode = "m3u2txt";
+    if (detected === "txt" && state.mode === "m3u2txt") state.mode = "txt2m3u8";
+    refreshChrome();
+  }
+  function importFile(file){
+    if (!file) return;
+    file.arrayBuffer().then(function(buf){
+      var text;
+      try {
+        text = new TextDecoder("utf-8", { fatal:true }).decode(buf);
+      } catch (e) {
+        try { text = new TextDecoder("gb18030").decode(buf); }
+        catch (e2) { text = new TextDecoder("utf-8").decode(buf); }
+      }
+      inputEl.value = text.replace(/^\uFEFF/, "");
+      var base = file.name.replace(/\.[^.]+$/, "");
+      if (base) $("fileNameInput").value = base;
+      autoModeForContent();
+      convert(true);
+      toast("已导入 " + file.name + "，共 " + lastEntries.length + " 条");
+    }).catch(function(){ toast("文件读取失败", true); });
+  }
+  $("importBtn").addEventListener("click", function(){ $("fileInput").click(); });
+  $("fileInput").addEventListener("change", function(){
+    importFile(this.files && this.files[0]);
+    this.value = "";
+  });
+  var dragDepth = 0;
+  window.addEventListener("dragenter", function(ev){
+    if (ev.dataTransfer && Array.prototype.indexOf.call(ev.dataTransfer.types || [], "Files") !== -1){
+      dragDepth++;
+      $("dragOverlay").classList.add("show");
+    }
+  });
+  window.addEventListener("dragleave", function(){
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (!dragDepth) $("dragOverlay").classList.remove("show");
+  });
+  window.addEventListener("dragover", function(ev){ ev.preventDefault(); });
+  window.addEventListener("drop", function(ev){
+    ev.preventDefault();
+    dragDepth = 0;
+    $("dragOverlay").classList.remove("show");
+    var file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+    if (file) importFile(file);
+  });
+
+  /* ================= 主题 ================= */
+  $("themeBtn").addEventListener("click", function(){
+    var root = document.documentElement;
+    var dark = root.getAttribute("data-theme") !== "dark";
+    root.setAttribute("data-theme", dark ? "dark" : "light");
+    $("themeLabel").textContent = dark ? "浅色" : "深色";
+  });
+
+  /* ================= 初始化：预填示例并实时出结果 ================= */
+  inputEl.value = SAMPLE_M3U;
+  refreshChrome();
+  convert(true);
+})();
+</script>
+</body>
+</html>
