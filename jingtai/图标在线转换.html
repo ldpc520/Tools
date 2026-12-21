@@ -1,0 +1,1106 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<link rel="icon" href="data:," />
+<title>图标在线转换</title>
+<style>
+  :root{
+    --bg:#0a0e17; --bg2:#0d1322; --card:rgba(17,24,41,.88); --card-solid:#111829;
+    --text:#e8edf7; --muted:#93a1bb; --faint:#64748f;
+    --line:rgba(0,229,255,.16); --line-soft:rgba(148,178,255,.12);
+    --cyan:#00e5ff; --green:#00e69a; --accent:#00d9c0;
+    --grad:linear-gradient(120deg,#00e5ff,#00e69a);
+    --input:rgba(4,8,16,.55); --chip:rgba(0,229,255,.07);
+    --shadow:0 18px 44px rgba(0,0,0,.42);
+    --checker-a:#1a2338; --checker-b:#121a2c;
+    --danger:#ff5c72;
+  }
+  [data-theme="light"]{
+    --bg:#eef2f7; --bg2:#e6edf5; --card:rgba(255,255,255,.94); --card-solid:#ffffff;
+    --text:#16233a; --muted:#5b6b84; --faint:#8a99b0;
+    --line:rgba(0,150,170,.28); --line-soft:rgba(30,60,110,.12);
+    --cyan:#0090b3; --green:#00a86f; --accent:#009e8c;
+    --grad:linear-gradient(120deg,#00a8cc,#00b383);
+    --input:#f4f7fb; --chip:rgba(0,160,190,.08);
+    --shadow:0 16px 38px rgba(31,58,99,.14);
+    --checker-a:#ffffff; --checker-b:#dde5ef;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--text); min-height:100vh;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:
+      radial-gradient(560px 380px at 8% -4%, rgba(0,229,255,.10), transparent 65%),
+      radial-gradient(620px 420px at 96% 108%, rgba(0,230,154,.09), transparent 65%),
+      linear-gradient(180deg,var(--bg),var(--bg2));
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    transition:background .3s,color .3s;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:36px}
+  input,select{font:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:6px}
+  .wrap{max-width:1160px;margin:0 auto;padding:26px 20px 34px}
+
+  /* ---------- header ---------- */
+  header{display:flex;align-items:center;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+  .logo{width:52px;height:52px;flex:0 0 auto;border-radius:14px;background:var(--grad);
+    display:grid;place-items:center;box-shadow:0 8px 22px rgba(0,217,192,.35)}
+  .logo svg{width:30px;height:30px}
+  .head-text{flex:1;min-width:200px}
+  h1{margin:0;font-size:27px;letter-spacing:.5px;line-height:1.2}
+  h1 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+  .subtitle{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .theme-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border:1px solid var(--line);
+    border-radius:999px;background:var(--card);font-size:13.5px;color:var(--muted);transition:.2s}
+  .theme-btn:hover{color:var(--text);border-color:var(--cyan)}
+  .theme-btn svg{width:16px;height:16px}
+
+  /* ---------- layout / cards ---------- */
+  .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:20px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line-soft);border-radius:18px;
+    padding:22px;box-shadow:var(--shadow);backdrop-filter:blur(10px)}
+  .card h2{margin:0 0 18px;font-size:17px;display:flex;align-items:center;gap:10px}
+  .card h2::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--grad)}
+  .card h2 .step{margin-left:auto;font-size:12px;color:var(--faint);font-weight:400}
+  .sticky{position:sticky;top:18px}
+
+  /* ---------- upload ---------- */
+  .drop{border:2px dashed var(--line);border-radius:14px;padding:30px 18px 24px;text-align:center;
+    cursor:pointer;transition:.22s;background:var(--chip)}
+  .drop:hover,.drop.over{border-color:var(--cyan);background:rgba(0,229,255,.10)}
+  .drop.over{transform:scale(1.008)}
+  .drop .up{width:54px;height:54px;margin:0 auto 12px;border-radius:16px;background:var(--grad);
+    display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,217,192,.32)}
+  .drop .up svg{width:27px;height:27px}
+  .drop h3{margin:0 0 5px;font-size:16.5px}
+  .drop p{margin:0;color:var(--muted);font-size:13.5px}
+  .drop p b{color:var(--cyan);font-weight:600}
+  .badges{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:15px}
+  .badge{font-size:12px;padding:4px 11px;border-radius:999px;border:1px solid var(--line);
+    background:var(--chip);color:var(--muted);letter-spacing:.4px}
+  .filebar{display:none;align-items:center;gap:12px;border:1px solid var(--line-soft);border-radius:14px;
+    padding:12px 14px;background:var(--input)}
+  .filebar.show{display:flex}
+  .filebar .thumb{width:46px;height:46px;flex:0 0 auto;border-radius:10px;object-fit:contain;
+    background:repeating-conic-gradient(var(--checker-a) 0 25%,var(--checker-b) 0 50%) 0 0/14px 14px;
+    border:1px solid var(--line-soft)}
+  .filebar .meta{flex:1;min-width:0}
+  .filebar .name{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .filebar .info{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .mini-btn{padding:7px 13px;border:1px solid var(--line);border-radius:9px;font-size:13px;
+    color:var(--muted);background:transparent;transition:.18s;white-space:nowrap}
+  .mini-btn:hover{color:var(--text);border-color:var(--cyan)}
+  .mini-btn.danger:hover{color:var(--danger);border-color:var(--danger)}
+  .sample-row{margin-top:12px;text-align:center}
+  .sample-row button{color:var(--cyan);font-size:13.5px;padding:6px 10px}
+  .sample-row button:hover{text-decoration:underline}
+
+  /* ---------- controls ---------- */
+  .group{margin-top:20px}
+  .group:first-of-type{margin-top:22px}
+  .label{display:flex;align-items:baseline;gap:8px;font-size:14px;font-weight:600;margin-bottom:10px}
+  .label .hint{font-size:12px;color:var(--faint);font-weight:400}
+  .label .val{margin-left:auto;color:var(--cyan);font-variant-numeric:tabular-nums;font-weight:600}
+  .seg{display:flex;gap:6px;background:var(--input);border:1px solid var(--line-soft);
+    border-radius:12px;padding:5px;flex-wrap:wrap}
+  .seg button{flex:1 1 auto;padding:8px 10px;border-radius:8px;font-size:14px;color:var(--muted);
+    transition:.18s;letter-spacing:.3px;min-height:38px}
+  .seg button:hover{color:var(--text)}
+  .seg button.on{background:var(--grad);color:#03252b;font-weight:700;box-shadow:0 4px 14px rgba(0,217,192,.30)}
+  .seg button small{display:block;font-size:11px;font-weight:400;opacity:.75;margin-top:1px;letter-spacing:0}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .hidden{display:none !important}
+
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;cursor:pointer;margin:0}
+  input[type="range"]::-webkit-slider-runnable-track{height:6px;border-radius:3px;
+    background:linear-gradient(90deg,var(--cyan),var(--green)) 0/var(--fill,50%) 100% no-repeat,rgba(140,165,205,.28)}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+    background:#fff;border:3px solid var(--accent);margin-top:-7px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+  input[type="range"]::-moz-range-track{height:6px;border-radius:3px;background:rgba(140,165,205,.28)}
+  input[type="range"]::-moz-range-progress{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--cyan),var(--green))}
+  input[type="range"]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--accent)}
+  input[type="range"]:disabled{opacity:.35;cursor:not-allowed}
+
+  .color-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .swatches{display:flex;gap:7px;flex-wrap:wrap}
+  .sw{width:30px;height:30px;min-height:30px;border-radius:9px;border:2px solid transparent;
+    box-shadow:inset 0 0 0 1px rgba(128,150,185,.35);transition:.15s;padding:0}
+  .sw:hover{transform:scale(1.12)}
+  .sw.on{border-color:var(--cyan);transform:scale(1.12)}
+  .color-pick{display:flex;align-items:center;gap:8px;border:1px solid var(--line-soft);
+    background:var(--input);border-radius:10px;padding:4px 10px 4px 4px}
+  .color-pick input[type="color"]{width:34px;height:30px;border:0;padding:0;background:none;cursor:pointer;border-radius:7px}
+  .color-pick input[type="text"]{width:74px;border:0;background:none;font-size:13px;
+    font-variant-numeric:tabular-nums;text-transform:uppercase;outline:none;padding:4px 0}
+  .grad-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .grad-bar{flex:1;min-width:70px;height:16px;border-radius:8px;border:1px solid var(--line-soft)}
+
+  .presets{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+  .presets button{padding:7px 13px;border:1px solid var(--line);border-radius:9px;font-size:13px;
+    color:var(--muted);background:var(--chip);transition:.16s;font-variant-numeric:tabular-nums}
+  .presets button:hover{color:var(--text);border-color:var(--cyan)}
+  .presets button.on{background:var(--grad);color:#03252b;font-weight:700;border-color:transparent}
+  .num-in{width:78px;border:1px solid var(--line-soft);background:var(--input);border-radius:9px;
+    padding:7px 9px;font-size:13.5px;text-align:center;font-variant-numeric:tabular-nums;min-height:36px}
+  .size-line{display:flex;align-items:center;gap:12px}
+  .size-line input[type="range"]{flex:1}
+
+  .switch-row{display:flex;align-items:center;gap:11px;padding:11px 13px;border:1px solid var(--line-soft);
+    border-radius:12px;background:var(--input);cursor:pointer}
+  .switch-row .txt{flex:1}
+  .switch-row .txt b{font-size:14px;display:block}
+  .switch-row .txt span{font-size:12.5px;color:var(--muted)}
+  .switch{position:relative;width:46px;height:26px;flex:0 0 auto}
+  .switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+  .switch i{position:absolute;inset:0;border-radius:999px;background:rgba(140,165,205,.35);transition:.2s;pointer-events:none}
+  .switch i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+    background:#fff;transition:.2s;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+  .switch input:checked + i{background:linear-gradient(120deg,var(--cyan),var(--green))}
+  .switch input:checked + i::after{left:23px}
+  .switch input:focus-visible + i{outline:2px solid var(--cyan);outline-offset:2px}
+
+  .name-row{display:flex;align-items:center;gap:9px}
+  .name-row input[type="text"]{flex:1;min-width:0;border:1px solid var(--line-soft);background:var(--input);
+    border-radius:10px;padding:9px 12px;font-size:14px;min-height:40px}
+  .name-row .ext{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+
+  /* ---------- preview ---------- */
+  .stage{position:relative;border:1px solid var(--line-soft);border-radius:14px;min-height:308px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:26px 18px 20px;
+    transition:background .25s}
+  .stage.checker{background:repeating-conic-gradient(var(--checker-a) 0 25%,var(--checker-b) 0 50%) 0 0/22px 22px}
+  .stage.dark{background:#0b101d}
+  .stage.light{background:#f4f7fb}
+  .stage canvas{max-width:min(252px,72vw);height:auto;display:block;filter:drop-shadow(0 10px 24px rgba(0,0,0,.28))}
+  .stage canvas.pixel{image-rendering:pixelated}
+  .empty{text-align:center;color:var(--muted)}
+  .empty svg{width:62px;height:62px;opacity:.55;margin-bottom:10px}
+  .empty p{margin:0;font-size:14px}
+  .empty .sub{font-size:12.5px;color:var(--faint);margin-top:5px}
+  .stage-tools{position:absolute;top:12px;right:12px;display:flex;gap:4px;background:var(--card);
+    border:1px solid var(--line-soft);border-radius:999px;padding:3px}
+  .stage-tools button{font-size:12px;padding:5px 11px;border-radius:999px;color:var(--muted);min-height:30px;transition:.15s}
+  .stage-tools button.on{background:var(--grad);color:#03252b;font-weight:700}
+  .size-pill{background:rgba(3,8,16,.72);color:#dbe7f5;font-size:13px;padding:7px 14px;border-radius:999px;
+    font-variant-numeric:tabular-nums;backdrop-filter:blur(4px)}
+  [data-theme="light"] .stage.checker .size-pill{background:rgba(20,36,60,.82)}
+
+  .actual{margin-top:18px}
+  .actual .label{margin-bottom:9px}
+  .actual-row{display:flex;gap:10px;flex-wrap:wrap}
+  .actual-cell{flex:1;min-width:62px;border:1px solid var(--line-soft);border-radius:12px;background:var(--input);
+    padding:12px 4px 9px;text-align:center}
+  .actual-cell .box{height:66px;display:grid;place-items:center;
+    background:repeating-conic-gradient(var(--checker-a) 0 25%,var(--checker-b) 0 50%) 0 0/12px 12px;border-radius:8px;margin:0 8px}
+  .actual-cell img{display:block}
+  .actual-cell span{display:block;margin-top:8px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  .out-info{margin-top:16px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 16px;
+    border-top:1px dashed var(--line-soft);padding-top:14px}
+  .out-info b{color:var(--text);font-weight:600}
+  .out-info .mono{font-variant-numeric:tabular-nums}
+
+  .actions{display:flex;gap:11px;margin-top:18px;flex-wrap:wrap}
+  .btn{flex:1 1 140px;padding:13px 16px;border-radius:12px;font-size:15px;font-weight:700;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.18s;min-height:48px}
+  .btn svg{width:18px;height:18px;flex:0 0 auto}
+  .btn-primary{background:var(--grad);color:#03252b;box-shadow:0 8px 22px rgba(0,217,192,.30)}
+  .btn-primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 12px 26px rgba(0,217,192,.4)}
+  .btn-primary:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+  .btn-ghost{border:1px solid var(--line);color:var(--muted);background:transparent;font-weight:600}
+  .btn-ghost:hover:not(:disabled){color:var(--text);border-color:var(--cyan)}
+  .btn-ghost:disabled{opacity:.42;cursor:not-allowed}
+  .btn-reset{flex:0 1 104px}
+
+  details.support{margin-top:18px;border-top:1px dashed var(--line-soft);padding-top:13px}
+  details.support summary{cursor:pointer;font-size:13.5px;color:var(--muted);padding:6px 0;min-height:32px}
+  details.support summary:hover{color:var(--text)}
+  details.support .badges{justify-content:flex-start;margin-top:8px}
+  details.support p{font-size:12.5px;color:var(--faint);line-height:1.7;margin:10px 0 0}
+
+  footer{text-align:center;color:var(--faint);font-size:12.5px;margin-top:26px;line-height:1.8}
+
+  .toast{position:fixed;top:18px;right:18px;z-index:60;max-width:min(360px,calc(100vw - 36px));
+    background:var(--card-solid);border:1px solid var(--line);border-left:4px solid var(--green);
+    border-radius:12px;padding:13px 17px;font-size:14px;box-shadow:var(--shadow);
+    transform:translateX(calc(100% + 24px));transition:transform .32s cubic-bezier(.2,.9,.3,1.1)}
+  .toast.show{transform:none}
+  .toast.err{border-left-color:var(--danger)}
+  .drag-veil{position:fixed;inset:0;z-index:50;display:none;place-items:center;
+    background:rgba(4,14,20,.72);backdrop-filter:blur(3px);pointer-events:none}
+  .drag-veil.show{display:grid}
+  .drag-veil div{border:2.5px dashed var(--cyan);border-radius:20px;padding:44px 60px;
+    font-size:20px;font-weight:700;color:#eafffb;text-align:center}
+
+  @media (max-width:900px){
+    .grid{grid-template-columns:1fr}
+    .sticky{position:static}
+    .wrap{padding:18px 14px 28px}
+    .card{padding:18px 16px}
+    h1{font-size:23px}
+    .row2{grid-template-columns:1fr}
+    .stage{min-height:272px}
+    .filebar{flex-wrap:wrap}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="5" fill="rgba(3,37,43,.22)"/><path d="M8.5 15.5 12 8l3.5 7.5M9.8 13h4.4" stroke="#03252b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="head-text">
+      <h1>图标<span class="grad">格式转换</span></h1>
+      <p class="subtitle">PNG · JPG · SVG · ICO · WEBP 互转，本地处理不上传，改完即时预览</p>
+    </div>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="切换深浅主题">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <span id="themeTxt">浅色</span>
+    </button>
+  </header>
+
+  <div class="grid">
+    <!-- ============ 左：上传与设置 ============ -->
+    <section class="card" aria-label="上传与设置">
+      <h2>上传与设置<span class="step">第 1 步 · 选图调参数</span></h2>
+
+      <div class="drop" id="drop" role="button" tabindex="0" aria-label="点击选择图标文件，或拖放、粘贴图片">
+        <div class="up" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#03252b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6.5 9.5 12 4l5.5 5.5"/><path d="M4 20h16"/></svg>
+        </div>
+        <h3>拖放图标到这里，或点击选择</h3>
+        <p>也可以直接 <b>Ctrl + V</b> 粘贴剪贴板里的图片</p>
+        <div class="badges">
+          <span class="badge">PNG</span><span class="badge">JPG</span><span class="badge">SVG</span>
+          <span class="badge">ICO</span><span class="badge">WEBP</span><span class="badge">GIF</span><span class="badge">BMP</span>
+        </div>
+      </div>
+      <input type="file" id="fileInput" class="hidden" accept=".png,.jpg,.jpeg,.svg,.ico,.webp,.gif,.bmp,.avif,image/*">
+
+      <div class="filebar" id="filebar">
+        <img class="thumb" id="fileThumb" alt="已上传图标缩略图">
+        <div class="meta">
+          <div class="name" id="fileName">—</div>
+          <div class="info" id="fileInfo">—</div>
+        </div>
+        <button class="mini-btn" id="replaceBtn" type="button">更换</button>
+        <button class="mini-btn danger" id="removeBtn" type="button">移除</button>
+      </div>
+      <div class="sample-row" id="sampleRow">
+        <button id="sampleBtn" type="button">没有现成的图？点这里用示例图标试一下 →</button>
+      </div>
+
+      <div class="group">
+        <div class="label">目标格式</div>
+        <div class="seg" id="fmtSeg" role="group" aria-label="目标格式">
+          <button type="button" data-fmt="png" class="on">PNG<small>通用推荐</small></button>
+          <button type="button" data-fmt="ico">ICO<small>网站图标</small></button>
+          <button type="button" data-fmt="svg">SVG<small>矢量</small></button>
+          <button type="button" data-fmt="webp">WEBP<small>体积小</small></button>
+          <button type="button" data-fmt="jpg">JPG<small>无透明</small></button>
+        </div>
+      </div>
+
+      <div class="group" id="icoGroup">
+        <label class="switch-row">
+          <span class="txt"><b>ICO 打包多尺寸</b><span>一个 .ico 内含 16 / 24 / 32 / 48 / 64 / 128 / 256，浏览器和 Windows 各取所需</span></span>
+          <span class="switch"><input type="checkbox" id="icoMulti" checked><i></i></span>
+        </label>
+      </div>
+
+      <div class="group hidden" id="qualityGroup">
+        <div class="label">压缩质量<span class="hint">越高越清晰、文件越大</span><span class="val" id="qualityVal">92</span></div>
+        <input type="range" id="quality" min="10" max="100" value="92" aria-label="压缩质量">
+      </div>
+
+      <div class="group">
+        <div class="label">背景</div>
+        <div class="seg" id="bgSeg" role="group" aria-label="背景模式">
+          <button type="button" data-bg="rounded" class="on">圆角纯色</button>
+          <button type="button" data-bg="circle">圆形</button>
+          <button type="button" data-bg="transparent">透明</button>
+        </div>
+      </div>
+
+      <div class="group" id="fillGroup">
+        <div class="label">填充方式</div>
+        <div class="seg" id="fillSeg" role="group" aria-label="背景填充方式">
+          <button type="button" data-fill="solid" class="on">纯色</button>
+          <button type="button" data-fill="gradient">渐变</button>
+        </div>
+        <div style="height:12px"></div>
+        <div class="color-row" id="solidRow">
+          <div class="swatches" id="swatches"></div>
+          <label class="color-pick" title="自定义颜色">
+            <input type="color" id="bgColor" value="#3a86ff" aria-label="背景颜色">
+            <input type="text" id="bgHex" value="#3A86FF" maxlength="7" aria-label="背景颜色十六进制值" spellcheck="false">
+          </label>
+        </div>
+        <div class="grad-row hidden" id="gradRow">
+          <label class="color-pick" title="渐变起始色">
+            <input type="color" id="gradA" value="#00b4db" aria-label="渐变起始色">
+            <input type="text" id="gradAHex" value="#00B4DB" maxlength="7" spellcheck="false" aria-label="渐变起始色十六进制值">
+          </label>
+          <div class="grad-bar" id="gradBar"></div>
+          <label class="color-pick" title="渐变结束色">
+            <input type="color" id="gradB" value="#00e69a" aria-label="渐变结束色">
+            <input type="text" id="gradBHex" value="#00E69A" maxlength="7" spellcheck="false" aria-label="渐变结束色十六进制值">
+          </label>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="row2">
+          <div id="radiusBox">
+            <div class="label">圆角大小<span class="val" id="radiusVal">18%</span></div>
+            <input type="range" id="radius" min="0" max="50" value="18" aria-label="圆角大小百分比">
+          </div>
+          <div>
+            <div class="label">内边距<span class="hint">图标四周留白</span><span class="val" id="padVal">14%</span></div>
+            <input type="range" id="padding" min="0" max="45" value="14" aria-label="内边距百分比">
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="label">图标适配<span class="hint">非正方形图片如何放进方框</span></div>
+        <div class="seg" id="fitSeg" role="group" aria-label="图标适配方式">
+          <button type="button" data-fit="contain" class="on">保持比例</button>
+          <button type="button" data-fit="cover">填满裁剪</button>
+          <button type="button" data-fit="stretch">拉伸填满</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="label">输出尺寸<span class="hint" id="sizeHint">favicon 常用 32，应用图标 180 / 192 / 512</span></div>
+        <div class="size-line">
+          <input type="range" id="size" min="16" max="512" step="1" value="128" aria-label="输出尺寸像素">
+          <input type="number" class="num-in" id="sizeNum" min="16" max="1024" value="128" aria-label="输出尺寸数值">
+          <span style="color:var(--muted);font-size:13px">px</span>
+        </div>
+        <div class="presets" id="sizePresets"></div>
+      </div>
+
+      <div class="group">
+        <div class="label">文件名</div>
+        <div class="name-row">
+          <input type="text" id="outName" value="icon" aria-label="输出文件名" spellcheck="false">
+          <span class="ext" id="outExt">.png</span>
+        </div>
+        <div style="height:11px"></div>
+        <label class="switch-row">
+          <span class="txt"><b>文件名带尺寸</b><span>如 icon-128x128.png，批量做多尺寸时好区分</span></span>
+          <span class="switch"><input type="checkbox" id="nameSize"><i></i></span>
+        </label>
+      </div>
+    </section>
+
+    <!-- ============ 右：预览与下载 ============ -->
+    <section class="card sticky" aria-label="预览与下载">
+      <h2>预览与下载<span class="step">第 2 步 · 确认后导出</span></h2>
+
+      <div class="stage checker" id="stage">
+        <div class="stage-tools" role="group" aria-label="预览底色">
+          <button type="button" data-stage="checker" class="on">棋盘</button>
+          <button type="button" data-stage="dark">深色</button>
+          <button type="button" data-stage="light">浅色</button>
+        </div>
+        <div class="empty" id="emptyState">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.8"/><path d="m21 15-4.5-4.5L6 21"/></svg>
+          <p>预览将在这里显示</p>
+          <p class="sub">上传图标后，背景、圆角、留白都会实时反映</p>
+        </div>
+        <canvas id="previewCanvas" class="hidden" width="128" height="128" aria-label="图标预览"></canvas>
+        <div class="size-pill" id="sizePill">128 × 128</div>
+      </div>
+
+      <div class="actual" id="actualBox">
+        <div class="label">实际像素效果<span class="hint">小尺寸下还认不认得出，一眼看清</span></div>
+        <div class="actual-row" id="actualRow"></div>
+      </div>
+
+      <div class="out-info" id="outInfo">
+        <span>输出 <b id="infoName">icon.png</b></span>
+        <span class="mono" id="infoSize">128 × 128</span>
+        <span class="mono" id="infoBytes">约 — KB</span>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="downloadBtn" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6.5 11 12 16.5 17.5 11"/><path d="M4 20h16"/></svg>
+          转换并下载
+        </button>
+        <button class="btn btn-ghost" id="copyBtn" type="button" disabled title="把当前效果复制为 PNG 图片">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          复制 PNG
+        </button>
+        <button class="btn btn-ghost btn-reset" id="resetBtn" type="button">重置</button>
+      </div>
+
+      <details class="support">
+        <summary>支持的转换与小提示</summary>
+        <div class="badges">
+          <span class="badge">PNG → JPG / SVG / ICO / WEBP</span>
+          <span class="badge">JPG → PNG / SVG / ICO / WEBP</span>
+          <span class="badge">SVG → PNG / JPG / ICO / WEBP</span>
+          <span class="badge">ICO → PNG / JPG / SVG / WEBP</span>
+          <span class="badge">WEBP → PNG / JPG / SVG / ICO</span>
+        </div>
+        <p>· 做网站 favicon：选 ICO + 打包多尺寸，一份文件全搞定；再导一份 180×180 PNG 给苹果设备、192 / 512 PNG 给 PWA。<br>
+        · SVG 源文件导出 SVG 时保留矢量本体；位图导出 SVG 是把图片嵌进 SVG 外壳，放大仍会糊。<br>
+        · JPG 没有透明通道，透明背景或圆角外侧会自动垫白底。<br>
+        · 所有转换都在浏览器本地完成，图片不会上传到任何服务器。</p>
+      </details>
+    </section>
+  </div>
+
+  <footer>图标格式转换 · 本地处理，图片不离开你的浏览器</footer>
+</div>
+
+<div class="drag-veil" id="dragVeil"><div>松开鼠标，放入图标</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------------- 状态 ---------------- */
+  var state = {
+    img: null,            // 可绘制的 Image
+    svgText: null,        // 源文件是 SVG 时的原文（保留矢量导出）
+    svgViewBox: null,
+    fileName: "",         // 原始文件名（不含扩展名）
+    srcW: 0, srcH: 0, srcBytes: 0, srcExt: "",
+    fmt: "png", bg: "rounded", fill: "solid", fit: "contain",
+    color: "#3a86ff", gradA: "#00b4db", gradB: "#00e69a",
+    radiusPct: 18, padPct: 14, size: 128, quality: 92
+  };
+  var ICO_SIZES = [16,24,32,48,64,128,256];
+  var PRESETS = [16,32,48,64,128,180,192,256,512];
+  var SWATCHES = ["#3a86ff","#20a53a","#00b4a2","#00b4db","#ff7a45","#f59e0b","#f43f5e","#111827","#ffffff"];
+
+  var drop=$("drop"), fileInput=$("fileInput"), filebar=$("filebar"),
+      previewCanvas=$("previewCanvas"), emptyState=$("emptyState"),
+      downloadBtn=$("downloadBtn"), copyBtn=$("copyBtn"), toast=$("toast");
+
+  /* ---------------- 小工具 ---------------- */
+  var toastTimer=null;
+  function showToast(msg, isErr){
+    toast.textContent=msg;
+    toast.classList.toggle("err", !!isErr);
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){ toast.classList.remove("show"); }, 3200);
+  }
+  function fmtBytes(n){
+    if(!n && n!==0) return "—";
+    if(n<1024) return n+" B";
+    if(n<1024*1024) return (n/1024).toFixed(1)+" KB";
+    return (n/1024/1024).toFixed(2)+" MB";
+  }
+  function baseName(name){
+    var i=name.lastIndexOf(".");
+    return (i>0 ? name.slice(0,i) : name) || "icon";
+  }
+  function extOf(name){
+    var i=name.lastIndexOf(".");
+    return i>0 ? name.slice(i+1).toLowerCase() : "";
+  }
+  function paintRange(el){
+    var pct=(el.value-el.min)/(el.max-el.min)*100;
+    el.style.setProperty("--fill", pct+"%");
+  }
+  function segWire(id, attr, cb){
+    var box=$(id);
+    box.addEventListener("click", function(e){
+      var btn=e.target.closest("button[data-"+attr+"]");
+      if(!btn) return;
+      box.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b===btn); });
+      cb(btn.getAttribute("data-"+attr));
+    });
+  }
+  function segSet(id, attr, val){
+    $(id).querySelectorAll("button").forEach(function(b){
+      b.classList.toggle("on", b.getAttribute("data-"+attr)===val);
+    });
+  }
+
+  /* ---------------- 主题 ---------------- */
+  $("themeBtn").addEventListener("click", function(){
+    var root=document.documentElement;
+    var next=root.getAttribute("data-theme")==="dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    $("themeTxt").textContent = next==="dark" ? "浅色" : "深色";
+  });
+
+  /* ---------------- 载入图片 ---------------- */
+  function loadImageFromURL(url, meta){
+    var img=new Image();
+    img.onload=function(){
+      state.img=img;
+      state.srcW=meta.w||img.naturalWidth||0;
+      state.srcH=meta.h||img.naturalHeight||0;
+      state.fileName=meta.name; state.srcBytes=meta.bytes||0; state.srcExt=meta.ext||"";
+      $("outName").value=meta.name;
+      $("fileThumb").src=url;
+      $("fileName").textContent=meta.displayName;
+      $("fileInfo").textContent=
+        (state.srcExt?state.srcExt.toUpperCase()+" · ":"")+
+        state.srcW+" × "+state.srcH+
+        (state.srcBytes?" · "+fmtBytes(state.srcBytes):"");
+      drop.classList.add("hidden");
+      $("sampleRow").classList.add("hidden");
+      filebar.classList.add("show");
+      downloadBtn.disabled=false; copyBtn.disabled=false;
+      refresh();
+      showToast("已载入「"+meta.displayName+"」，调好参数点下载即可");
+    };
+    img.onerror=function(){ showToast("这张图读不出来，换一张试试（ICO 请确认文件没损坏）", true); };
+    img.src=url;
+  }
+
+  function handleFile(file){
+    if(!file) return;
+    var ext=extOf(file.name||"");
+    var okExt=["png","jpg","jpeg","svg","ico","webp","gif","bmp","avif"];
+    if(okExt.indexOf(ext)<0 && !(file.type||"").match(/^image\//)){
+      showToast("只支持图片文件（PNG / JPG / SVG / ICO / WEBP 等）", true);
+      return;
+    }
+    var name=baseName(file.name||"粘贴的图片");
+    state.svgText=null; state.svgViewBox=null;
+    if(ext==="svg" || file.type==="image/svg+xml"){
+      file.text().then(function(text){ loadSVG(text, {name:name, displayName:file.name, bytes:file.size, ext:"svg"}); })
+        .catch(function(){ showToast("SVG 文件读取失败", true); });
+      return;
+    }
+    var reader=new FileReader();
+    reader.onload=function(){
+      loadImageFromURL(reader.result, {name:name, displayName:file.name||name, bytes:file.size, ext:ext});
+    };
+    reader.onerror=function(){ showToast("文件读取失败", true); };
+    reader.readAsDataURL(file);
+  }
+
+  /* SVG：注入大尺寸再栅格化，导出 512 也不糊；原文留着做矢量导出 */
+  function loadSVG(text, meta){
+    var doc;
+    try{ doc=new DOMParser().parseFromString(text,"image/svg+xml"); }catch(e){ doc=null; }
+    var svgEl=doc && doc.querySelector("svg");
+    if(!svgEl){ showToast("这个 SVG 解析不了，检查一下文件", true); return; }
+    state.svgText=text;
+    var vb=svgEl.getAttribute("viewBox");
+    var w=parseFloat(svgEl.getAttribute("width"))||0;
+    var h=parseFloat(svgEl.getAttribute("height"))||0;
+    if(vb){
+      var p=vb.trim().split(/[\s,]+/).map(Number);
+      if(p.length===4 && p[2]>0 && p[3]>0){ state.svgViewBox=p; if(!w){w=p[2];h=p[3];} }
+    }
+    if(!w){ w=512; h=512; }
+    if(!state.svgViewBox) state.svgViewBox=[0,0,w,h];
+    var R=1024, scale=R/Math.max(w,h);
+    svgEl.setAttribute("width", Math.round(w*scale));
+    svgEl.setAttribute("height", Math.round(h*scale));
+    var raster=new XMLSerializer().serializeToString(svgEl);
+    var url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(raster);
+    meta.w=Math.round(w); meta.h=Math.round(h);
+    loadImageFromURL(url, meta);
+  }
+
+  /* 示例图标：山峦日出 + 蜿蜒小路 */
+  var SAMPLE_SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">'
+    +'<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">'
+    +'<stop offset="0" stop-color="#7dd8f0"/><stop offset="1" stop-color="#e8fbff"/></linearGradient></defs>'
+    +'<rect width="240" height="240" fill="url(#sky)"/>'
+    +'<circle cx="168" cy="62" r="27" fill="#ffb703"/>'
+    +'<path d="M0 168 L62 84 L104 138 L140 92 L240 178 L240 240 L0 240 Z" fill="#1b7f6e"/>'
+    +'<path d="M0 196 L84 122 L140 176 L186 138 L240 188 L240 240 L0 240 Z" fill="#0f5c50"/>'
+    +'<path d="M104 240 C118 214 108 200 124 184" stroke="#ffe9b8" stroke-width="11" fill="none" stroke-linecap="round"/>'
+    +'</svg>';
+  $("sampleBtn").addEventListener("click", function(){
+    state.svgText=null; state.svgViewBox=null;
+    loadSVG(SAMPLE_SVG, {name:"示例图标", displayName:"示例图标.svg", bytes:SAMPLE_SVG.length, ext:"svg"});
+  });
+
+  /* 上传交互：点击 / 拖放（整页）/ 粘贴 */
+  drop.addEventListener("click", function(){ fileInput.click(); });
+  drop.addEventListener("keydown", function(e){
+    if(e.key==="Enter"||e.key===" "){ e.preventDefault(); fileInput.click(); }
+  });
+  $("replaceBtn").addEventListener("click", function(){ fileInput.click(); });
+  fileInput.addEventListener("change", function(){
+    if(fileInput.files.length) handleFile(fileInput.files[0]);
+    fileInput.value="";
+  });
+  $("removeBtn").addEventListener("click", clearFile);
+  function clearFile(){
+    state.img=null; state.svgText=null; state.svgViewBox=null;
+    filebar.classList.remove("show");
+    drop.classList.remove("hidden");
+    $("sampleRow").classList.remove("hidden");
+    downloadBtn.disabled=true; copyBtn.disabled=true;
+    refresh();
+  }
+  var dragDepth=0;
+  document.addEventListener("dragenter", function(e){
+    if(e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types||[],"Files")>=0){
+      dragDepth++; $("dragVeil").classList.add("show"); drop.classList.add("over");
+    }
+  });
+  document.addEventListener("dragleave", function(){
+    dragDepth=Math.max(0,dragDepth-1);
+    if(!dragDepth){ $("dragVeil").classList.remove("show"); drop.classList.remove("over"); }
+  });
+  document.addEventListener("dragover", function(e){ e.preventDefault(); });
+  document.addEventListener("drop", function(e){
+    e.preventDefault(); dragDepth=0;
+    $("dragVeil").classList.remove("show"); drop.classList.remove("over");
+    if(e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+  document.addEventListener("paste", function(e){
+    var items=(e.clipboardData||{}).items||[];
+    for(var i=0;i<items.length;i++){
+      if(items[i].type && items[i].type.indexOf("image/")===0){
+        var f=items[i].getAsFile();
+        if(f){
+          var ext=(f.type.split("/")[1]||"png").replace("jpeg","jpg").replace("svg+xml","svg");
+          handleFile(new File([f], "粘贴的图片."+ext, {type:f.type}));
+          showToast("已粘贴剪贴板图片");
+        }
+        break;
+      }
+    }
+  });
+
+  /* ---------------- 设置控件 ---------------- */
+  segWire("fmtSeg","fmt",function(v){ state.fmt=v; syncVisibility(); refresh(); });
+  segWire("bgSeg","bg",function(v){ state.bg=v; syncVisibility(); refresh(); });
+  segWire("fillSeg","fill",function(v){ state.fill=v; syncVisibility(); refresh(); });
+  segWire("fitSeg","fit",function(v){ state.fit=v; refresh(); });
+  segWire("stage","stage",function(){});
+  document.querySelectorAll(".stage-tools button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".stage-tools button").forEach(function(b){ b.classList.toggle("on",b===btn); });
+      $("stage").className="stage "+btn.getAttribute("data-stage");
+    });
+  });
+
+  function syncVisibility(){
+    $("icoGroup").classList.toggle("hidden", state.fmt!=="ico");
+    $("qualityGroup").classList.toggle("hidden", !(state.fmt==="jpg"||state.fmt==="webp"));
+    $("fillGroup").classList.toggle("hidden", state.bg==="transparent");
+    $("solidRow").classList.toggle("hidden", state.fill!=="solid");
+    $("gradRow").classList.toggle("hidden", state.fill!=="gradient");
+    $("radiusBox").style.opacity = state.bg==="rounded" ? "1" : ".38";
+    $("radius").disabled = state.bg!=="rounded";
+    $("outExt").textContent="."+state.fmt;
+    if(state.fmt==="ico" && $("icoMulti").checked){
+      $("sizeHint").textContent="多尺寸打包时忽略此尺寸，固定含 16–256";
+    }else if(state.fmt==="ico"){
+      $("sizeHint").textContent="ICO 单尺寸最大 256，超出按 256 导出";
+    }else{
+      $("sizeHint").textContent="favicon 常用 32，应用图标 180 / 192 / 512";
+    }
+  }
+  $("icoMulti").addEventListener("change", function(){ syncVisibility(); refresh(); });
+  $("nameSize").addEventListener("change", refresh);
+  $("outName").addEventListener("input", refresh);
+
+  /* 颜色：色板 + 取色器 + Hex 互相同步 */
+  var swBox=$("swatches");
+  SWATCHES.forEach(function(c){
+    var b=document.createElement("button");
+    b.type="button"; b.className="sw"; b.style.background=c; b.title=c; b.setAttribute("aria-label","背景色 "+c);
+    b.addEventListener("click", function(){ setColor(c); });
+    swBox.appendChild(b);
+  });
+  function markSwatch(){
+    swBox.querySelectorAll(".sw").forEach(function(b){
+      b.classList.toggle("on", b.title.toLowerCase()===state.color.toLowerCase());
+    });
+  }
+  function setColor(c){
+    state.color=c;
+    $("bgColor").value=c; $("bgHex").value=c.toUpperCase();
+    markSwatch(); refresh();
+  }
+  function wireColor(pickId, hexId, apply){
+    $(pickId).addEventListener("input", function(){
+      $(hexId).value=$(pickId).value.toUpperCase(); apply($(pickId).value);
+    });
+    $(hexId).addEventListener("change", function(){
+      var v=$(hexId).value.trim();
+      if(v[0]!=="#") v="#"+v;
+      if(/^#[0-9a-fA-F]{6}$/.test(v)){ $(pickId).value=v; $(hexId).value=v.toUpperCase(); apply(v); }
+      else { $(hexId).value=$(pickId).value.toUpperCase(); showToast("颜色格式不对，要像 #3A86FF 这样", true); }
+    });
+  }
+  wireColor("bgColor","bgHex",function(c){ state.color=c; markSwatch(); refresh(); });
+  wireColor("gradA","gradAHex",function(c){ state.gradA=c; paintGradBar(); refresh(); });
+  wireColor("gradB","gradBHex",function(c){ state.gradB=c; paintGradBar(); refresh(); });
+  function paintGradBar(){
+    $("gradBar").style.background="linear-gradient(90deg,"+state.gradA+","+state.gradB+")";
+  }
+
+  /* 滑杆 */
+  function wireRange(id, valId, suffix, apply){
+    var el=$(id);
+    paintRange(el);
+    el.addEventListener("input", function(){
+      paintRange(el);
+      $(valId).textContent=el.value+suffix;
+      apply(parseInt(el.value,10));
+      refresh();
+    });
+  }
+  wireRange("radius","radiusVal","%",function(v){ state.radiusPct=v; });
+  wireRange("padding","padVal","%",function(v){ state.padPct=v; });
+  wireRange("quality","qualityVal","",function(v){ state.quality=v; });
+
+  /* 尺寸：滑杆 + 数字 + 预设 */
+  var sizeEl=$("size"), sizeNum=$("sizeNum");
+  PRESETS.forEach(function(s){
+    var b=document.createElement("button");
+    b.type="button"; b.textContent=s+"×"+s; b.setAttribute("data-size",s);
+    b.addEventListener("click", function(){ setSize(s); });
+    $("sizePresets").appendChild(b);
+  });
+  function setSize(s){
+    s=Math.max(16, Math.min(1024, Math.round(s)||128));
+    state.size=s;
+    sizeEl.value=Math.min(512,s); paintRange(sizeEl);
+    sizeNum.value=s;
+    document.querySelectorAll("#sizePresets button").forEach(function(b){
+      b.classList.toggle("on", parseInt(b.getAttribute("data-size"),10)===s);
+    });
+    refresh();
+  }
+  sizeEl.addEventListener("input", function(){ setSize(parseInt(sizeEl.value,10)); });
+  sizeNum.addEventListener("change", function(){ setSize(parseInt(sizeNum.value,10)); });
+
+  /* ---------------- 绘制核心 ---------------- */
+  function bgPath(ctx, size){
+    ctx.beginPath();
+    if(state.bg==="circle"){
+      ctx.arc(size/2,size/2,size/2,0,Math.PI*2);
+    }else{
+      var r=Math.min(size/2, size*state.radiusPct/100);
+      if(ctx.roundRect){ ctx.roundRect(0,0,size,size,r); }
+      else{
+        ctx.moveTo(r,0);
+        ctx.arcTo(size,0,size,size,r); ctx.arcTo(size,size,0,size,r);
+        ctx.arcTo(0,size,0,0,r); ctx.arcTo(0,0,size,0,r);
+        ctx.closePath();
+      }
+    }
+  }
+  function bgPaint(ctx, size){
+    if(state.fill==="gradient"){
+      var g=ctx.createLinearGradient(0,0,size,size);
+      g.addColorStop(0,state.gradA); g.addColorStop(1,state.gradB);
+      return g;
+    }
+    return state.color;
+  }
+  /* 把当前效果画到 size×size 的画布上；forJpg 时垫白底（JPG 无透明） */
+  function renderCanvas(size, forJpg){
+    var canvas=document.createElement("canvas");
+    canvas.width=size; canvas.height=size;
+    var ctx=canvas.getContext("2d");
+    ctx.imageSmoothingEnabled=true;
+    ctx.imageSmoothingQuality="high";
+    if(forJpg){ ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,size,size); }
+    if(state.bg!=="transparent"){
+      bgPath(ctx,size);
+      ctx.fillStyle=bgPaint(ctx,size);
+      ctx.fill();
+    }
+    if(state.img){
+      var pad=size*state.padPct/100;
+      var box=size-2*pad;
+      var iw=state.img.naturalWidth||state.srcW||box;
+      var ih=state.img.naturalHeight||state.srcH||box;
+      var dw,dh;
+      if(state.fit==="stretch"){ dw=box; dh=box; }
+      else{
+        var s= state.fit==="cover" ? Math.max(box/iw,box/ih) : Math.min(box/iw,box/ih);
+        dw=iw*s; dh=ih*s;
+      }
+      ctx.save();
+      if(state.bg!=="transparent"){ bgPath(ctx,size); ctx.clip(); }
+      else if(state.fit==="cover"){ ctx.beginPath(); ctx.rect(pad,pad,box,box); ctx.clip(); }
+      ctx.drawImage(state.img,(size-dw)/2,(size-dh)/2,dw,dh);
+      ctx.restore();
+    }
+    return canvas;
+  }
+
+  /* ---------------- 预览刷新 ---------------- */
+  var actualSizes=[16,32,48,64];
+  var actualImgs={};
+  (function buildActual(){
+    var row=$("actualRow");
+    actualSizes.forEach(function(s){
+      var cell=document.createElement("div"); cell.className="actual-cell";
+      var box=document.createElement("div"); box.className="box";
+      var img=document.createElement("img");
+      img.width=s; img.height=s; img.alt=s+"×"+s+" 实际像素预览";
+      img.style.width=s+"px"; img.style.height=s+"px";
+      box.appendChild(img);
+      var lab=document.createElement("span"); lab.textContent=s+" × "+s;
+      cell.appendChild(box); cell.appendChild(lab);
+      row.appendChild(cell);
+      actualImgs[s]=img;
+    });
+  })();
+
+  function outFileName(){
+    var name=($("outName").value||"icon").trim().replace(/[\\/:*?"<>|]/g,"-")||"icon";
+    if($("nameSize").checked && !(state.fmt==="ico" && $("icoMulti").checked)){
+      name+="-"+effectiveSize()+"x"+effectiveSize();
+    }
+    return name+"."+state.fmt;
+  }
+  function effectiveSize(){
+    if(state.fmt==="ico" && !$("icoMulti").checked) return Math.min(256,state.size);
+    return state.size;
+  }
+
+  var estimateTimer=null, estimateSeq=0;
+  function refresh(){
+    var size=state.size;
+    $("sizePill").textContent = (state.fmt==="ico" && $("icoMulti").checked)
+      ? "ICO 多尺寸 · 16–256"
+      : effectiveSize()+" × "+effectiveSize()+
+        (state.padPct>0 ? "（图标区 "+Math.round(effectiveSize()*(1-2*state.padPct/100))+"×"+Math.round(effectiveSize()*(1-2*state.padPct/100))+"）" : "");
+    $("infoName").textContent=outFileName();
+    $("infoSize").textContent=(state.fmt==="ico" && $("icoMulti").checked)
+      ? "16 / 24 / 32 / 48 / 64 / 128 / 256"
+      : effectiveSize()+" × "+effectiveSize()+" px";
+
+    if(!state.img){
+      emptyState.classList.remove("hidden");
+      previewCanvas.classList.add("hidden");
+      actualSizes.forEach(function(s){ actualImgs[s].removeAttribute("src"); actualImgs[s].style.visibility="hidden"; });
+      $("infoBytes").textContent="约 — KB";
+      return;
+    }
+    emptyState.classList.add("hidden");
+    previewCanvas.classList.remove("hidden");
+    var disp=renderCanvas(Math.min(512,Math.max(128,size)), state.fmt==="jpg");
+    previewCanvas.width=disp.width; previewCanvas.height=disp.height;
+    previewCanvas.getContext("2d").drawImage(disp,0,0);
+    var showPx=Math.min(252, Math.max(96, size));
+    previewCanvas.style.width=showPx+"px";
+    previewCanvas.classList.toggle("pixel", size<=64);
+
+    actualSizes.forEach(function(s){
+      actualImgs[s].style.visibility="visible";
+      actualImgs[s].src=renderCanvas(s, state.fmt==="jpg").toDataURL("image/png");
+    });
+
+    clearTimeout(estimateTimer);
+    var seq=++estimateSeq;
+    estimateTimer=setTimeout(function(){
+      buildBlob(function(blob){
+        if(seq!==estimateSeq || !blob) return;
+        $("infoBytes").textContent="约 "+fmtBytes(blob.size);
+      }, true);
+    }, 260);
+  }
+
+  /* ---------------- 生成导出文件 ---------------- */
+  function canvasBlob(canvas, mime, q){
+    return new Promise(function(resolve){ canvas.toBlob(resolve, mime, q); });
+  }
+  function buildSVGString(size){
+    var pad=size*state.padPct/100, box=size-2*pad;
+    var parts=['<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'">'];
+    if(state.fill==="gradient" && state.bg!=="transparent"){
+      parts.push('<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">'
+        +'<stop offset="0" stop-color="'+state.gradA+'"/><stop offset="1" stop-color="'+state.gradB+'"/></linearGradient></defs>');
+    }
+    var fill=state.fill==="gradient" ? "url(#bg)" : state.color;
+    if(state.bg==="circle"){
+      parts.push('<circle cx="'+size/2+'" cy="'+size/2+'" r="'+size/2+'" fill="'+fill+'"/>');
+    }else if(state.bg==="rounded"){
+      var r=Math.min(size/2, size*state.radiusPct/100);
+      parts.push('<rect width="'+size+'" height="'+size+'" rx="'+r+'" fill="'+fill+'"/>');
+    }
+    /* 图标本体：源是 SVG 就嵌矢量本体（保真），否则嵌位图 */
+    var iw=state.srcW||box, ih=state.srcH||box, dw,dh;
+    if(state.fit==="stretch"){ dw=box; dh=box; }
+    else{
+      var s=state.fit==="cover" ? Math.max(box/iw,box/ih) : Math.min(box/iw,box/ih);
+      dw=iw*s; dh=ih*s;
+    }
+    var x=(size-dw)/2, y=(size-dh)/2;
+    var clipId="";
+    if(state.bg!=="transparent" || state.fit==="cover"){
+      clipId="clip";
+      var shape = state.bg==="circle"
+        ? '<circle cx="'+size/2+'" cy="'+size/2+'" r="'+size/2+'"/>'
+        : state.bg==="rounded"
+          ? '<rect width="'+size+'" height="'+size+'" rx="'+Math.min(size/2,size*state.radiusPct/100)+'"/>'
+          : '<rect x="'+pad+'" y="'+pad+'" width="'+box+'" height="'+box+'"/>';
+      parts.push('<defs><clipPath id="clip">'+shape+'</clipPath></defs>');
+    }
+    var gOpen=clipId?'<g clip-path="url(#clip)">':"<g>";
+    if(state.svgText && state.svgViewBox){
+      var inner=state.svgText
+        .replace(/<\?xml[^>]*\?>/,"").replace(/<!DOCTYPE[^>]*>/,"")
+        .replace(/<svg[^>]*>/,"").replace(/<\/svg>\s*$/,"");
+      var vb=state.svgViewBox.join(" ");
+      var par=state.fit==="stretch" ? ' preserveAspectRatio="none"' : "";
+      parts.push(gOpen+'<svg x="'+x+'" y="'+y+'" width="'+dw+'" height="'+dh+'" viewBox="'+vb+'"'+par+'>'+inner+"</svg></g>");
+    }else{
+      var href=renderCanvas(Math.min(1024,Math.max(256,size*2)),false).toDataURL("image/png");
+      /* 位图源：整幅效果图直接嵌入，避免二次缩放糊掉 */
+      return buildSVGFromRaster(size);
+    }
+    parts.push("</svg>");
+    return parts.join("");
+  }
+  function buildSVGFromRaster(size){
+    /* 先按无背景渲染图标层，再拼背景，保证所见即所得 */
+    var keepBg=state.bg; state.bg="transparent";
+    var iconCanvas=renderCanvas(Math.min(1024,Math.max(256,size*2)),false);
+    state.bg=keepBg;
+    var href=iconCanvas.toDataURL("image/png");
+    var parts=['<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'">'];
+    if(state.fill==="gradient" && state.bg!=="transparent"){
+      parts.push('<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">'
+        +'<stop offset="0" stop-color="'+state.gradA+'"/><stop offset="1" stop-color="'+state.gradB+'"/></linearGradient></defs>');
+    }
+    var fill=state.fill==="gradient" ? "url(#bg)" : state.color;
+    if(state.bg==="circle"){
+      parts.push('<circle cx="'+size/2+'" cy="'+size/2+'" r="'+size/2+'" fill="'+fill+'"/>');
+    }else if(state.bg==="rounded"){
+      var r=Math.min(size/2, size*state.radiusPct/100);
+      parts.push('<rect width="'+size+'" height="'+size+'" rx="'+r+'" fill="'+fill+'"/>');
+    }
+    var clip="";
+    if(state.bg==="circle") clip='<defs><clipPath id="c"><circle cx="'+size/2+'" cy="'+size/2+'" r="'+size/2+'"/></clipPath></defs>';
+    else if(state.bg==="rounded") clip='<defs><clipPath id="c"><rect width="'+size+'" height="'+size+'" rx="'+Math.min(size/2,size*state.radiusPct/100)+'"/></clipPath></defs>';
+    if(clip) parts.push(clip);
+    parts.push('<image '+(clip?'clip-path="url(#c)" ':'')+'width="'+size+'" height="'+size+'" href="'+href+'" xlink:href="'+href+'"/></svg>');
+    return parts.join("");
+  }
+
+  function buildICO(sizes){
+    var jobs=sizes.map(function(s){
+      return canvasBlob(renderCanvas(s,false),"image/png").then(function(blob){
+        return blob.arrayBuffer().then(function(buf){ return {size:s, png:new Uint8Array(buf)}; });
+      });
+    });
+    return Promise.all(jobs).then(function(items){
+      var header=6+16*items.length;
+      var total=header+items.reduce(function(a,it){ return a+it.png.length; },0);
+      var out=new Uint8Array(total);
+      var dv=new DataView(out.buffer);
+      dv.setUint16(0,0,true); dv.setUint16(2,1,true); dv.setUint16(4,items.length,true);
+      var offset=header;
+      items.forEach(function(it,i){
+        var e=6+16*i;
+        out[e]=it.size>=256?0:it.size;
+        out[e+1]=it.size>=256?0:it.size;
+        out[e+2]=0; out[e+3]=0;
+        dv.setUint16(e+4,1,true);
+        dv.setUint16(e+6,32,true);
+        dv.setUint32(e+8,it.png.length,true);
+        dv.setUint32(e+12,offset,true);
+        out.set(it.png,offset);
+        offset+=it.png.length;
+      });
+      return new Blob([out],{type:"image/x-icon"});
+    });
+  }
+
+  function buildBlob(cb, silent){
+    if(!state.img){ cb(null); return; }
+    var size=effectiveSize();
+    if(state.fmt==="svg"){
+      cb(new Blob([buildSVGString(size)],{type:"image/svg+xml;charset=utf-8"}));
+      return;
+    }
+    if(state.fmt==="ico"){
+      var sizes=$("icoMulti").checked ? ICO_SIZES : [size];
+      buildICO(sizes).then(cb).catch(function(){ if(!silent) showToast("ICO 生成失败，换个格式试试",true); cb(null); });
+      return;
+    }
+    var mime=state.fmt==="jpg" ? "image/jpeg" : state.fmt==="webp" ? "image/webp" : "image/png";
+    canvasBlob(renderCanvas(size, state.fmt==="jpg"), mime, state.quality/100).then(function(blob){
+      if(!blob && !silent) showToast("当前浏览器不支持导出 "+state.fmt.toUpperCase()+"，换 PNG 试试", true);
+      cb(blob);
+    });
+  }
+
+  downloadBtn.addEventListener("click", function(){
+    if(!state.img){ showToast("先上传一张图标", true); return; }
+    downloadBtn.disabled=true;
+    buildBlob(function(blob){
+      downloadBtn.disabled=false;
+      if(!blob) return;
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement("a");
+      a.href=url; a.download=outFileName();
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+      showToast("已下载 "+outFileName()+"（"+fmtBytes(blob.size)+"）");
+    });
+  });
+
+  copyBtn.addEventListener("click", function(){
+    if(!state.img) return;
+    if(!navigator.clipboard || !window.ClipboardItem){
+      showToast("这个浏览器不支持复制图片，改用下载吧", true); return;
+    }
+    canvasBlob(renderCanvas(effectiveSize(),false),"image/png").then(function(blob){
+      return navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);
+    }).then(function(){
+      showToast("已复制 PNG，去别处 Ctrl + V 粘贴吧");
+    }).catch(function(){
+      showToast("复制被浏览器拦下了，改用下载吧", true);
+    });
+  });
+
+  /* ---------------- 重置 ---------------- */
+  $("resetBtn").addEventListener("click", function(){
+    clearFile();
+    state.fmt="png"; state.bg="rounded"; state.fill="solid"; state.fit="contain";
+    state.quality=92;
+    segSet("fmtSeg","fmt","png"); segSet("bgSeg","bg","rounded");
+    segSet("fillSeg","fill","solid"); segSet("fitSeg","fit","contain");
+    $("icoMulti").checked=true; $("nameSize").checked=false;
+    $("outName").value="icon";
+    setColor("#3a86ff");
+    state.gradA="#00b4db"; state.gradB="#00e69a";
+    $("gradA").value="#00b4db"; $("gradAHex").value="#00B4DB";
+    $("gradB").value="#00e69a"; $("gradBHex").value="#00E69A";
+    paintGradBar();
+    [["radius","radiusVal",18,"%"],["padding","padVal",14,"%"],["quality","qualityVal",92,""]].forEach(function(t){
+      var el=$(t[0]); el.value=t[2]; paintRange(el); $(t[1]).textContent=t[2]+t[3];
+    });
+    state.radiusPct=18; state.padPct=14;
+    syncVisibility();
+    setSize(128);
+    showToast("已重置，重新上传图标吧");
+  });
+
+  /* ---------------- 初始化 ---------------- */
+  markSwatch(); paintGradBar(); syncVisibility();
+  document.querySelectorAll('input[type="range"]').forEach(paintRange);
+  setSize(128);
+})();
+</script>
+</body>
+</html>
