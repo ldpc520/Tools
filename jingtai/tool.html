@@ -1,0 +1,1256 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>网页导航Tool</title>
+<style>
+  :root{
+    --green:#20a53a; --green-dark:#1a8a30; --green-soft:#e8f6ec;
+    --bg:#f2f4f7; --card:#ffffff; --text:#333333; --sub:#7a828e; --faint:#a6adb8;
+    --border:#e3e7ec; --border-strong:#d4dae1; --input-bg:#ffffff; --code-bg:#f7f9fb;
+    --sidebar:#2b2f3a; --sidebar-text:#c3c9d4; --sidebar-hover:#363c4a;
+    --red:#e5484d; --red-soft:#fdf0f0; --amber:#b7791f; --amber-soft:#fdf6e3;
+    --shadow:0 1px 4px rgba(31,45,61,.06);
+  }
+  html[data-theme="dark"]{
+    --bg:#1d2129; --card:#262b35; --text:#e6e9ee; --sub:#9aa3b1; --faint:#6e7787;
+    --border:#363d49; --border-strong:#454e5e; --input-bg:#20242e; --code-bg:#20242e;
+    --green-soft:#1e3527; --red-soft:#3a2426; --amber:#e3b341; --amber-soft:#38301c;
+    --shadow:0 1px 4px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:14px/1.55 "Microsoft YaHei","PingFang SC","Hiragino Sans GB",-apple-system,"Segoe UI",sans-serif;
+    display:flex; align-items:stretch; min-height:100vh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font:inherit; cursor:pointer; min-height:36px}
+  input,select,textarea{font:inherit; color:var(--text)}
+  :focus-visible{outline:2px solid var(--green); outline-offset:1px}
+  a{color:var(--green)}
+
+  /* ---------- 左侧菜单（宝塔面板式纯文字菜单） ---------- */
+  .sidebar{
+    width:196px; flex:0 0 196px; background:var(--sidebar); color:var(--sidebar-text);
+    position:sticky; top:0; height:100vh; display:flex; flex-direction:column; z-index:30;
+  }
+  .side-brand{padding:18px 20px 14px; color:#fff; font-size:16px; font-weight:700; letter-spacing:.5px}
+  .side-brand small{display:block; margin-top:3px; font-size:12px; font-weight:400; color:#8b93a5; letter-spacing:0}
+  .side-menu{padding:6px 0; display:flex; flex-direction:column}
+  .side-menu a{
+    color:var(--sidebar-text); text-decoration:none; padding:11px 20px; font-size:14px;
+    border-left:3px solid transparent; display:flex; align-items:center; gap:9px; min-height:42px;
+  }
+  .side-menu a svg{flex:0 0 auto; opacity:.85}
+  .side-menu a:hover{background:var(--sidebar-hover); color:#fff}
+  .side-menu a.active{background:var(--sidebar-hover); color:#fff; border-left-color:var(--green)}
+  .side-foot{margin-top:auto; padding:14px 20px; font-size:12px; color:#7c8496; border-top:1px solid #3a404f; line-height:1.7}
+
+  /* ---------- 主区域 ---------- */
+  .main{flex:1 1 auto; min-width:0; display:flex; flex-direction:column}
+  .topbar{
+    position:sticky; top:0; z-index:20; background:var(--card); border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:10px; padding:8px 20px; min-height:52px; flex-wrap:wrap;
+  }
+  .crumbs{color:var(--sub); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .crumbs b{color:var(--text); font-weight:600}
+  .crumbs .sep{margin:0 7px; color:var(--faint)}
+  .topbar .spacer{flex:1}
+  .content{padding:18px 20px 34px; max-width:1460px; width:100%; margin:0 auto}
+  .layout{display:grid; grid-template-columns:minmax(0,1fr) 420px; gap:16px; align-items:start;
+    grid-template-areas:"work settings"}
+  .col-work{grid-area:work; display:flex; flex-direction:column; gap:16px; min-width:0}
+  .col-settings{grid-area:settings; min-width:0}
+
+  .card{background:var(--card); border:1px solid var(--border); border-radius:6px; box-shadow:var(--shadow)}
+  .card-head{
+    display:flex; align-items:center; gap:8px; padding:13px 18px; border-bottom:1px solid var(--border);
+    font-size:15px; font-weight:700; flex-wrap:wrap;
+  }
+  .card-head .hint{margin-left:auto; font-size:12px; font-weight:400; color:var(--sub)}
+  .card-body{padding:18px}
+
+  /* ---------- 右侧 TAB 标签（多分类切换，宝塔风） ---------- */
+  .settings-card{position:sticky; top:70px; max-height:calc(100vh - 88px); overflow-y:auto}
+  .tabs{display:flex; border-bottom:1px solid var(--border); padding:0 8px; gap:2px;
+    position:sticky; top:0; background:var(--card); z-index:2; border-radius:6px 6px 0 0}
+  .tab-btn{
+    flex:1; background:none; border:0; border-bottom:2px solid transparent; margin-bottom:-1px;
+    padding:13px 2px 11px; font-size:14px; font-weight:600; color:var(--sub);
+    display:inline-flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap;
+    min-height:48px; transition:color .15s,border-color .15s;
+  }
+  .tab-btn:hover{color:var(--green)}
+  .tab-btn.on{color:var(--green); border-bottom-color:var(--green)}
+  .tab-btn .tab-badge{
+    display:none; font-size:11px; font-weight:600; line-height:1; padding:3px 6px;
+    border-radius:8px; background:var(--green-soft); color:var(--green);
+  }
+  .tab-btn .tab-badge.show{display:inline-block}
+  .tab-panel{padding:18px}
+  .tab-panel[hidden]{display:none}
+
+  /* ---------- 按钮（宝塔风：白底绿边，悬停反转） ---------- */
+  .btn{
+    background:var(--card); color:var(--green); border:1px solid var(--green); border-radius:6px;
+    padding:6px 16px; display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    transition:background .15s,color .15s; text-decoration:none; white-space:nowrap;
+  }
+  .btn svg{flex:0 0 auto}
+  .btn:hover:not(:disabled){background:var(--green); color:#fff}
+  .btn:disabled{opacity:.45; cursor:not-allowed}
+  .btn.primary{background:var(--green); color:#fff}
+  .btn.primary:hover:not(:disabled){background:var(--green-dark); border-color:var(--green-dark)}
+  .btn.danger{color:var(--red); border-color:var(--red)}
+  .btn.danger:hover:not(:disabled){background:var(--red); color:#fff}
+  .btn.plain{color:var(--text); border-color:var(--border-strong)}
+  .btn.plain:hover:not(:disabled){background:var(--green); border-color:var(--green); color:#fff}
+  .btn.small{min-height:32px; padding:3px 12px; font-size:13px}
+  @media (max-width:860px){ .btn.small{min-height:36px} }
+  .btn.loading svg.spin{animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){ .btn.loading svg.spin{animation:none} html{scroll-behavior:auto} }
+
+  /* ---------- 表单控件 ---------- */
+  .field{margin-bottom:16px}
+  .field:last-child{margin-bottom:0}
+  .field>label,.field>.flabel{display:flex; align-items:baseline; gap:6px; font-size:13px; color:var(--sub); margin-bottom:7px}
+  .field .req{color:var(--red); font-weight:700}
+  .field .count{margin-left:auto; font-size:12px; color:var(--faint)}
+  .text-input,textarea.text-input{
+    width:100%; min-height:38px; padding:7px 11px; background:var(--input-bg);
+    border:1px solid var(--border-strong); border-radius:6px;
+  }
+  textarea.text-input{resize:vertical; min-height:76px; line-height:1.6}
+  .text-input:focus{border-color:var(--green); outline:none; box-shadow:0 0 0 2px var(--green-soft)}
+  .text-input.invalid{border-color:var(--red)}
+  .field .field-note{font-size:12px; color:var(--sub); margin-top:6px; line-height:1.6; word-break:break-all}
+  .field .field-note.err{color:var(--red)}
+  .field .field-note code{font-family:Consolas,Menlo,monospace; font-size:12px; background:var(--code-bg);
+    border:1px solid var(--border); border-radius:4px; padding:0 5px}
+  .form-row{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .input-row{display:flex; gap:8px}
+  .input-row .text-input{flex:1; min-width:0}
+  .input-row .btn{flex:0 0 auto}
+  .chip-row{display:flex; flex-wrap:wrap; gap:7px; margin-top:9px}
+  .chip{
+    background:var(--card); color:var(--sub); border:1px solid var(--border-strong); border-radius:14px;
+    padding:3px 12px; font-size:13px; min-height:32px; display:inline-flex; align-items:center; gap:6px;
+  }
+  .chip:hover{border-color:var(--green); color:var(--green)}
+  .chip.on{background:var(--green); border-color:var(--green); color:#fff; font-weight:600}
+  .chip img{width:16px; height:16px; display:block}
+  .segmented{display:flex; border:1px solid var(--border-strong); border-radius:6px; overflow:hidden}
+  .segmented button{
+    flex:1; background:var(--card); color:var(--text); border:0; border-right:1px solid var(--border);
+    padding:7px 4px; min-height:38px; font-size:13px;
+  }
+  .segmented button:last-child{border-right:0}
+  .segmented button:hover:not(.on){background:var(--green-soft); color:var(--green)}
+  .segmented button.on{background:var(--green); color:#fff; font-weight:600}
+  .switch-row{display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--border);
+    border-radius:6px; background:var(--bg); margin-bottom:12px}
+  .switch-row:last-child{margin-bottom:0}
+  .switch-row .sw-text{flex:1; min-width:0}
+  .switch-row .sw-title{font-weight:600}
+  .switch-row .sw-sub{color:var(--sub); font-size:13px}
+  .switch{width:50px; height:28px; min-height:28px; flex:0 0 auto; border-radius:14px; border:1px solid var(--border-strong);
+    background:var(--card); position:relative; padding:0; transition:background .15s}
+  .switch::after{content:""; position:absolute; top:2px; left:2px; width:22px; height:22px; border-radius:50%;
+    background:#c8cfd9; transition:left .15s,background .15s}
+  .switch[aria-checked="true"]{background:var(--green); border-color:var(--green)}
+  .switch[aria-checked="true"]::after{left:24px; background:#fff}
+  @media (max-width:860px){ .switch{width:54px;height:32px;border-radius:16px} .switch::after{width:26px;height:26px} .switch[aria-checked="true"]::after{left:24px} }
+  .opt-group{margin-bottom:18px}
+  .opt-group:last-child{margin-bottom:0}
+  .opt-title{font-size:13px; font-weight:700; color:var(--sub); margin-bottom:10px;
+    padding-bottom:6px; border-bottom:1px dashed var(--border)}
+  .action-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+  .action-row[hidden]{display:none}
+  .action-row .btn{flex:1; min-height:42px; font-size:15px}
+  .action-row .btn.grow2{flex:1.6}
+  .panel-note{margin-top:14px; font-size:13px; color:var(--sub); line-height:1.7}
+  .panel-note b{color:var(--green); font-weight:600}
+
+  /* ---------- 导航卡片预览（贴近导航站卡片样子） ---------- */
+  .nav-preview{
+    display:flex; gap:16px; align-items:center; padding:18px;
+    border:1px solid var(--border); border-radius:6px; background:var(--card);
+    max-width:560px;
+  }
+  html[data-theme="dark"] .nav-preview{background:#fff; color:#333}
+  .nav-icon-wrap{position:relative; flex:0 0 auto}
+  .nav-icon{
+    width:64px; height:64px; border-radius:10px; background:#fff;
+    border:1px solid var(--border); display:flex; align-items:center; justify-content:center; overflow:hidden;
+  }
+  .nav-icon img{width:52px; height:52px; object-fit:contain; display:block}
+  .nav-icon .letter{font-size:30px; font-weight:700; color:var(--green)}
+  .icon-refresh{
+    position:absolute; top:-8px; right:-8px; width:24px; height:24px; min-height:24px; padding:0;
+    border-radius:50%; border:1px solid var(--green); background:var(--card); color:var(--green);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .icon-refresh:hover{background:var(--green); color:#fff}
+  @media (max-width:860px){ .icon-refresh{width:32px;height:32px;min-height:32px;top:-10px;right:-10px} }
+  .nav-info{flex:1; min-width:0}
+  .nav-name{font-size:17px; font-weight:700; line-height:1.35; word-break:break-all}
+  .nav-desc{font-size:13px; color:#7a828e; margin-top:3px; line-height:1.55; word-break:break-all;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+  .nav-meta{display:flex; gap:7px; flex-wrap:wrap; margin-top:8px; align-items:center}
+  .cat-tag{font-size:12px; font-weight:600; color:var(--green); background:var(--green-soft);
+    border-radius:8px; padding:2px 9px}
+  .src-tag{font-size:12px; color:var(--sub); background:var(--bg); border:1px solid var(--border);
+    border-radius:8px; padding:2px 9px}
+  html[data-theme="dark"] .src-tag{background:#f2f4f7; color:#7a828e}
+  .nav-url{font-size:12px; color:var(--faint); word-break:break-all}
+  .preview-sizes{display:flex; gap:18px; align-items:flex-end; margin-top:16px; flex-wrap:wrap}
+  .size-item{text-align:center; font-size:12px; color:var(--sub)}
+  .size-item .box{background:#fff; border:1px solid var(--border); border-radius:6px;
+    display:flex; align-items:center; justify-content:center; margin:0 auto 5px; overflow:hidden}
+  .size-item img{object-fit:contain; display:block}
+  .size-item .letter{font-weight:700; color:var(--green)}
+
+  /* ---------- 代码结果 ---------- */
+  .code-box{
+    background:var(--code-bg); border:1px solid var(--border); border-radius:6px;
+    padding:14px 16px; display:flex; gap:14px; overflow:hidden;
+  }
+  .line-numbers{
+    color:var(--faint); user-select:none; text-align:right; flex:0 0 auto;
+    font:13px/1.75 Consolas,"Cascadia Mono",Menlo,monospace; white-space:pre;
+  }
+  .code-box pre{
+    margin:0; flex:1; min-width:0;
+    font:13px/1.75 Consolas,"Cascadia Mono",Menlo,"Microsoft YaHei",monospace;
+    white-space:pre-wrap; word-break:break-all; color:var(--text);
+  }
+  .code-empty{color:var(--faint)}
+  .stats-line{display:flex; gap:6px 16px; flex-wrap:wrap; margin-top:10px; font-size:13px; color:var(--sub)}
+  .stats-line b{color:var(--text); font-weight:600}
+
+  /* ---------- 本次已生成列表 ---------- */
+  .saved-list{display:flex; flex-direction:column; gap:10px}
+  .saved-item{
+    display:flex; gap:12px; align-items:center; padding:11px 14px;
+    border:1px solid var(--border); border-radius:6px; background:var(--card);
+  }
+  .saved-item .s-icon{width:40px; height:40px; flex:0 0 auto; border-radius:8px; background:#fff;
+    border:1px solid var(--border); display:flex; align-items:center; justify-content:center; overflow:hidden}
+  .saved-item .s-icon img{width:32px; height:32px; object-fit:contain}
+  .saved-item .s-icon .letter{font-size:18px; font-weight:700; color:var(--green)}
+  .saved-item .s-main{flex:1; min-width:0}
+  .saved-item .s-name{font-weight:700; word-break:break-all}
+  .saved-item .s-sub{font-size:12px; color:var(--sub); word-break:break-all}
+  .saved-item .s-actions{display:flex; gap:7px; flex-wrap:wrap; justify-content:flex-end}
+  .list-empty{color:var(--faint); font-size:13px; text-align:center; padding:18px 0 6px; line-height:1.8}
+
+  /* ---------- 使用说明 ---------- */
+  .help{font-size:13px; line-height:1.75; color:var(--text)}
+  .help h4{margin:16px 0 6px; font-size:14px}
+  .help h4:first-child{margin-top:0}
+  .help p{margin:0 0 8px; color:var(--sub)}
+  .help p b,.help li b{color:var(--text)}
+  .help ul{margin:0 0 8px; padding-left:18px; color:var(--sub)}
+  .help code{font-family:Consolas,Menlo,monospace; font-size:12px; background:var(--code-bg);
+    border:1px solid var(--border); border-radius:4px; padding:0 5px; word-break:break-all}
+  .help pre{
+    margin:6px 0 10px; padding:10px 12px; background:var(--code-bg); border:1px solid var(--border);
+    border-radius:6px; font:12px/1.65 Consolas,Menlo,"Microsoft YaHei",monospace;
+    white-space:pre-wrap; word-break:break-all; color:var(--text);
+  }
+
+  .toast{
+    position:fixed; left:50%; transform:translate(-50%,16px); z-index:70;
+    bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:#2b2f3a; color:#fff; padding:11px 20px; border-radius:6px; font-size:14px;
+    opacity:0; pointer-events:none; transition:opacity .2s,transform .2s; max-width:calc(100vw - 32px);
+    text-align:center; box-shadow:0 6px 22px rgba(0,0,0,.25);
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+  .toast.err{background:var(--red)}
+
+  @media (max-width:1080px){
+    .layout{grid-template-columns:minmax(0,1fr) 372px}
+    .tab-btn{font-size:13px}
+  }
+  @media (max-width:860px){
+    body{flex-direction:column}
+    .sidebar{width:100%; flex:none; height:auto; position:static}
+    .side-brand{padding:14px 16px 4px}
+    .side-brand small{display:inline; margin-left:8px}
+    .side-menu{flex-direction:row; flex-wrap:wrap; padding:6px 8px 10px}
+    .side-menu a{padding:8px 12px; border-left:0; border-radius:6px; min-height:38px}
+    .side-menu a.active{box-shadow:inset 0 -2px 0 var(--green)}
+    .side-foot{display:none}
+    .topbar{padding:8px 14px}
+    .content{padding:14px 12px 30px}
+    .layout{grid-template-columns:minmax(0,1fr); grid-template-areas:"settings" "work"}
+    .settings-card{position:static; max-height:none; overflow:visible}
+    .tabs{position:static}
+    .tab-btn{font-size:13px; padding:12px 1px 10px}
+    .form-row{grid-template-columns:1fr}
+    .input-row{flex-wrap:wrap}
+    .input-row .text-input{flex:1 1 100%}
+    .input-row .btn{flex:1}
+    .nav-preview{padding:14px; gap:13px}
+    .nav-icon{width:56px; height:56px}
+    .nav-icon img{width:45px; height:45px}
+    .code-box{padding:12px; gap:10px}
+    .code-box pre,.line-numbers{font-size:12px}
+    .saved-item{flex-wrap:wrap}
+    .saved-item .s-actions{width:100%; justify-content:flex-start}
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="side-brand">工具面板<small>网页导航</small></div>
+  <nav class="side-menu" id="sideMenu">
+    <a href="#" data-tab="basic" class="active">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      基本信息</a>
+    <a href="#" data-tab="icon">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>
+      图标设置</a>
+    <a href="#previewCard" data-scroll="previewCard">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+      预览结果</a>
+    <a href="#" data-tab="export">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
+      导出下载</a>
+    <a href="#" data-tab="help">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+      使用说明</a>
+  </nav>
+  <div class="side-foot">配置只在本机浏览器生成，<br>不上传服务器。</div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <div class="crumbs">首页<span class="sep">/</span>工具<span class="sep">/</span><b>网页导航Tool</b></div>
+    <div class="spacer"></div>
+    <button type="button" class="btn plain small" id="themeBtn" aria-label="切换深色模式">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      <span id="themeLabel">深色</span>
+    </button>
+    <button type="button" class="btn primary small" id="topCopyBtn" disabled>复制代码</button>
+  </header>
+
+  <div class="content">
+    <div class="layout">
+
+      <!-- 左侧常驻：预览 + 结果 + 已生成列表 -->
+      <div class="col-work">
+        <section class="card" id="previewCard">
+          <div class="card-head">卡片预览<span class="hint">导航站卡片的样子，边填边看</span></div>
+          <div class="card-body">
+            <div class="nav-preview">
+              <div class="nav-icon-wrap">
+                <div class="nav-icon" id="previewIconBox"><span class="letter" id="previewLetter">?</span></div>
+                <button type="button" class="icon-refresh" id="refreshIconBtn" title="刷新图标预览" aria-label="刷新图标预览">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></svg>
+                </button>
+              </div>
+              <div class="nav-info">
+                <div class="nav-name" id="previewName">网站名称</div>
+                <div class="nav-desc" id="previewDesc">网站简介会显示在这里</div>
+                <div class="nav-meta">
+                  <span class="cat-tag" id="previewCategory">未分类</span>
+                  <span class="src-tag" id="iconSource" hidden></span>
+                  <span class="nav-url" id="previewUrl">https://example.com</span>
+                </div>
+              </div>
+            </div>
+            <div class="preview-sizes" id="previewSizes"></div>
+            <div class="action-row">
+              <button type="button" class="btn danger" id="resetBtn">重置</button>
+              <button type="button" class="btn" id="exampleBtn">填入示例</button>
+              <button type="button" class="btn primary grow2" id="generateBtn">生成代码</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" id="resultCard">
+          <div class="card-head">生成结果
+            <span class="hint" id="resultHint">填写名称和网址后自动生成</span>
+          </div>
+          <div class="card-body">
+            <div class="code-box">
+              <div class="line-numbers" id="lineNumbers"></div>
+              <pre id="resultOutput"><span class="code-empty">// 名称和网址填好后，这里会生成可直接粘贴到导航源码的配置</span></pre>
+            </div>
+            <div class="stats-line" id="resultStats"></div>
+            <div class="action-row">
+              <button type="button" class="btn" id="copyLineBtn" disabled>复制单行格式</button>
+              <button type="button" class="btn" id="addToListBtn" disabled>加入列表，继续添加</button>
+              <button type="button" class="btn primary grow2" id="copyResultBtn" disabled>复制代码</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" id="savedCard">
+          <div class="card-head">本次已生成<span class="hint" id="savedHint">关掉页面即清空，不保存</span></div>
+          <div class="card-body">
+            <div class="saved-list" id="savedList">
+              <div class="list-empty">还没有加入的站点。<br>填好一条后点「加入列表，继续添加」，最后一起复制全部。</div>
+            </div>
+            <div class="action-row" id="savedActions" hidden>
+              <button type="button" class="btn danger" id="clearListBtn">清空列表</button>
+              <button type="button" class="btn" id="downloadAllBtn">下载全部</button>
+              <button type="button" class="btn primary grow2" id="copyAllBtn">复制全部</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 右侧多分类 TAB -->
+      <div class="col-settings">
+        <section class="card settings-card">
+          <div class="tabs" role="tablist" aria-label="设置分类">
+            <button type="button" class="tab-btn on" role="tab" aria-selected="true" data-tab="basic">基本信息<span class="tab-badge" id="badgeBasic"></span></button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="icon">图标设置<span class="tab-badge" id="badgeIcon"></span></button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="export">导出下载<span class="tab-badge" id="badgeExport"></span></button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="help">使用说明</button>
+          </div>
+
+          <!-- 基本信息 -->
+          <div class="tab-panel" data-panel="basic">
+            <div class="form-row">
+              <div class="field">
+                <label for="name">名称 <span class="req">*</span><span class="count" id="nameCount"></span></label>
+                <input type="text" class="text-input" id="name" placeholder="输入网站名称" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="category">分类</label>
+                <input type="text" class="text-input" id="category" placeholder="如：社交、工具、新闻" autocomplete="off">
+              </div>
+            </div>
+            <div class="field">
+              <span class="flabel">常用分类（点一下填入）</span>
+              <div class="chip-row" id="categoryChips" style="margin-top:0"></div>
+            </div>
+            <div class="field">
+              <label for="url">网站地址 <span class="req">*</span></label>
+              <div class="input-row">
+                <input type="text" class="text-input" id="url" placeholder="https://example.com（不带 https 也行）"
+                       inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">
+                <button type="button" class="btn" id="openSiteBtn" disabled>打开测试</button>
+              </div>
+              <div class="field-note" id="urlNote">填好网址后会自动尝试抓取网站图标（可在「图标设置」里关掉）。</div>
+            </div>
+            <div class="field">
+              <label for="description">简介<span class="count" id="descCount"></span></label>
+              <textarea class="text-input" id="description" placeholder="简短描述网站内容..."></textarea>
+              <div class="field-note">简介太长在导航卡片上会被截断，建议 40 字以内。</div>
+            </div>
+            <div class="action-row">
+              <button type="button" class="btn" data-goto-tab="icon">下一步：图标设置</button>
+            </div>
+          </div>
+
+          <!-- 图标设置 -->
+          <div class="tab-panel" data-panel="icon" hidden>
+            <div class="opt-group">
+              <div class="opt-title">图标地址</div>
+              <div class="field">
+                <label for="icon">图片 URL 或 Iconify 图标名</label>
+                <input type="text" class="text-input" id="icon" placeholder="https://…/favicon.ico 或 mdi:home"
+                       autocomplete="off" autocapitalize="off" spellcheck="false">
+                <div class="field-note">支持图片 URL、API 获取，也可用
+                  <a href="https://icon-sets.iconify.design/" target="_blank" rel="noopener">Iconify 图标名</a>
+                  （如 <code>mdi:home</code>）。留空则生成时图标为空。</div>
+              </div>
+              <div class="action-row" style="margin-top:0">
+                <button type="button" class="btn primary" id="fetchIconBtn">
+                  <svg class="spin" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                  <span>从网址获取图标</span>
+                </button>
+                <button type="button" class="btn" id="openIconSiteBtn">在线图标</button>
+                <button type="button" class="btn danger" id="clearIconBtn" disabled>清除</button>
+              </div>
+            </div>
+
+            <div class="opt-group">
+              <div class="opt-title">获取策略</div>
+              <div class="segmented" id="strategySeg" role="group" aria-label="图标获取策略">
+                <button type="button" data-value="domestic" class="on">国内API优先</button>
+                <button type="button" data-value="direct">仅网站直连</button>
+              </div>
+              <p class="panel-note" id="strategyNote"><b>国内API优先</b>：先读目标页 HTML 里的图标声明，同时并行竞速国内图标服务和站点自身常见图标路径，谁先加载成功用谁。都找不到时用本地生成的首字母占位图。</p>
+              <div class="switch-row" style="margin-top:14px">
+                <div class="sw-text">
+                  <div class="sw-title">填网址自动获取图标</div>
+                  <div class="sw-sub">图标为空时，网址填好约 0.8 秒后自动抓取</div>
+                </div>
+                <button type="button" class="switch" id="autoFetchSwitch" role="switch" aria-checked="true" aria-label="填网址自动获取图标"></button>
+              </div>
+            </div>
+
+            <div class="opt-group">
+              <div class="opt-title">常用 Iconify 图标（点一下填入）</div>
+              <div class="chip-row" id="iconifyChips" style="margin-top:0"></div>
+              <p class="panel-note">Iconify 图标名会原样写进生成代码，导航站需支持按图标名渲染；不确定就用图片 URL。</p>
+            </div>
+          </div>
+
+          <!-- 导出下载 -->
+          <div class="tab-panel" data-panel="export" hidden>
+            <div class="opt-group">
+              <div class="opt-title">代码格式</div>
+              <div class="segmented" id="formatSeg" role="group" aria-label="代码格式">
+                <button type="button" data-value="indent" class="on">缩进格式</button>
+                <button type="button" data-value="line">单行格式</button>
+                <button type="button" data-value="json">JSON</button>
+              </div>
+              <p class="panel-note" id="formatNote"><b>缩进格式</b>：与导航源码里现有条目对齐，可直接粘贴进数组。</p>
+            </div>
+            <div class="opt-group">
+              <div class="opt-title">当前一条</div>
+              <div class="action-row" style="margin-top:0">
+                <button type="button" class="btn primary" id="exportCopyBtn" disabled>复制代码</button>
+                <button type="button" class="btn" id="exportDownloadBtn" disabled>下载为文件</button>
+              </div>
+              <div class="stats-line" id="exportStats"></div>
+            </div>
+            <div class="opt-group">
+              <div class="opt-title">本次列表（多条一起导出）</div>
+              <div class="action-row" style="margin-top:0">
+                <button type="button" class="btn primary" id="exportCopyAllBtn" disabled>复制全部</button>
+                <button type="button" class="btn" id="exportDownloadAllBtn" disabled>下载全部</button>
+              </div>
+              <p class="panel-note" id="exportListNote">列表为空。填好一条后点左侧「加入列表，继续添加」，攒够了再一起复制。</p>
+            </div>
+          </div>
+
+          <!-- 使用说明 -->
+          <div class="tab-panel" data-panel="help" hidden>
+            <div class="help">
+              <h4>三步生成一条</h4>
+              <ul>
+                <li><b>基本信息</b>：填名称、分类、网址、简介，名称和网址必填；网址不带 <code>https://</code> 也会自动补上。</li>
+                <li><b>图标设置</b>：填好网址会自动抓图标，也可以手动粘图片 URL，或填 Iconify 图标名如 <code>mdi:home</code>。</li>
+                <li><b>导出下载</b>：选格式后复制，粘贴到导航源码的站点数组里即可。</li>
+              </ul>
+              <h4>生成的是什么</h4>
+              <pre>{
+                name: "示例网站",
+                url: "https://example.com",
+                icon: "mdi:web",
+                category: "常用工具",
+                description: "这是一个示例"
+            },</pre>
+              <p>名称、简介里带引号、反斜杠也会自动转义，不会把代码撑坏。</p>
+              <h4>图标怎么抓的</h4>
+              <ul>
+                <li>国内API优先时，先经代理读目标页 HTML（只发去掉查询串的地址），取 <code>link rel="icon"</code> 等声明的真实图标地址，能跟随跳转到其它主机的地址。</li>
+                <li><b>国内API优先</b>时，还会并行竞速国内图标服务与站点自身的 <code>/favicon.ico</code>、<code>/logo.png</code> 等常见路径。</li>
+                <li><b>仅网站直连</b>时只试目标站点自身的常见图标路径，完全不经第三方。</li>
+                <li>都找不到会生成首字母占位图（本地生成，离线可用），也可以手动换成图片 URL。</li>
+              </ul>
+              <h4>一次加多个站点</h4>
+              <p>填好一条点「加入列表，继续添加」，表单会清空但分类保留，方便连加同一分类；列表里的条目可回填修改、单独复制或删除，最后「复制全部」一次带走。列表只存在本次打开期间，关掉页面即清空。</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var els = {
+    name:$("name"), category:$("category"), url:$("url"), icon:$("icon"), description:$("description"),
+    nameCount:$("nameCount"), descCount:$("descCount"), urlNote:$("urlNote"),
+    previewName:$("previewName"), previewDesc:$("previewDesc"), previewCategory:$("previewCategory"),
+    previewUrl:$("previewUrl"), previewIconBox:$("previewIconBox"), iconSource:$("iconSource"),
+    previewSizes:$("previewSizes"),
+    resultOutput:$("resultOutput"), lineNumbers:$("lineNumbers"), resultHint:$("resultHint"),
+    resultStats:$("resultStats"), exportStats:$("exportStats"), exportListNote:$("exportListNote"),
+    topCopyBtn:$("topCopyBtn"), copyResultBtn:$("copyResultBtn"), copyLineBtn:$("copyLineBtn"),
+    addToListBtn:$("addToListBtn"), exportCopyBtn:$("exportCopyBtn"), exportDownloadBtn:$("exportDownloadBtn"),
+    exportCopyAllBtn:$("exportCopyAllBtn"), exportDownloadAllBtn:$("exportDownloadAllBtn"),
+    fetchIconBtn:$("fetchIconBtn"), clearIconBtn:$("clearIconBtn"), openSiteBtn:$("openSiteBtn"),
+    savedList:$("savedList"), savedActions:$("savedActions"), savedHint:$("savedHint"),
+    badgeBasic:$("badgeBasic"), badgeIcon:$("badgeIcon"), badgeExport:$("badgeExport"),
+    strategyNote:$("strategyNote"), formatNote:$("formatNote"), toast:$("toast")
+  };
+
+  var state = {
+    strategy:"domestic", format:"indent", autoFetch:true,
+    saved:[], lastAutoFetchUrl:"", fetching:false, iconBroken:false
+  };
+
+  /* ---------- 工具 ---------- */
+  var toastTimer = null;
+  function showToast(msg, isErr){
+    els.toast.textContent = msg;
+    els.toast.classList.toggle("err", !!isErr);
+    els.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ els.toast.classList.remove("show"); }, 2200);
+  }
+  function copyText(text, okMsg){
+    function done(){ showToast(okMsg || "已复制到剪贴板"); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch(e){ showToast("复制失败，请手动选中代码复制", true); }
+      document.body.removeChild(ta);
+    }
+  }
+  function downloadText(filename, text){
+    var blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+    showToast("已下载 " + filename);
+  }
+  function escHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  /* ---------- 数据与代码生成 ---------- */
+  function normalizeUrl(raw){
+    var u = (raw || "").trim();
+    if (!u) return "";
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) return u;
+    if (u.indexOf("//") === 0) return "https:" + u;
+    return "https://" + u;
+  }
+  function parseUrl(raw){
+    var n = normalizeUrl(raw);
+    if (!n) return null;
+    try {
+      var o = new URL(n);
+      if (!o.hostname || o.hostname.indexOf(".") < 0 && o.hostname !== "localhost") return null;
+      return o;
+    } catch(e){ return null; }
+  }
+  function currentData(){
+    return {
+      name: els.name.value.trim(),
+      url: normalizeUrl(els.url.value),
+      icon: els.icon.value.trim(),
+      category: els.category.value.trim(),
+      description: els.description.value.trim()
+    };
+  }
+  function isValid(d){ return !!(d.name && parseUrl(d.url)); }
+  function jsStr(s){ return JSON.stringify(String(s)); }
+  function codeFor(d, format){
+    if (format === "line"){
+      return "{ name: " + jsStr(d.name) + ", url: " + jsStr(d.url) + ", icon: " + jsStr(d.icon) +
+             ", category: " + jsStr(d.category) + ", description: " + jsStr(d.description) + " },";
+    }
+    if (format === "json"){
+      return JSON.stringify({name:d.name, url:d.url, icon:d.icon, category:d.category, description:d.description}, null, 2);
+    }
+    return "{\n" +
+      "                name: " + jsStr(d.name) + ",\n" +
+      "                url: " + jsStr(d.url) + ",\n" +
+      "                icon: " + jsStr(d.icon) + ",\n" +
+      "                category: " + jsStr(d.category) + ",\n" +
+      "                description: " + jsStr(d.description) + "\n" +
+      "            },";
+  }
+  function allCode(format){
+    if (format === "json"){
+      return JSON.stringify(state.saved.map(function(d){
+        return {name:d.name, url:d.url, icon:d.icon, category:d.category, description:d.description};
+      }), null, 2);
+    }
+    return state.saved.map(function(d){ return codeFor(d, format); }).join("\n");
+  }
+
+  /* ---------- 图标判断（沿用原版逻辑） ---------- */
+  function isIconifyIcon(icon){ return /^[a-z0-9-]+:[a-z0-9-]+$/i.test((icon || "").trim()); }
+  function iconifyImgUrl(icon){
+    var parts = icon.trim().split(":");
+    return "https://api.iconify.design/" + encodeURIComponent(parts[0]) + "/" + encodeURIComponent(parts[1]) + ".svg";
+  }
+  function detectIconSource(icon){
+    if (isIconifyIcon(icon)) return "Iconify 图标库";
+    if (icon.indexOf("data:image") === 0) return "本地占位";
+    if (icon.indexOf("favicon.im") >= 0) return "Favicon.im";
+    if (icon.indexOf("favicon.shuax.com") >= 0) return "国内图标API";
+    if (icon.indexOf("/favicon.ico") >= 0 || icon.indexOf("/favicon.png") >= 0) return "网站默认";
+    if (icon.indexOf("apple-touch-icon") >= 0) return "Apple图标";
+    if (icon.indexOf("logo.png") >= 0 || icon.indexOf("logo.svg") >= 0) return "网站Logo";
+    if (icon.indexOf("/favicon.svg") >= 0 || icon.indexOf("/icon.svg") >= 0) return "网站SVG图标";
+    return "自定义图标";
+  }
+  function makePlaceholder(text){
+    var letter = ((text || "").trim()[0] || "?").toUpperCase();
+    var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>" +
+      "<rect width='100' height='100' rx='22' fill='#20a53a'/>" +
+      "<text x='50' y='52' font-size='56' font-family='sans-serif' font-weight='bold' fill='#fff' " +
+      "text-anchor='middle' dominant-baseline='central'>" + letter + "</text></svg>";
+    return "data:image/svg+xml," + encodeURIComponent(svg);
+  }
+  function iconImgSrc(icon){
+    if (!icon) return "";
+    if (isIconifyIcon(icon)) return iconifyImgUrl(icon);
+    return icon;
+  }
+
+  /* ---------- 预览与结果刷新 ---------- */
+  function renderIconInto(box, icon, name, imgSize, letterSize){
+    var src = iconImgSrc(icon);
+    if (src && !(box === els.previewIconBox && state.iconBroken)){
+      box.innerHTML = '<img alt="" src="' + escHtml(src) + '" style="width:' + imgSize + 'px;height:' + imgSize + 'px">';
+      var img = box.querySelector("img");
+      img.onerror = function(){
+        if (box === els.previewIconBox){ state.iconBroken = true; refresh(); }
+        else box.innerHTML = '<span class="letter" style="font-size:' + letterSize + 'px">' +
+          escHtml(((name || "?").trim()[0] || "?").toUpperCase()) + "</span>";
+      };
+    } else {
+      box.innerHTML = '<span class="letter" style="font-size:' + letterSize + 'px">' +
+        escHtml(((name || "?").trim()[0] || "?").toUpperCase()) + "</span>";
+    }
+  }
+  function refresh(){
+    var d = currentData();
+    var valid = isValid(d);
+
+    els.previewName.textContent = d.name || "网站名称";
+    els.previewDesc.textContent = d.description || "网站简介会显示在这里";
+    els.previewCategory.textContent = d.category || "未分类";
+    els.previewUrl.textContent = d.url || "https://example.com";
+    renderIconInto(els.previewIconBox, d.icon, d.name, 52, 30);
+    if (d.icon){
+      els.iconSource.hidden = false;
+      els.iconSource.textContent = state.iconBroken ? "图标加载失败" : detectIconSource(d.icon);
+    } else els.iconSource.hidden = true;
+
+    /* 实际像素小图预览 */
+    els.previewSizes.innerHTML = [64, 48, 32, 16].map(function(s){
+      var src = iconImgSrc(d.icon);
+      var inner = (src && !state.iconBroken)
+        ? '<img alt="" src="' + escHtml(src) + '" style="width:' + Math.round(s*0.8) + 'px;height:' + Math.round(s*0.8) + 'px" onerror="this.outerHTML=\'<span class=&quot;letter&quot; style=&quot;font-size:' + Math.round(s*0.45) + 'px&quot;>' +
+          escHtml(((d.name || "?").trim()[0] || "?").toUpperCase()) + '</span>\'">'
+        : '<span class="letter" style="font-size:' + Math.round(s*0.45) + 'px">' +
+          escHtml(((d.name || "?").trim()[0] || "?").toUpperCase()) + "</span>";
+      return '<div class="size-item"><div class="box" style="width:' + s + 'px;height:' + s + 'px">' +
+        inner + "</div>" + s + "px</div>";
+    }).join("");
+
+    /* 计数与网址提示 */
+    els.nameCount.textContent = d.name ? d.name.length + " 字" : "";
+    els.descCount.textContent = d.description ? d.description.length + " 字" + (d.description.length > 40 ? "（偏长）" : "") : "";
+    var rawUrl = els.url.value.trim();
+    if (rawUrl && !parseUrl(rawUrl)){
+      els.url.classList.add("invalid");
+      els.urlNote.textContent = "网址看起来不完整，检查一下域名（如 example.com）。";
+      els.urlNote.classList.add("err");
+    } else {
+      els.url.classList.remove("invalid");
+      els.urlNote.classList.remove("err");
+      els.urlNote.textContent = (rawUrl && d.url !== rawUrl)
+        ? "生成时会自动补全为 " + d.url
+        : "填好网址后会自动尝试抓取网站图标（可在「图标设置」里关掉）。";
+    }
+    els.openSiteBtn.disabled = !parseUrl(rawUrl);
+    els.clearIconBtn.disabled = !d.icon;
+
+    /* 结果 */
+    if (valid){
+      var code = codeFor(d, state.format);
+      els.resultOutput.textContent = code;
+      els.lineNumbers.textContent = code.split("\n").map(function(_, i){ return i + 1; }).join("\n");
+      els.resultHint.textContent = "已自动生成，改任何一项都会实时更新";
+      var lineCode = codeFor(d, "line");
+      els.resultStats.innerHTML =
+        "<span>格式 <b>" + ({indent:"缩进", line:"单行", json:"JSON"})[state.format] + "</b></span>" +
+        "<span>代码 <b>" + code.length + "</b> 字符</span>" +
+        "<span>分类 <b>" + escHtml(d.category || "未分类") + "</b></span>" +
+        "<span>图标 <b>" + escHtml(d.icon ? detectIconSource(d.icon) : "未设置") + "</b></span>";
+      els.exportStats.innerHTML = els.resultStats.innerHTML;
+    } else {
+      els.resultOutput.innerHTML = '<span class="code-empty">// 名称和网址填好后，这里会生成可直接粘贴到导航源码的配置</span>';
+      els.lineNumbers.textContent = "";
+      els.resultHint.textContent = !d.name && !rawUrl ? "填写名称和网址后自动生成"
+        : !d.name ? "还差名称" : "还差有效网址";
+      els.resultStats.innerHTML = "";
+      els.exportStats.innerHTML = "<span>当前一条还不能导出：先填好名称和有效网址。</span>";
+    }
+    [els.topCopyBtn, els.copyResultBtn, els.copyLineBtn, els.addToListBtn,
+     els.exportCopyBtn, els.exportDownloadBtn].forEach(function(b){ b.disabled = !valid; });
+
+    /* TAB 徽标 */
+    var filled = [d.name, d.category, rawUrl, d.description].filter(Boolean).length;
+    els.badgeBasic.textContent = filled ? filled + "/4" : "";
+    els.badgeBasic.classList.toggle("show", filled > 0);
+    els.badgeIcon.textContent = d.icon ? "已设置" : "";
+    els.badgeIcon.classList.toggle("show", !!d.icon);
+    els.badgeExport.textContent = state.saved.length ? "已攒 " + state.saved.length : "";
+    els.badgeExport.classList.toggle("show", state.saved.length > 0);
+    els.exportCopyAllBtn.disabled = !state.saved.length;
+    els.exportDownloadAllBtn.disabled = !state.saved.length;
+    els.exportListNote.textContent = state.saved.length
+      ? "列表里已有 " + state.saved.length + " 条，按当前「" +
+        ({indent:"缩进", line:"单行", json:"JSON"})[state.format] + "」格式一起导出。"
+      : "列表为空。填好一条后点左侧「加入列表，继续添加」，攒够了再一起复制。";
+
+    /* 分类 / 图标快捷 chip 选中态 */
+    document.querySelectorAll("#categoryChips .chip").forEach(function(c){
+      c.classList.toggle("on", c.dataset.value === d.category);
+    });
+    document.querySelectorAll("#iconifyChips .chip").forEach(function(c){
+      c.classList.toggle("on", c.dataset.value === d.icon);
+    });
+  }
+
+  /* ---------- 已生成列表 ---------- */
+  function renderSaved(){
+    if (!state.saved.length){
+      els.savedList.innerHTML = '<div class="list-empty">还没有加入的站点。<br>填好一条后点「加入列表，继续添加」，最后一起复制全部。</div>';
+      els.savedActions.hidden = true;
+      els.savedHint.textContent = "关掉页面即清空，不保存";
+    } else {
+      els.savedHint.textContent = "共 " + state.saved.length + " 条 · 关掉页面即清空";
+      els.savedActions.hidden = false;
+      els.savedList.innerHTML = state.saved.map(function(d, i){
+        var src = iconImgSrc(d.icon);
+        var iconHtml = src
+          ? '<img alt="" src="' + escHtml(src) + '" onerror="this.outerHTML=\'<span class=&quot;letter&quot;>' +
+            escHtml(((d.name || "?").trim()[0] || "?").toUpperCase()) + '</span>\'">'
+          : '<span class="letter">' + escHtml(((d.name || "?").trim()[0] || "?").toUpperCase()) + "</span>";
+        return '<div class="saved-item">' +
+          '<div class="s-icon">' + iconHtml + "</div>" +
+          '<div class="s-main"><div class="s-name">' + escHtml(d.name) +
+            ' <span class="cat-tag">' + escHtml(d.category || "未分类") + "</span></div>" +
+            '<div class="s-sub">' + escHtml(d.url) + (d.description ? " · " + escHtml(d.description) : "") + "</div></div>" +
+          '<div class="s-actions">' +
+            '<button type="button" class="btn small plain" data-act="edit" data-i="' + i + '">回填修改</button>' +
+            '<button type="button" class="btn small" data-act="copy" data-i="' + i + '">复制</button>' +
+            '<button type="button" class="btn small danger" data-act="del" data-i="' + i + '">删除</button>' +
+          "</div></div>";
+      }).join("");
+    }
+    refresh();
+  }
+  els.savedList.addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-act]");
+    if (!btn) return;
+    var i = Number(btn.dataset.i), d = state.saved[i];
+    if (!d) return;
+    if (btn.dataset.act === "copy"){
+      copyText(codeFor(d, state.format), "已复制「" + d.name + "」的代码");
+    } else if (btn.dataset.act === "del"){
+      state.saved.splice(i, 1);
+      renderSaved();
+      showToast("已删除「" + d.name + "」");
+    } else if (btn.dataset.act === "edit"){
+      els.name.value = d.name; els.category.value = d.category;
+      els.url.value = d.url; els.icon.value = d.icon; els.description.value = d.description;
+      state.iconBroken = false; state.lastAutoFetchUrl = d.url;
+      switchTab("basic");
+      refresh();
+      showToast("已回填「" + d.name + "」，改完可重新加入列表");
+      window.scrollTo({top:0, behavior:"smooth"});
+    }
+  });
+
+  /* ---------- TAB 切换（右侧多分类 + 左侧菜单同步） ---------- */
+  function switchTab(tab){
+    document.querySelectorAll(".tab-btn").forEach(function(b){
+      var on = b.dataset.tab === tab;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    document.querySelectorAll(".tab-panel").forEach(function(p){
+      p.hidden = p.dataset.panel !== tab;
+    });
+    document.querySelectorAll("#sideMenu a[data-tab]").forEach(function(a){
+      a.classList.toggle("active", a.dataset.tab === tab);
+    });
+  }
+  document.querySelectorAll(".tab-btn").forEach(function(b){
+    b.addEventListener("click", function(){ switchTab(b.dataset.tab); });
+  });
+  document.querySelectorAll("#sideMenu a").forEach(function(a){
+    a.addEventListener("click", function(e){
+      if (a.dataset.tab){
+        e.preventDefault();
+        switchTab(a.dataset.tab);
+        if (window.innerWidth <= 860){
+          document.querySelector(".settings-card").scrollIntoView({behavior:"smooth", block:"start"});
+        }
+      } else if (a.dataset.scroll){
+        e.preventDefault();
+        document.querySelectorAll("#sideMenu a").forEach(function(x){ x.classList.remove("active"); });
+        a.classList.add("active");
+        $(a.dataset.scroll).scrollIntoView({behavior:"smooth", block:"start"});
+      }
+    });
+  });
+  document.querySelectorAll("[data-goto-tab]").forEach(function(b){
+    b.addEventListener("click", function(){ switchTab(b.dataset.gotoTab); });
+  });
+
+  /* ---------- 分段选择 ---------- */
+  function bindSegmented(id, onPick){
+    var box = $(id);
+    box.addEventListener("click", function(e){
+      var btn = e.target.closest("button[data-value]");
+      if (!btn) return;
+      box.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b === btn); });
+      onPick(btn.dataset.value);
+    });
+  }
+  bindSegmented("strategySeg", function(v){
+    state.strategy = v;
+    els.strategyNote.innerHTML = v === "direct"
+      ? "<b>仅网站直连</b>：只试站点自身的 <code>/favicon.ico</code>、<code>/logo.png</code> 等常见路径，完全不经第三方代理和图标服务。都找不到时用本地生成的首字母占位图。"
+      : "<b>国内API优先</b>：先读目标页 HTML 里的图标声明，同时并行竞速国内图标服务和站点自身常见图标路径，谁先加载成功用谁。都找不到时用本地生成的首字母占位图。";
+  });
+  bindSegmented("formatSeg", function(v){
+    state.format = v;
+    els.formatNote.innerHTML = {
+      indent:"<b>缩进格式</b>：与导航源码里现有条目对齐，可直接粘贴进数组。",
+      line:"<b>单行格式</b>：一条占一行，适合批量粘贴或在列表里快速增删。",
+      json:"<b>JSON</b>：键名带引号的标准 JSON，适合导入支持 JSON 的导航程序；多条导出时是 JSON 数组。"
+    }[v];
+    refresh();
+  });
+
+  /* ---------- 快捷 chip ---------- */
+  var CATEGORIES = ["常用工具","社交娱乐","新闻资讯","学习办公","影音视频","开发编程","生活服务","其他"];
+  $("categoryChips").innerHTML = CATEGORIES.map(function(c){
+    return '<button type="button" class="chip" data-value="' + escHtml(c) + '">' + escHtml(c) + "</button>";
+  }).join("");
+  $("categoryChips").addEventListener("click", function(e){
+    var chip = e.target.closest(".chip");
+    if (!chip) return;
+    els.category.value = els.category.value.trim() === chip.dataset.value ? "" : chip.dataset.value;
+    refresh();
+  });
+  var ICONIFY_PICKS = ["mdi:home","mdi:web","mdi:tools","mdi:video","mdi:music",
+                       "mdi:book-open-variant","mdi:cart","mdi:cloud","mdi:chat","mdi:gamepad-variant"];
+  $("iconifyChips").innerHTML = ICONIFY_PICKS.map(function(name){
+    return '<button type="button" class="chip" data-value="' + escHtml(name) + '">' +
+      '<img alt="" src="' + escHtml(iconifyImgUrl(name)) + '" onerror="this.remove()">' + escHtml(name) + "</button>";
+  }).join("");
+  $("iconifyChips").addEventListener("click", function(e){
+    var chip = e.target.closest(".chip");
+    if (!chip) return;
+    els.icon.value = chip.dataset.value;
+    state.iconBroken = false;
+    refresh();
+    showToast("已填入图标 " + chip.dataset.value);
+  });
+
+  /* ---------- 图标抓取（沿用原版：DOM 提取 + 并行竞速） ---------- */
+  function checkImageUrl(url){
+    return new Promise(function(resolve){
+      var img = new Image();
+      var timer = setTimeout(function(){ img.onload = img.onerror = null; resolve(false); }, 2500);
+      img.onload = function(){
+        clearTimeout(timer);
+        resolve(img.width > 10 && img.height > 10);
+      };
+      img.onerror = function(){ clearTimeout(timer); resolve(false); };
+      img.src = url;
+    });
+  }
+  function raceImages(urls){
+    return new Promise(function(resolve){
+      if (!urls.length) return resolve(null);
+      var pending = urls.length, done = false;
+      urls.forEach(function(u){
+        checkImageUrl(u).then(function(ok){
+          pending--;
+          if (!done && ok){ done = true; resolve(u); }
+          else if (pending === 0 && !done) resolve(null);
+        });
+      });
+    });
+  }
+  function resolveUrl(href, baseOrigin){
+    if (!href) return null;
+    if (href.indexOf("//") === 0) return "https:" + href;
+    if (href.indexOf("/") === 0) return baseOrigin + href;
+    if (/^https?:\/\//i.test(href)) return href;
+    return baseOrigin + "/" + href;
+  }
+  function getFaviconFromDOM(url, baseOrigin){
+    var proxies = [
+      function(q){ return "https://api.allorigins.win/raw?url=" + encodeURIComponent(q); },
+      function(q){ return "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(q); },
+      function(q){ return "https://corsproxy.io/?url=" + encodeURIComponent(q); }
+    ];
+    function tryProxy(i){
+      return new Promise(function(resolve){
+        if (i >= proxies.length) return resolve(null);
+        var settled = false;
+        var finish = function(v){ if (!settled){ settled = true; resolve(v); } };
+        var tryNext = function(){ tryProxy(i + 1).then(finish); };
+        var timer = setTimeout(tryNext, 6000);
+        fetch(proxies[i](url))
+          .then(function(r){ return r.text(); })
+          .then(function(html){
+            clearTimeout(timer);
+            if (!html || /<title>\s*3\d\d/i.test(html)){ tryNext(); return; }
+            var doc = new DOMParser().parseFromString(html, "text/html");
+            var selectors = ['link[rel="icon"]','link[rel="shortcut icon"]',
+              'link[rel="apple-touch-icon"]','link[rel="apple-touch-icon-precomposed"]','link[rel="mask-icon"]'];
+            for (var s = 0; s < selectors.length; s++){
+              var link = doc.querySelector(selectors[s]);
+              if (link && link.getAttribute("href")){
+                finish(resolveUrl(link.getAttribute("href"), baseOrigin));
+                return;
+              }
+            }
+            var og = doc.querySelector('meta[property="og:image"]');
+            if (og && og.getAttribute("content")){
+              finish(resolveUrl(og.getAttribute("content"), baseOrigin));
+              return;
+            }
+            finish(null);
+          })
+          .catch(function(){ clearTimeout(timer); tryNext(); });
+      });
+    }
+    return tryProxy(0);
+  }
+
+  function fetchFavicon(manual){
+    var urlObj = parseUrl(els.url.value);
+    if (!urlObj){
+      if (manual) showToast("请先填写有效的网站地址", true);
+      return;
+    }
+    if (isIconifyIcon(els.icon.value)){
+      if (manual) showToast("当前已是 Iconify 图标名，无需获取");
+      return;
+    }
+    if (state.fetching) return;
+    state.fetching = true;
+    els.fetchIconBtn.disabled = true;
+    els.fetchIconBtn.classList.add("loading");
+    var label = els.fetchIconBtn.querySelector("span");
+    var original = label.textContent;
+    label.textContent = "获取中...";
+
+    var fullUrl = normalizeUrl(els.url.value);
+    /* 直连模式不经任何第三方代理；国内模式也只发去掉查询串/锚点的地址，避免带 token 的网址外泄，
+       路径保留是为了跟随 mark.527200.xyz 这类带路径跳转 */
+    var domPromise = state.strategy === "direct"
+      ? Promise.resolve(null)
+      : getFaviconFromDOM(urlObj.origin + urlObj.pathname, urlObj.origin);
+    domPromise.catch(function(){ return null; }).then(function(domIcon){
+      var directPaths = ["/favicon.ico","/favicon.svg","/favicon.png","/icon.svg",
+                         "/icon.png","/apple-touch-icon.png","/logo.png","/logo.svg"];
+      var directUrls = directPaths.map(function(p){ return urlObj.origin + p; });
+      var domCandidates = domIcon ? [domIcon] : [];
+      var candidates = state.strategy === "direct"
+        ? domCandidates.concat(directUrls)
+        : ["https://favicon.im/" + urlObj.hostname,
+           "https://favicon.shuax.com/icon?url=" + urlObj.origin]
+            .concat(domCandidates, directUrls);
+      return raceImages(candidates);
+    }).then(function(found){
+      if (found){
+        els.icon.value = found;
+        showToast("图标获取成功");
+      } else {
+        els.icon.value = makePlaceholder(urlObj.hostname);
+        showToast("未找到图标，已用本地首字母占位");
+      }
+      state.iconBroken = false;
+      state.lastAutoFetchUrl = fullUrl;
+      refresh();
+    }).catch(function(){
+      showToast("获取图标失败，请手动输入图标地址", true);
+    }).then(function(){
+      state.fetching = false;
+      els.fetchIconBtn.disabled = false;
+      els.fetchIconBtn.classList.remove("loading");
+      label.textContent = original;
+    });
+  }
+
+  /* ---------- 输入事件 ---------- */
+  var autoTimer = null;
+  ["name","category","description"].forEach(function(id){
+    $(id).addEventListener("input", refresh);
+  });
+  els.icon.addEventListener("input", function(){ state.iconBroken = false; refresh(); });
+  els.url.addEventListener("input", function(){
+    refresh();
+    clearTimeout(autoTimer);
+    if (!state.autoFetch) return;
+    var urlObj = parseUrl(els.url.value);
+    if (!urlObj) return;
+    autoTimer = setTimeout(function(){
+      if (els.icon.value.trim()) return;
+      if (state.lastAutoFetchUrl === normalizeUrl(els.url.value)) return;
+      fetchFavicon(false);
+    }, 800);
+  });
+  els.url.addEventListener("blur", function(){
+    var n = normalizeUrl(els.url.value);
+    if (n && parseUrl(n) && els.url.value.trim() !== n){
+      els.url.value = n;
+      refresh();
+    }
+  });
+
+  var autoSwitch = $("autoFetchSwitch");
+  autoSwitch.addEventListener("click", function(){
+    state.autoFetch = !state.autoFetch;
+    autoSwitch.setAttribute("aria-checked", state.autoFetch ? "true" : "false");
+    showToast(state.autoFetch ? "已开启自动获取图标" : "已关闭自动获取图标");
+  });
+
+  /* ---------- 按钮动作 ---------- */
+  els.fetchIconBtn.addEventListener("click", function(){ fetchFavicon(true); });
+  $("openIconSiteBtn").addEventListener("click", function(){
+    window.open("https://icon-sets.iconify.design/", "_blank", "noopener");
+  });
+  els.clearIconBtn.addEventListener("click", function(){
+    els.icon.value = "";
+    state.iconBroken = false;
+    state.lastAutoFetchUrl = normalizeUrl(els.url.value); /* 清除后不立刻自动抓回 */
+    refresh();
+    showToast("已清除图标");
+  });
+  els.openSiteBtn.addEventListener("click", function(){
+    var u = normalizeUrl(els.url.value);
+    if (parseUrl(u)) window.open(u, "_blank", "noopener");
+  });
+  $("refreshIconBtn").addEventListener("click", function(){
+    var icon = els.icon.value.trim();
+    if (!icon){ showToast("还没有图标，先在「图标设置」里获取或填写"); switchTab("icon"); return; }
+    state.iconBroken = false;
+    if (!isIconifyIcon(icon) && icon.indexOf("data:") !== 0){
+      var bust = icon + (icon.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now();
+      var img = els.previewIconBox.querySelector("img");
+      if (img) img.src = bust;
+    }
+    refresh();
+    showToast("图标预览已刷新");
+  });
+
+  function requireValid(){
+    var d = currentData();
+    if (!d.name){ showToast("请先填写名称", true); switchTab("basic"); els.name.focus(); return null; }
+    if (!parseUrl(d.url)){ showToast("请填写有效的网站地址", true); switchTab("basic"); els.url.focus(); return null; }
+    return d;
+  }
+  $("generateBtn").addEventListener("click", function(){
+    var d = requireValid();
+    if (!d) return;
+    els.url.value = d.url;
+    refresh();
+    showToast("生成成功");
+    $("resultCard").scrollIntoView({behavior:"smooth", block:"start"});
+  });
+  function copyCurrent(){
+    var d = requireValid();
+    if (d) copyText(codeFor(d, state.format),
+      "已复制" + ({indent:"缩进", line:"单行", json:"JSON"})[state.format] + "格式代码");
+  }
+  els.topCopyBtn.addEventListener("click", copyCurrent);
+  els.copyResultBtn.addEventListener("click", copyCurrent);
+  els.exportCopyBtn.addEventListener("click", copyCurrent);
+  els.copyLineBtn.addEventListener("click", function(){
+    var d = requireValid();
+    if (d) copyText(codeFor(d, "line"), "已复制单行格式代码");
+  });
+  function downloadCurrent(){
+    var d = requireValid();
+    if (!d) return;
+    var safe = d.name.replace(/[\\/:*?"<>|]/g, "_") || "nav";
+    downloadText(safe + "-导航配置." + (state.format === "json" ? "json" : "txt"), codeFor(d, state.format));
+  }
+  els.exportDownloadBtn.addEventListener("click", downloadCurrent);
+  function copyAll(){
+    if (!state.saved.length){ showToast("列表还是空的", true); return; }
+    copyText(allCode(state.format), "已复制全部 " + state.saved.length + " 条代码");
+  }
+  function downloadAll(){
+    if (!state.saved.length){ showToast("列表还是空的", true); return; }
+    downloadText("导航快捷方式配置." + (state.format === "json" ? "json" : "txt"), allCode(state.format));
+  }
+  $("copyAllBtn").addEventListener("click", copyAll);
+  els.exportCopyAllBtn.addEventListener("click", copyAll);
+  $("downloadAllBtn").addEventListener("click", downloadAll);
+  els.exportDownloadAllBtn.addEventListener("click", downloadAll);
+  $("clearListBtn").addEventListener("click", function(){
+    state.saved = [];
+    renderSaved();
+    showToast("列表已清空");
+  });
+
+  els.addToListBtn.addEventListener("click", function(){
+    var d = requireValid();
+    if (!d) return;
+    var dup = state.saved.some(function(x){ return x.url === d.url; });
+    if (dup){ showToast("列表里已有这个网址，未重复加入", true); return; }
+    state.saved.push(d);
+    renderSaved();
+    /* 清空表单继续添加，分类保留 */
+    els.name.value = ""; els.url.value = ""; els.icon.value = ""; els.description.value = "";
+    state.iconBroken = false; state.lastAutoFetchUrl = "";
+    refresh();
+    switchTab("basic");
+    els.name.focus();
+    showToast("已加入列表（共 " + state.saved.length + " 条），继续添加下一个");
+  });
+
+  $("exampleBtn").addEventListener("click", function(){
+    els.name.value = "示例网站";
+    els.category.value = "常用工具";
+    els.url.value = "https://example.com";
+    els.icon.value = "mdi:web";
+    els.description.value = "这是一个示例，换成你自己的站点信息即可";
+    state.iconBroken = false;
+    state.lastAutoFetchUrl = els.url.value;
+    refresh();
+    showToast("已填入示例");
+  });
+  $("resetBtn").addEventListener("click", function(){
+    els.name.value = ""; els.category.value = ""; els.url.value = "";
+    els.icon.value = ""; els.description.value = "";
+    state.iconBroken = false; state.lastAutoFetchUrl = "";
+    refresh();
+    switchTab("basic");
+    showToast("已重置表单");
+  });
+
+  /* ---------- 深色切换 ---------- */
+  $("themeBtn").addEventListener("click", function(){
+    var dark = document.documentElement.getAttribute("data-theme") !== "dark";
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    $("themeLabel").textContent = dark ? "浅色" : "深色";
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
