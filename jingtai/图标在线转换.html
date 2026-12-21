@@ -116,6 +116,19 @@
   .sample-row button:hover{text-decoration:underline}
 
   /* ---------- 设置控件 ---------- */
+  /* 多分类设置：宝塔式 TAB 标签切换（下划线选中态），一次只显示一类 */
+  .tabs{display:flex;margin-top:18px;border-bottom:1px solid var(--line)}
+  .tabs button{flex:1 1 0;min-width:0;padding:9px 4px 8px;margin-bottom:-1px;
+    border-bottom:2px solid transparent;color:var(--muted);font-size:14.5px;
+    line-height:1.3;transition:color .15s,border-color .15s}
+  .tabs button:hover{color:var(--green)}
+  .tabs button[aria-selected="true"]{color:var(--green);font-weight:600;
+    border-bottom-color:var(--green-solid)}
+  .tabs button small{display:block;font-size:11.5px;font-weight:400;color:var(--faint);
+    margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tabs button[aria-selected="true"] small{color:var(--muted)}
+  .tab-panel[hidden]{display:none}
+  .tab-panel>.group:first-child{margin-top:16px}
   .group{margin-top:18px}
   .label{display:flex;align-items:baseline;gap:8px;font-size:14px;font-weight:600;margin-bottom:9px}
   .label .hint{font-size:12px;color:var(--faint);font-weight:400}
@@ -353,6 +366,15 @@
         <button id="sampleBtn" type="button">没有现成的图？点这里用示例图标试一下 →</button>
       </div>
 
+      <!-- 多分类设置用 TAB 标签切换：格式 / 背景 / 尺寸 / 文件名 -->
+      <div class="tabs" role="tablist" aria-label="设置分类">
+        <button type="button" role="tab" id="tab-format" aria-controls="panel-format" aria-selected="true" data-tab="format">格式<small id="tabValFormat">PNG</small></button>
+        <button type="button" role="tab" id="tab-bg" aria-controls="panel-bg" aria-selected="false" tabindex="-1" data-tab="bg">背景<small id="tabValBg">圆角纯色</small></button>
+        <button type="button" role="tab" id="tab-size" aria-controls="panel-size" aria-selected="false" tabindex="-1" data-tab="size">尺寸<small id="tabValSize">128 × 128</small></button>
+        <button type="button" role="tab" id="tab-name" aria-controls="panel-name" aria-selected="false" tabindex="-1" data-tab="name">文件名<small id="tabValName">icon.png</small></button>
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="panel-format" aria-labelledby="tab-format">
       <div class="group">
         <div class="label">目标格式</div>
         <div class="seg" id="fmtSeg" role="group" aria-label="目标格式">
@@ -375,7 +397,9 @@
         <div class="label">压缩质量<span class="hint">越高越清晰、文件越大</span><span class="val" id="qualityVal">92</span></div>
         <input type="range" id="quality" min="10" max="100" value="92" aria-label="压缩质量">
       </div>
+      </div><!-- /panel-format -->
 
+      <div class="tab-panel" role="tabpanel" id="panel-bg" aria-labelledby="tab-bg" hidden>
       <div class="group">
         <div class="label">背景</div>
         <div class="seg" id="bgSeg" role="group" aria-label="背景模式">
@@ -424,7 +448,9 @@
           </div>
         </div>
       </div>
+      </div><!-- /panel-bg -->
 
+      <div class="tab-panel" role="tabpanel" id="panel-size" aria-labelledby="tab-size" hidden>
       <div class="group">
         <div class="label">图标适配<span class="hint">非正方形图片如何放进方框</span></div>
         <div class="seg" id="fitSeg" role="group" aria-label="图标适配方式">
@@ -443,7 +469,9 @@
         </div>
         <div class="presets" id="sizePresets"></div>
       </div>
+      </div><!-- /panel-size -->
 
+      <div class="tab-panel" role="tabpanel" id="panel-name" aria-labelledby="tab-name" hidden>
       <div class="group">
         <div class="label">文件名</div>
         <div class="name-row">
@@ -456,6 +484,7 @@
           <span class="switch"><input type="checkbox" id="nameSize"><i></i></span>
         </label>
       </div>
+      </div><!-- /panel-name -->
     </section>
 
     <!-- ============ 右：预览与下载 ============ -->
@@ -603,6 +632,41 @@
       document.querySelectorAll(".side-nav a").forEach(function(x){ x.classList.toggle("on", x===a); });
     });
   });
+
+  /* ---------------- 设置分类 TAB 切换 ----------------
+     多分类一律 TAB 标签切换：只显隐面板，不动任何设置值，切换不丢参数 */
+  var tabBtns=Array.prototype.slice.call(document.querySelectorAll(".tabs [role='tab']"));
+  function activateTab(name, focus){
+    tabBtns.forEach(function(btn){
+      var on=btn.getAttribute("data-tab")===name;
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+      btn.tabIndex=on ? 0 : -1;
+      $(btn.getAttribute("aria-controls")).hidden=!on;
+      if(on && focus) btn.focus();
+    });
+  }
+  tabBtns.forEach(function(btn, i){
+    btn.addEventListener("click", function(){ activateTab(btn.getAttribute("data-tab")); });
+    btn.addEventListener("keydown", function(e){
+      var j=null;
+      if(e.key==="ArrowRight") j=(i+1)%tabBtns.length;
+      else if(e.key==="ArrowLeft") j=(i-1+tabBtns.length)%tabBtns.length;
+      else if(e.key==="Home") j=0;
+      else if(e.key==="End") j=tabBtns.length-1;
+      if(j!==null){ e.preventDefault(); activateTab(tabBtns[j].getAttribute("data-tab"), true); }
+    });
+  });
+  /* 标签下小字显示该类当前值，不打开也能看清设置 */
+  function updateTabVals(){
+    $("tabValFormat").textContent=state.fmt.toUpperCase()+
+      (state.fmt==="ico" && $("icoMulti").checked ? " · 多尺寸" : "");
+    $("tabValBg").textContent=
+      state.bg==="transparent" ? "透明" :
+      (state.bg==="circle" ? "圆形" : "圆角")+(state.fill==="gradient" ? "渐变" : "纯色");
+    $("tabValSize").textContent=(state.fmt==="ico" && $("icoMulti").checked)
+      ? "16–256" : effectiveSize()+" × "+effectiveSize();
+    $("tabValName").textContent=outFileName();
+  }
 
   /* ---------------- 载入图片 ---------------- */
   function loadImageFromURL(url, meta){
@@ -939,6 +1003,7 @@
 
   var estimateTimer=null, estimateSeq=0;
   function refresh(){
+    updateTabVals();
     var size=state.size;
     $("sizePill").textContent = (state.fmt==="ico" && $("icoMulti").checked)
       ? "ICO 多尺寸 · 16–256"
@@ -1155,6 +1220,7 @@
     state.radiusPct=18; state.padPct=14;
     syncVisibility();
     setSize(128);
+    activateTab("format");
     showToast("已重置，重新上传图标吧");
   });
 

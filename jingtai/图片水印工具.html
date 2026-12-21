@@ -74,6 +74,29 @@
   .card-head .hint{margin-left:auto; font-size:12px; font-weight:400; color:var(--sub)}
   .card-body{padding:18px}
 
+  /* ---------- 右侧 TAB 标签（多分类切换，宝塔风） ---------- */
+  .tabs{display:flex; border-bottom:1px solid var(--border); padding:0 8px; gap:2px}
+  .tab-btn{
+    flex:1; background:none; border:0; border-bottom:2px solid transparent; margin-bottom:-1px;
+    padding:13px 4px 11px; font-size:15px; font-weight:600; color:var(--sub);
+    display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap;
+    min-height:48px; transition:color .15s,border-color .15s;
+  }
+  .tab-btn:hover{color:var(--green)}
+  .tab-btn.on{color:var(--green); border-bottom-color:var(--green)}
+  .tab-btn .tab-badge{
+    display:none; font-size:11px; font-weight:600; line-height:1; padding:3px 6px;
+    border-radius:8px; background:var(--green-soft); color:var(--green);
+  }
+  .tab-btn .tab-badge.show{display:inline-block}
+  .tab-panel{padding:18px}
+  .tab-panel[hidden]{display:none}
+  @media (max-width:860px){
+    .tabs{padding:0 4px}
+    .tab-btn{font-size:14px; padding:12px 2px 10px}
+    .tab-panel{padding:15px}
+  }
+
   /* ---------- 按钮（宝塔风：白底绿边，悬停反转） ---------- */
   .btn{
     background:var(--card); color:var(--green); border:1px solid var(--green); border-radius:6px;
@@ -331,11 +354,20 @@
         </section>
       </div>
 
-      <!-- 设置 + 导出 -->
+      <!-- 设置 + 导出：右侧多分类用 TAB 标签切换 -->
       <div class="col">
         <section class="card" id="settingsCard">
-          <div class="card-head">水印设置</div>
-          <div class="card-body">
+          <div class="tabs" role="tablist" aria-label="水印设置分类">
+            <button class="tab-btn on" type="button" role="tab" id="tabBtnContent"
+              aria-selected="true" aria-controls="tabContent" data-tab="tabContent">水印内容</button>
+            <button class="tab-btn" type="button" role="tab" id="tabBtnPosition"
+              aria-selected="false" aria-controls="tabPosition" data-tab="tabPosition" tabindex="-1">位置平铺<span class="tab-badge" id="tileBadge" aria-hidden="true">平铺</span></button>
+            <button class="tab-btn" type="button" role="tab" id="tabBtnExport"
+              aria-selected="false" aria-controls="exportCard" data-tab="exportCard" tabindex="-1">导出下载</button>
+          </div>
+
+          <!-- TAB 1：水印内容 -->
+          <div class="tab-panel" id="tabContent" role="tabpanel" aria-labelledby="tabBtnContent">
             <div class="field">
               <div class="segmented" id="typeSeg" role="tablist" aria-label="水印类型">
                 <button type="button" data-type="text" class="on">文字水印</button>
@@ -428,8 +460,10 @@
               </div>
             </div>
 
-            <hr class="divider">
+          </div>
 
+          <!-- TAB 2：位置平铺 -->
+          <div class="tab-panel" id="tabPosition" role="tabpanel" aria-labelledby="tabBtnPosition" hidden>
             <div class="field">
               <span class="flabel">水印位置</span>
               <div class="pos-grid" id="posGrid">
@@ -480,11 +514,10 @@
               </div>
             </div>
           </div>
-        </section>
 
-        <section class="card" id="exportCard">
-          <div class="card-head">导出下载<span class="hint">按原图分辨率导出</span></div>
-          <div class="card-body">
+          <!-- TAB 3：导出下载 -->
+          <div class="tab-panel" id="exportCard" role="tabpanel" aria-labelledby="tabBtnExport" hidden>
+            <p style="margin:0 0 14px;color:var(--sub);font-size:13px">按原图分辨率导出</p>
             <div class="field">
               <span class="flabel">导出格式</span>
               <div class="segmented" id="formatSeg" aria-label="导出格式">
@@ -570,26 +603,48 @@
     $("themeLabel").textContent=dark?"浅色":"深色";
   });
 
-  /* ---------- 左侧菜单高亮 ---------- */
+  /* ---------- 右侧 TAB 标签切换 ---------- */
+  var tabBtns=document.querySelectorAll(".tab-btn[data-tab]");
+  function switchTab(panelId,focusBtn){
+    tabBtns.forEach(function(b){
+      var on=b.getAttribute("data-tab")===panelId;
+      b.classList.toggle("on",on);
+      b.setAttribute("aria-selected",String(on));
+      b.tabIndex=on?0:-1;
+      if(on&&focusBtn) b.focus();
+      var panel=$(b.getAttribute("data-tab"));
+      if(panel) panel.hidden=!on;
+    });
+    /* 左侧菜单跟随：导出标签对应「导出下载」，其余对应「水印设置」 */
+    var menuTarget=panelId==="exportCard"?"exportCard":"settingsCard";
+    menuLinks.forEach(function(x){
+      x.classList.toggle("active",x.getAttribute("data-target")===menuTarget);
+    });
+  }
+  tabBtns.forEach(function(b){
+    b.addEventListener("click",function(){ switchTab(b.getAttribute("data-tab"),false); });
+  });
+  document.querySelector(".tabs").addEventListener("keydown",function(e){
+    if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft") return;
+    var list=Array.prototype.slice.call(tabBtns);
+    var idx=list.indexOf(document.activeElement);
+    if(idx<0) return;
+    e.preventDefault();
+    var next=list[(idx+(e.key==="ArrowRight"?1:-1)+list.length)%list.length];
+    switchTab(next.getAttribute("data-tab"),true);
+  });
+
+  /* ---------- 左侧菜单高亮（点击同步切换右侧 TAB） ---------- */
   var menuLinks=document.querySelectorAll("#sideMenu a");
   menuLinks.forEach(function(a){
     a.addEventListener("click",function(){
+      var target=a.getAttribute("data-target");
       menuLinks.forEach(function(x){x.classList.remove("active");});
       a.classList.add("active");
+      if(target==="exportCard") switchTab("exportCard",false);
+      else if(target==="settingsCard"&&$("exportCard").hidden===false) switchTab("tabContent",false);
     });
   });
-  if("IntersectionObserver" in window){
-    var io=new IntersectionObserver(function(entries){
-      entries.forEach(function(e){
-        if(e.isIntersecting){
-          menuLinks.forEach(function(x){
-            x.classList.toggle("active",x.getAttribute("data-target")===e.target.id);
-          });
-        }
-      });
-    },{rootMargin:"-30% 0px -55% 0px"});
-    ["previewCard","settingsCard","exportCard"].forEach(function(id){ io.observe($(id)); });
-  }
 
   /* ---------- 滑杆 + 数字框联动 ---------- */
   function bindRange(rangeId,numId,key,onChange){
@@ -692,6 +747,7 @@
   $("tileSwitch").addEventListener("click",function(){
     state.tile=!state.tile;
     this.setAttribute("aria-checked",String(state.tile));
+    $("tileBadge").classList.toggle("show",state.tile);
     $("gapField").classList.toggle("hidden",!state.tile);
     if(state.tile && !rotationTouched && state.rotation===0){
       setRange("rotation","rotationNum","rotation",-30);
@@ -1010,6 +1066,7 @@
     $("boldChip").setAttribute("aria-pressed","true");
     $("shadowChip").setAttribute("aria-pressed","true");
     $("tileSwitch").setAttribute("aria-checked","false");
+    $("tileBadge").classList.remove("show");
     $("gapField").classList.add("hidden");
     setRange("fontSize","fontSizeNum","fontSize",state.fontSize);
     setRange("textOpacity","textOpacityNum","textOpacity",state.textOpacity);
