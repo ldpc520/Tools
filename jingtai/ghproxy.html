@@ -1,0 +1,1189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="纯静态 GitHub 文件下载加速页面：节点测速、链接转换、Git Clone / Wget / Curl、Releases 列表、blob 直链批量转换。">
+<link rel="icon" href="data:,">
+<title>GH-Proxy · GitHub 加速</title>
+<style>
+:root{
+  --bg:#eef2f0; --card:#fff; --card2:#f6f8f7; --border:#dde5e0; --border2:#e9efec;
+  --text:#2c3531; --muted:#7a8781; --green:#20a53a; --green-d:#178a2f; --green-soft:#e8f6ec;
+  --red:#d93636; --red-soft:#fdf0f0; --amber:#b7791f; --amber-soft:#fdf6e3;
+  --code-bg:#f4f7f5; --shadow:0 1px 3px rgba(20,40,28,.06);
+  --good:#178a2f; --mid:#b7791f; --bad:#d93636;
+}
+html[data-theme="dark"]{
+  --bg:#141816; --card:#1d2320; --card2:#232a26; --border:#313b35; --border2:#29322d;
+  --text:#e3eae5; --muted:#93a29a; --green:#2fbf4f; --green-d:#25a843; --green-soft:#17301f;
+  --red:#f06a6a; --red-soft:#3a1f1f; --amber:#e0b34c; --amber-soft:#38300f;
+  --code-bg:#171d1a; --shadow:0 1px 3px rgba(0,0,0,.35);
+  --good:#3ecf63; --mid:#e0b34c; --bad:#f06a6a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text); min-height:100vh;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:14px; line-height:1.6;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--green-d)}
+html[data-theme="dark"] a{color:var(--green)}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+
+.wrap{max-width:1280px;margin:0 auto;padding:16px 18px 40px}
+.topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.topbar p{margin:0;color:var(--muted);font-size:13px;flex:1;min-width:220px}
+.topbar p b{color:var(--text);font-weight:600}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:36px;padding:5px 14px;border:1px solid var(--green);border-radius:6px;
+  background:var(--card);color:var(--green-d);font-size:13.5px;white-space:nowrap;
+  transition:background .15s,color .15s;
+}
+html[data-theme="dark"] .btn{color:var(--green)}
+.btn:hover:not(:disabled){background:var(--green);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--green);color:#fff}
+.btn.primary:hover:not(:disabled){background:var(--green-d);border-color:var(--green-d)}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn.danger:hover:not(:disabled){background:var(--red);color:#fff}
+.btn.small{min-height:32px;padding:3px 10px;font-size:12.5px}
+.btn.ghost{border-color:var(--border);color:var(--muted)}
+.btn.ghost:hover:not(:disabled){background:var(--card2);color:var(--text)}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 408px;gap:16px;align-items:start}
+.col-main{grid-column:1;display:flex;flex-direction:column;gap:16px;min-width:0}
+aside{grid-column:2;grid-row:1;position:sticky;top:16px;min-width:0}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--border2)}
+.card-h h2{font-size:15px;margin:0;font-weight:600}
+.card-h .sub{color:var(--muted);font-size:12.5px}
+.card-h .spacer{flex:1}
+.card-b{padding:16px}
+
+.field-label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.input-row{display:flex;gap:8px}
+.input-row input[type="text"]{flex:1;min-width:0}
+input[type="text"],select,textarea{
+  min-height:38px;padding:7px 11px;border:1px solid var(--border);border-radius:6px;
+  background:var(--card);outline:none;transition:border-color .15s,box-shadow .15s;
+}
+textarea{width:100%;resize:vertical;line-height:1.55}
+input[type="text"]:focus,select:focus,textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px var(--green-soft)}
+input.bad{border-color:var(--red)}
+.err{color:var(--red);font-size:13px;margin:8px 0 0;min-height:0}
+.err:empty{display:none}
+
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.chips .lbl{color:var(--muted);font-size:12.5px}
+.chip{
+  min-height:32px;padding:3px 11px;border:1px solid var(--border);border-radius:999px;
+  background:var(--card2);color:var(--text);font-size:12.5px;
+}
+.chip:hover{border-color:var(--green);color:var(--green-d)}
+
+.meta-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;
+  background:var(--green-soft);color:var(--green-d);font-size:12.5px;font-weight:600;
+}
+html[data-theme="dark"] .badge{color:var(--green)}
+.badge.gray{background:var(--card2);color:var(--muted);font-weight:500}
+.badge.amber{background:var(--amber-soft);color:var(--amber)}
+.node-summary{color:var(--muted);font-size:13px}
+.node-summary b{color:var(--text);font-family:ui-monospace,Consolas,monospace;font-weight:600}
+.link-btn{background:none;border:none;color:var(--green-d);padding:6px 2px;min-height:32px;font-size:13px}
+html[data-theme="dark"] .link-btn{color:var(--green)}
+.link-btn:hover{text-decoration:underline}
+
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-height:36px;padding:2px 0}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .track{width:40px;height:22px;border-radius:999px;background:var(--border);position:relative;transition:background .18s;flex:none}
+.switch .track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .18s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch input:checked + .track{background:var(--green)}
+.switch input:checked + .track::after{left:21px}
+.switch input:focus-visible + .track{box-shadow:0 0 0 3px var(--green-soft)}
+
+.note{
+  display:flex;gap:9px;margin-top:14px;padding:10px 13px;border-radius:6px;
+  background:var(--amber-soft);color:var(--amber);font-size:12.5px;line-height:1.65;
+}
+.note .mark{flex:none;width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-weight:700;font-size:11px;margin-top:2px}
+
+/* 输出 */
+.out-row{display:flex;gap:10px;align-items:stretch;padding:11px 0;border-bottom:1px solid var(--border2)}
+.out-row:last-child{border-bottom:none;padding-bottom:2px}
+.out-row:first-child{padding-top:2px}
+.out-tag{flex:none;width:104px;padding-top:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.out-code{
+  flex:1;min-width:0;background:var(--code-bg);border:1px solid var(--border2);border-radius:6px;
+  padding:8px 11px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;
+  word-break:break-all;line-height:1.55;
+}
+.out-actions{flex:none;display:flex;gap:6px;align-items:flex-start}
+.empty{color:var(--muted);text-align:center;padding:26px 12px;font-size:13.5px}
+.hint-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:10px 13px;background:var(--card2);border-radius:6px;font-size:13px;color:var(--muted)}
+
+/* Releases */
+.rel{border:1px solid var(--border2);border-radius:8px;margin-bottom:12px;overflow:hidden}
+.rel:last-child{margin-bottom:0}
+.rel-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:11px 14px;background:var(--card2)}
+.rel-head .tag-name{font-weight:700;font-size:14.5px;text-decoration:none}
+.rel-head .tag-name:hover{text-decoration:underline}
+.rel-head .date{color:var(--muted);font-size:12.5px}
+.rel-head .spacer{flex:1}
+.asset{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid var(--border2);flex-wrap:wrap}
+.asset .name{flex:1;min-width:180px;word-break:break-all;text-decoration:none;font-size:13.5px}
+.asset .name:hover{text-decoration:underline}
+.asset .meta{color:var(--muted);font-size:12px;white-space:nowrap}
+.spin{display:inline-block;animation:rot 1s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+
+/* 右侧 TAB */
+.tabs{display:flex;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  flex:1;min-height:44px;padding:8px 6px;background:none;border:none;border-bottom:2px solid transparent;
+  color:var(--muted);font-size:14px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--green-d);border-bottom-color:var(--green);font-weight:600}
+html[data-theme="dark"] .tab.active{color:var(--green)}
+.tab .tbadge{
+  min-width:20px;padding:0 6px;border-radius:999px;background:var(--card2);border:1px solid var(--border2);
+  color:var(--muted);font-size:11px;line-height:18px;text-align:center;
+}
+.tab.active .tbadge{background:var(--green-soft);color:var(--green-d);border-color:transparent}
+.tab-panel{display:none;padding:16px}
+.tab-panel.active{display:block}
+
+.node-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.progress{display:none;margin-bottom:12px}
+.progress.show{display:block}
+.progress .bar{height:6px;border-radius:99px;background:var(--card2);overflow:hidden}
+.progress .bar i{display:block;height:100%;width:0;background:var(--green);border-radius:99px;transition:width .25s}
+.progress .txt{color:var(--muted);font-size:12.5px;margin-top:5px}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.filter-row input[type="text"]{flex:1;min-width:130px;min-height:36px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{min-height:36px;padding:4px 12px;background:var(--card);border:none;color:var(--muted);font-size:13px}
+.seg button.active{background:var(--green);color:#fff}
+.node-list{max-height:440px;overflow-y:auto;border:1px solid var(--border2);border-radius:8px}
+.node-item{
+  display:flex;align-items:center;gap:9px;width:100%;min-height:42px;padding:7px 12px;
+  background:var(--card);border:none;border-bottom:1px solid var(--border2);text-align:left;font-size:13px;
+}
+.node-item:last-child{border-bottom:none}
+.node-item:hover{background:var(--card2)}
+.node-item.active{background:var(--green-soft)}
+.node-item .kind{flex:none;font-size:11px;padding:1px 7px;border-radius:4px;background:var(--card2);border:1px solid var(--border2);color:var(--muted)}
+.node-item.active .kind{background:var(--card)}
+.node-item .domain{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;word-break:break-all}
+.node-item .check{color:var(--green-d);font-weight:700;flex:none}
+.pill{flex:none;font-size:11.5px;padding:1px 8px;border-radius:999px;background:var(--card2);color:var(--muted);min-width:52px;text-align:center}
+.pill.good{color:var(--good);background:var(--green-soft)}
+.pill.mid{color:var(--mid);background:var(--amber-soft)}
+.pill.bad{color:var(--bad);background:var(--red-soft)}
+.speed-txt{flex:none;font-size:11.5px;color:var(--muted);min-width:64px;text-align:right}
+.node-foot{margin-top:12px;color:var(--muted);font-size:12.5px;line-height:1.7}
+.node-foot .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+
+.direct-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.direct-tools select{flex:1;min-width:170px;min-height:36px}
+.stats{color:var(--muted);font-size:12.5px;margin-top:10px}
+.stats b{color:var(--text)}
+
+.batch-group{border:1px solid var(--border2);border-radius:8px;margin-bottom:12px;overflow:hidden}
+.batch-group:last-child{margin-bottom:0}
+.batch-head{display:flex;gap:8px;align-items:center;padding:9px 13px;background:var(--card2);font-size:13px;font-weight:600;flex-wrap:wrap}
+.batch-head .idx{width:20px;height:20px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:11.5px;flex:none}
+.batch-src{padding:7px 13px 0;color:var(--muted);font-size:12px;word-break:break-all}
+.batch-src.bad{color:var(--red);padding-bottom:10px}
+.batch-item{display:flex;gap:9px;align-items:flex-start;padding:9px 13px;border-top:1px solid var(--border2)}
+.batch-item .btag{flex:none;width:64px;padding-top:3px;font-size:12px;font-weight:700;color:var(--green-d)}
+html[data-theme="dark"] .batch-item .btag{color:var(--green)}
+.batch-item .blink{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all;line-height:1.55;padding-top:3px}
+
+.help h3{font-size:13.5px;margin:16px 0 7px}
+.help h3:first-child{margin-top:0}
+.help p,.help li{color:var(--muted);font-size:13px;line-height:1.75}
+.help p{margin:6px 0}
+.help ul{margin:6px 0;padding-left:18px}
+.help code{background:var(--code-bg);border:1px solid var(--border2);border-radius:4px;padding:1px 5px;font-size:12px;word-break:break-all}
+.help .warn{color:var(--red)}
+
+footer{margin-top:20px;color:var(--muted);font-size:12.5px;text-align:center}
+
+.toast{
+  position:fixed;left:50%;bottom:calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translate(-50%,16px);background:#22302a;color:#eaffef;padding:9px 18px;border-radius:999px;
+  font-size:13.5px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;max-width:92vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+.overlay{
+  position:fixed;inset:0;background:rgba(10,18,13,.55);display:none;place-items:center;z-index:50;padding:20px;
+}
+.overlay.show{display:grid}
+.overlay .box{background:var(--card);border-radius:12px;padding:26px 28px;max-width:420px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.overlay h2{margin:0 0 8px;font-size:18px}
+.overlay .count{font-size:56px;font-weight:800;color:var(--green);line-height:1.15;margin:8px 0}
+.overlay .target{color:var(--muted);font-size:12.5px;word-break:break-all;margin:6px 0 0}
+.overlay .actions{display:flex;gap:10px;margin-top:20px}
+.overlay .actions .btn{flex:1;min-height:42px}
+
+@media (max-width:960px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .col-main{grid-column:1}
+  aside{grid-column:1;grid-row:auto;position:static}
+  .wrap{padding:12px 12px 36px}
+  .out-row{flex-wrap:wrap}
+  .out-tag{width:auto;padding-top:0}
+  .out-code{flex-basis:100%;order:3}
+  .out-actions{margin-left:auto}
+  .node-list{max-height:360px}
+  .input-row{flex-wrap:wrap}
+  .input-row input[type="text"]{flex-basis:100%}
+  .input-row .btn{flex:1}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <p><b>GitHub 文件加速下载</b> · 支持 API、Git Clone、Releases、Archive、Gist、Raw 等资源，请求直达所选节点。</p>
+    <button class="btn ghost small" id="themeBtn" type="button">切换深色</button>
+  </div>
+
+  <div class="layout">
+    <div class="col-main">
+      <!-- 输入 -->
+      <section class="card">
+        <div class="card-b">
+          <label class="field-label" for="urlInput">GitHub 链接</label>
+          <div class="input-row">
+            <input type="text" id="urlInput" placeholder="例如 https://github.com/owner/repo/releases/download/v1.0/app.zip" autocomplete="off" spellcheck="false">
+            <button class="btn" id="pasteBtn" type="button">粘贴</button>
+            <button class="btn ghost" id="clearBtn" type="button">清空</button>
+            <button class="btn primary" id="goBtn" type="button">打开加速地址</button>
+          </div>
+          <p class="err" id="errMsg" role="alert"></p>
+          <div class="chips">
+            <span class="lbl">示例：</span>
+            <button class="chip" type="button" data-example="https://github.com/microsoft/vscode">仓库</button>
+            <button class="chip" type="button" data-example="https://github.com/microsoft/terminal/releases/download/v1.22.10731.0/Microsoft.WindowsTerminal_1.22.10731.0_x64.zip">Releases 文件</button>
+            <button class="chip" type="button" data-example="https://github.com/microsoft/vscode/blob/main/README.md">Blob 文件页</button>
+            <button class="chip" type="button" data-example="https://raw.githubusercontent.com/microsoft/vscode/refs/heads/main/resources/linux/code.png">Raw 文件</button>
+          </div>
+          <div class="meta-row">
+            <span class="badge gray" id="typeBadge">未输入链接</span>
+            <span class="node-summary">当前节点 <b id="nodeSummary">-</b> <span id="nodeSummaryLat"></span></span>
+            <button class="link-btn" id="gotoNodeTab" type="button">更换 / 测速</button>
+            <span style="flex:1"></span>
+            <label class="switch" title="解析仓库地址并列出 Releases">
+              <input type="checkbox" id="releaseSwitch">
+              <span class="track"></span><span>获取 Releases 列表</span>
+            </label>
+          </div>
+          <div class="hint-row" id="blobHint" style="display:none">
+            <span>这是文件页（blob）链接，加速打开看到的还是网页；要直接下载文件，用「直链转换」标签。</span>
+            <button class="btn small" id="blobConvertBtn" type="button">转成直链</button>
+          </div>
+          <div class="note"><span class="mark">!</span><span>公益服务，请勿滥用。加速源来自热心网友贡献，在此感谢每一位分享者的慷慨奉献！本页为纯静态实现，所有加速请求直接发送到所选节点，不经过任何中间服务器。</span></div>
+        </div>
+      </section>
+
+      <!-- 加速结果 -->
+      <section class="card">
+        <div class="card-h">
+          <h2>加速结果</h2>
+          <span class="sub" id="outputSub">随输入实时生成</span>
+          <span class="spacer"></span>
+          <label class="switch" title="git clone 时加 --depth 1，只拉最新一层">
+            <input type="checkbox" id="shallowToggle">
+            <span class="track"></span><span>浅克隆</span>
+          </label>
+        </div>
+        <div class="card-b" id="outputs">
+          <div class="empty">输入 GitHub 链接后，这里会显示加速地址与命令</div>
+        </div>
+      </section>
+
+      <!-- Releases -->
+      <section class="card" id="releaseCard" style="display:none">
+        <div class="card-h">
+          <h2>Releases 列表</h2>
+          <span class="sub" id="releaseMeta"></span>
+          <span class="spacer"></span>
+          <input type="text" id="releaseFilter" placeholder="筛选文件名" style="min-height:34px;width:170px" autocomplete="off">
+        </div>
+        <div class="card-b" id="releaseList">
+          <div class="empty">打开上方「获取 Releases 列表」开关，输入仓库链接后点按钮获取</div>
+        </div>
+      </section>
+
+      <!-- 直链结果 -->
+      <section class="card" id="directCard">
+        <div class="card-h">
+          <h2>直链转换结果</h2>
+          <span class="sub">Raw / GitHub / jsDelivr 三种直链</span>
+        </div>
+        <div class="card-b" id="batchResults">
+          <div class="empty">在「直链转换」标签中粘贴 blob 文件页链接，结果会显示在这里</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 右侧 TAB -->
+    <aside class="card">
+      <div class="tabs" role="tablist">
+        <button class="tab active" type="button" role="tab" data-tab="node">节点测速 <span class="tbadge" id="nodeBadge">-</span></button>
+        <button class="tab" type="button" role="tab" data-tab="direct">直链转换 <span class="tbadge" id="directBadge">0</span></button>
+        <button class="tab" type="button" role="tab" data-tab="help">使用说明</button>
+      </div>
+
+      <div class="tab-panel active" id="panel-node">
+        <div class="node-tools">
+          <button class="btn primary" id="latencyBtn" type="button">节点测速</button>
+          <button class="btn" id="fastestBtn" type="button">测速并选最快</button>
+          <button class="btn danger" id="stopBtn" type="button" style="display:none">停止</button>
+        </div>
+        <div class="progress" id="progressWrap">
+          <div class="bar"><i id="progressBar"></i></div>
+          <div class="txt" id="progressTxt"></div>
+        </div>
+        <div class="filter-row">
+          <input type="text" id="nodeSearch" placeholder="搜索节点域名 / 分类" autocomplete="off">
+          <div class="seg" id="kindSeg">
+            <button type="button" data-kind="" class="active">全部</button>
+            <button type="button" data-kind="contribute">贡献</button>
+            <button type="button" data-kind="search">测绘</button>
+          </div>
+          <select id="sortSelect" aria-label="节点排序" style="min-height:36px">
+            <option value="default">默认排序</option>
+            <option value="latency">延迟低 → 高</option>
+          </select>
+        </div>
+        <div class="node-list" id="nodeList"></div>
+        <div class="node-foot">
+          <div>共 <b id="nodeCount">0</b> 个节点，点击即切换。测速结果缓存 1 小时；从未手动选过节点时，测速后会自动切到最快节点。</div>
+          <div class="row">
+            <button class="btn small" id="speedBtn" type="button">测当前节点速度</button>
+            <span id="speedResult"></span>
+          </div>
+          <div class="row">
+            <button class="btn small ghost" id="clearCacheBtn" type="button">清除测速缓存</button>
+            <span>速度为流式下载约 2 MB 估算，部分节点不支持跨域测速，不影响正常下载。</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="panel-direct">
+        <label class="field-label" for="batchInput">GitHub 文件页链接（每行一个，支持批量，实时转换）</label>
+        <textarea id="batchInput" rows="6" placeholder="https://github.com/owner/repo/blob/main/path/to/file.zip&#10;也支持 raw 链接和 owner/repo/分支/路径 简写" spellcheck="false"></textarea>
+        <div class="direct-tools">
+          <label for="batchProxy" style="color:var(--muted);font-size:13px">加速代理</label>
+          <select id="batchProxy"></select>
+        </div>
+        <div class="direct-tools">
+          <button class="btn primary" id="batchConvert" type="button">转换</button>
+          <button class="btn" id="batchCopyAll" type="button">复制全部</button>
+          <button class="btn" id="batchCopyRaw" type="button">只复制 Raw</button>
+          <button class="btn" id="batchDownload" type="button">下载 TXT</button>
+          <button class="btn danger" id="batchClear" type="button">清空</button>
+        </div>
+        <p class="stats" id="batchStats">把 <span class="mono">github.com/.../blob/...</span> 文件页转成可直接访问 / 下载的直链。jsDelivr 直链不经代理，大文件可能受其限制。</p>
+      </div>
+
+      <div class="tab-panel help" id="panel-help">
+        <h3>三步下载</h3>
+        <ul>
+          <li>粘贴 GitHub 链接，左侧实时生成加速地址和命令。</li>
+          <li>点「打开加速地址」直接下载，或复制 Git Clone / Wget / Curl 命令到终端。</li>
+          <li>下载慢就到「节点测速」换一个延迟低的节点，结果会立刻按新节点重新生成。</li>
+        </ul>
+        <h3>支持的链接</h3>
+        <ul>
+          <li>仓库：<code>github.com/owner/repo</code>（可开 Releases 列表）</li>
+          <li>Releases 文件：<code>.../releases/download/版本/文件</code></li>
+          <li>源码包：<code>.../archive/refs/tags/版本.zip</code>、codeload 链接</li>
+          <li>Raw 文件：<code>raw.githubusercontent.com/...</code></li>
+          <li>Blob 文件页：<code>.../blob/分支/路径</code>（建议用直链转换）</li>
+          <li>Gist、API（<code>api.github.com</code>）、kkgithub 镜像链接</li>
+          <li>已经带代理前缀的链接也能粘贴，会自动还原成原始链接再按当前节点生成。</li>
+        </ul>
+        <h3>Releases 列表</h3>
+        <p>打开输入框下方开关后，输入仓库链接点「获取 Releases」即可列出各版本文件（含 Source code 源码包），下载链接已换成当前节点的加速地址，换节点会自动刷新。查询经 GitHub API 或代理节点完成。</p>
+        <h3>快捷跳转参数</h3>
+        <p>在地址后加 <code>?link=GitHub链接</code>（或 <code>?url=</code>），打开页面会倒数 5 秒自动跳到最快节点的加速地址，可取消。例如把本页收藏成书签后拼接链接使用。</p>
+        <h3>注意</h3>
+        <ul>
+          <li class="warn">节点是第三方公益服务，能看到你请求的链接。不要粘贴带 token 的链接，私有仓库也不要用代理下载。</li>
+          <li>节点随时可能失效，下载失败先换节点再试。</li>
+          <li>分支名带斜杠的 blob 链接（如 <code>feature/x</code>）直链转换无法自动区分分支与路径，请改用 raw 链接。</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <footer>纯静态页面 · 节点来自热心网友贡献 · 原站 github.akams.cn</footer>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="jumpTitle">
+  <div class="box">
+    <h2 id="jumpTitle">正在跳转加速地址</h2>
+    <p style="color:var(--muted);margin:0">最快节点：<b id="jumpNode" style="color:var(--text)">-</b></p>
+    <div class="count" id="jumpCount">5</div>
+    <p style="color:var(--muted);margin:0;font-size:12.5px">秒后自动打开，如未跳转请点击下方按钮</p>
+    <p class="target" id="jumpTarget"></p>
+    <div class="actions">
+      <button class="btn" id="jumpCancel" type="button">取消</button>
+      <button class="btn primary" id="jumpNow" type="button">立即打开</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------------- 配置：与原版一致的节点与测试资源 ---------------- */
+var NODES = [
+  ["contribute","gh.dpik.top"],["contribute","github.tbap.top"],["contribute","ghfile.geekertao.top"],
+  ["contribute","ghproxy.net"],["contribute","gh-proxy.com"],["contribute","cdn.gh-proxy.com"],
+  ["contribute","github.dpik.top"],["contribute","j.1lin.dpdns.org"],["contribute","github.starrlzy.cn"],
+  ["contribute","github-proxy.memory-echoes.cn"],["contribute","git.yylx.win"],["contribute","ghm.078465.xyz"],
+  ["contribute","gh.927223.xyz"],["contribute","ghf.无名氏.top"],["contribute","gh.felicity.ac.cn"],
+  ["contribute","gh.bugdey.us.kg"],["contribute","cdn.akaere.online"],["contribute","jiashu.1win.eu.org"],
+  ["contribute","tvv.tw"],["contribute","j.1win.ggff.net"],["contribute","gitproxy.127731.xyz"],
+  ["contribute","gh.inkchills.cn"],["contribute","gh.catmak.name"],["contribute","down.mxw.xx.kg"],
+  ["contribute","down.mxw.qzz.io"],["contribute","github.mxw.qzz.io"],["contribute","gh.acmsz.top"],
+  ["contribute","gh.jjj.gv.uy"],["search","slink.ltd"],["search","github.tmby.shop"],["search","ghpr.cc"],
+  ["search","gh.tryxd.cn"],["search","gitproxy.click"],["search","github.chenc.dev"],["search","gh.ddlc.top"],
+  ["search","gitproxy.mrhjx.cn"],["search","gh.sixyin.com"],["search","gh.monlor.com"],
+  ["search","ghpxy.hwinzniej.top"],["search","git.669966.xyz"],["search","ghfast.top"],
+  ["search","gh.jasonzeng.dev"],["search","github.geekery.cn"],["search","gp.zkitefly.eu.org"],
+  ["search","fastgit.cc"],["search","ghproxy.1888866.xyz"],["search","ghp.arslantu.xyz"],
+  ["search","github.ednovas.xyz"],["search","ghproxy.cxkpro.top"],["search","github.xxlab.tech"],
+  ["search","gh.idayer.com"],["search","free.cn.eu.org"],["search","gh.chjina.com"],
+  ["search","ghp.keleyaa.com"],["search","proxy.yaoyaoling.net"],["search","ghproxy.monkeyray.net"],
+  ["search","gh.noki.icu"],["search","g.blfrp.cn"],["contribute","githubdog.com"],
+  ["contribute","gh.meali.top"],["contribute","777.z321.cc.cd"],["contribute","gg.z321.cc.cd"],
+  ["contribute","g.z321.cc.cd"],["contribute","js.jiangss.shop"],["contribute","gap.andyjin.website"],
+  ["contribute","gh.my-website.ccwu.cc"],["contribute","github.ikgy.top"],["contribute","gh.07150721.xyz"],
+  ["contribute","cfgh.ikgy.top"],["contribute","xsadwsd.kdns.fr"],["contribute","gh.ruan.dpdns.org"],
+  ["contribute","ghproxy.felicity.land"],["contribute","github.nswrz.cn"],["contribute","gh.zhai.edu.pl"],
+  ["contribute","gh.qfmc0721.cc.cd"],["contribute","github-cf.947563.xyz"],["contribute","github.gohj99.site"],
+  ["contribute","githubproxy.gohj99.site"],["contribute","ghproxy.icu"],["contribute","ghgo.de5.net"],
+  ["contribute","gh.beimengvv.xyz"],["contribute","eogh.719831.xyz"],["contribute","gh.sdjy.eu.org"]
+].map(function(pair,i){ return {label:pair[0], value:pair[1], i:i}; });
+
+var API_BASES = ["https://api.github.com","https://gh.dpik.top/https://api.github.com","https://ghproxy.net/https://api.github.com"];
+var TEST_IMAGES = [
+  "https://raw.githubusercontent.com/microsoft/terminal/refs/heads/main/res/terminal/images/SmallTile.scale-125.png",
+  "https://raw.githubusercontent.com/microsoft/vscode/refs/heads/main/resources/linux/code.png",
+  "https://raw.githubusercontent.com/facebook/react/refs/heads/main/fixtures/dom/public/favicon.ico",
+  "https://raw.githubusercontent.com/python/cpython/refs/heads/main/PC/icons/python.ico"
+];
+var TEST_FILES = [
+  "https://github.com/microsoft/terminal/releases/download/v1.22.10731.0/Microsoft.WindowsTerminal_1.22.10731.0_x64.zip",
+  "https://github.com/NVIDIA/cccl/releases/download/v3.2.0/cccl-src-v3.2.0.zip",
+  "https://github.com/pypa/pip/archive/refs/tags/24.3.1.zip"
+];
+var CFG = { latencyTimeout:8000, speedTimeout:15000, cacheMs:3600000, poolSize:8, jumpSeconds:5 };
+/* 与原版相同的存储键：替换文件后节点选择、测速缓存、主题都保留 */
+var KEYS = { node:"ghproxy_static_node", latency:"ghproxy_static_latency", speed:"ghproxy_static_speed", release:"ghproxy_static_release", theme:"ghproxy_static_theme" };
+
+/* ---------------- 状态 ---------------- */
+var selected = NODES[0].value;
+var releaseMode = false;
+var releases = [];
+var releaseRepo = "";
+var openRelease = 0;
+var manualSelect = false;
+var kindFilter = "";
+var testing = false;
+var stopTesting = false;
+var jumpTimer = null;
+var batchLinks = { all:[], raw:[] };
+
+function $(id){ return document.getElementById(id); }
+var store = {
+  get:function(k,d){ try{ var v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } },
+  set:function(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} },
+  del:function(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+
+/* ---------------- 工具 ---------------- */
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function kindText(k){ return k==="contribute" ? "贡献" : "测绘"; }
+function fmtSize(n){ if(n==null) return ""; var u=["B","KB","MB","GB"],i=0,x=n; while(x>=1024&&i<3){x/=1024;i++;} return x.toFixed(i?1:0)+" "+u[i]; }
+function bjTime(t){ if(!t) return ""; var d=new Date(new Date(t).getTime()+8*3600000); function p(n){return String(n).padStart(2,"0");} return d.getUTCFullYear()+"-"+p(d.getUTCMonth()+1)+"-"+p(d.getUTCDate())+" "+p(d.getUTCHours())+":"+p(d.getUTCMinutes()); }
+function latencyClass(v){ if(!v||v==="-"||v==="timeout") return ""; var n=parseInt(v,10); return isNaN(n)?"":n<200?"good":n<800?"mid":"bad"; }
+
+var toastTimer = null;
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.remove("show"); },2200);
+}
+function copyText(text, btn){
+  function done(){
+    toast("已复制");
+    if(btn){ var old=btn.textContent; btn.textContent="✓ 已复制"; setTimeout(function(){ btn.textContent=old; },1500); }
+  }
+  function fallback(){
+    var ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); }catch(e){}
+    ta.remove(); done();
+  }
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(done).catch(fallback);
+  } else fallback();
+}
+
+/* 还原已带代理前缀的链接、kkgithub 镜像，并补全协议 */
+function normalize(v){
+  var s=String(v||"").trim().replace(/^["']|["']$/g,"");
+  for(var i=0;i<3;i++){
+    var m=s.match(/^https?:\/\/[^\/]+\/(https?:\/\/(?:[^\/]*\.)?(?:github|githubusercontent|kkgithub)\.com\/.*)$/i);
+    if(!m) break;
+    s=m[1];
+  }
+  s=s.replace(/kkgithub\.com/gi,"github.com");
+  if(s && !/^https?:\/\//i.test(s)) s="https://"+s;
+  return s;
+}
+function validUrl(v){
+  var s=normalize(v);
+  return /^https?:\/\/([a-z0-9-]+\.)*(github|githubusercontent)\.com(\/|$)/i.test(s);
+}
+function isDirect(v){
+  return [/\/releases\/download\//i,/\/raw\//i,/\/archive\//i,/\/blob\//i,/raw\.githubusercontent\.com/i,/codeload\.github\.com/i].some(function(r){ return r.test(v); });
+}
+function proxied(v){ return "https://"+selected+"/"+normalize(v); }
+function withProxy(url,proxy){ return proxy ? "https://"+proxy+"/"+url : url; }
+
+function detectType(v){
+  var s=normalize(v);
+  if(!s) return {key:"none", label:"未输入链接"};
+  if(!validUrl(s)) return {key:"bad", label:"不是 GitHub 链接"};
+  if(/gist\.github\.com/i.test(s)) return {key:"gist", label:"Gist"};
+  if(/api\.github\.com/i.test(s)) return {key:"api", label:"GitHub API"};
+  if(/raw\.githubusercontent\.com/i.test(s) || /\/raw\//i.test(s)) return {key:"raw", label:"Raw 文件"};
+  if(/codeload\.github\.com/i.test(s) || /\/archive\//i.test(s)) return {key:"archive", label:"源码包 Archive"};
+  if(/\/releases\/download\//i.test(s)) return {key:"asset", label:"Releases 文件"};
+  if(/\/releases(\/|$|\?)/i.test(s)) return {key:"releases", label:"Releases 页"};
+  if(/\/blob\//i.test(s)) return {key:"blob", label:"Blob 文件页"};
+  var path=s.replace(/^https?:\/\/[^\/]+/i,"").split(/[?#]/)[0].replace(/\/+$/,"");
+  var seg=path.split("/").filter(Boolean);
+  if(seg.length===2) return {key:"repo", label:"仓库 "+seg[0]+"/"+seg[1].replace(/\.git$/,"")};
+  if(seg.length===1) return {key:"user", label:"用户 / 组织页"};
+  return {key:"page", label:"GitHub 页面"};
+}
+function repoOf(v){
+  var m=normalize(v).match(/github\.com\/([^\/]+)\/([^\/\s?#]+)/i);
+  if(!m) return null;
+  return { owner:m[1], repo:m[2].replace(/\.git$/i,"") };
+}
+function setError(msg){
+  $("errMsg").textContent=msg||"";
+  $("urlInput").classList.toggle("bad",!!msg);
+}
+
+/* ---------------- 加速结果 ---------------- */
+function renderOutputs(){
+  var raw=$("urlInput").value.trim();
+  var box=$("outputs");
+  var type=detectType(raw);
+  var badge=$("typeBadge");
+  badge.textContent=type.label;
+  badge.className="badge"+(type.key==="none"?" gray":type.key==="bad"?" amber":type.key==="blob"?" amber":"");
+  $("blobHint").style.display = type.key==="blob" ? "flex" : "none";
+  $("goBtn").textContent = releaseMode ? "获取 Releases" : "打开加速地址";
+  if(!raw || !validUrl(raw)){
+    box.innerHTML='<div class="empty">输入 GitHub 链接后，这里会显示加速地址与命令</div>';
+    $("outputSub").textContent="随输入实时生成";
+    return;
+  }
+  var p=proxied(raw);
+  var shallow=$("shallowToggle").checked;
+  $("outputSub").textContent="节点 "+selected;
+  var rows=[
+    {tag:"加速链接", text:p, open:true},
+    {tag:"Git Clone", text:"git clone "+(shallow?"--depth 1 ":"")+p},
+    {tag:"Wget", text:"wget "+p},
+    {tag:"Curl", text:"curl -O "+p}
+  ];
+  box.innerHTML=rows.map(function(r,i){
+    return '<div class="out-row"><div class="out-tag">'+r.tag+'</div>'+
+      '<div class="out-code">'+esc(r.text)+'</div>'+
+      '<div class="out-actions"><button class="btn small" type="button" data-copy="'+i+'">复制</button>'+
+      (r.open?'<button class="btn small" type="button" data-open="'+i+'">打开 ↗</button>':"")+
+      '</div></div>';
+  }).join("");
+  box.querySelectorAll("[data-copy]").forEach(function(b){
+    b.addEventListener("click",function(){ copyText(rows[+b.dataset.copy].text,b); });
+  });
+  box.querySelectorAll("[data-open]").forEach(function(b){
+    b.addEventListener("click",function(){ window.open(p,"_blank","noopener"); });
+  });
+}
+function go(){
+  var v=$("urlInput").value.trim();
+  if(!v){ setError("请输入 GitHub 文件链接"); $("urlInput").focus(); return; }
+  if(!validUrl(v)){ setError("请输入有效的 GitHub URL 或 kkgithub.com 镜像链接"); return; }
+  setError("");
+  if(releaseMode){ loadReleases(); }
+  else window.open(proxied(v),"_blank","noopener");
+}
+
+/* ---------------- 节点列表与测速 ---------------- */
+function currentNode(){
+  for(var i=0;i<NODES.length;i++) if(NODES[i].value===selected) return NODES[i];
+  return NODES[0];
+}
+function cachedLatency(value){
+  var c=store.get(KEYS.latency,{})[value];
+  return c && Date.now()-c.t<CFG.cacheMs ? c.v : "-";
+}
+function renderNodeSummary(){
+  var lat=cachedLatency(selected);
+  $("nodeSummary").textContent=selected;
+  $("nodeSummaryLat").textContent=lat==="-"?"":"· "+lat;
+  $("nodeBadge").textContent=lat;
+  $("nodeCount").textContent=NODES.length;
+}
+function renderNodeList(){
+  var q=$("nodeSearch").value.trim().toLowerCase();
+  var sort=$("sortSelect").value;
+  var latCache=store.get(KEYS.latency,{}), spCache=store.get(KEYS.speed,{}), now=Date.now();
+  var list=NODES.filter(function(n){
+    if(kindFilter && n.label!==kindFilter) return false;
+    return !q || n.value.toLowerCase().indexOf(q)>-1 || kindText(n.label).indexOf(q)>-1;
+  });
+  if(sort==="latency"){
+    list=list.slice().sort(function(a,b){
+      function val(n){ var c=latCache[n.value]; return c&&now-c.t<CFG.cacheMs?parseInt(c.v,10):99999; }
+      return val(a)-val(b) || a.i-b.i;
+    });
+  }
+  $("nodeList").innerHTML=list.map(function(n){
+    var c=latCache[n.value], lat=c&&now-c.t<CFG.cacheMs?c.v:"-", sp=spCache[n.value]||"-";
+    var active=n.value===selected;
+    return '<button class="node-item'+(active?" active":"")+'" type="button" data-node="'+esc(n.value)+'">'+
+      '<span class="kind">'+kindText(n.label)+'</span>'+
+      '<span class="domain">'+esc(n.value)+'</span>'+
+      (active?'<span class="check">✓</span>':"")+
+      '<span class="pill '+latencyClass(lat)+'">'+esc(lat)+'</span>'+
+      '<span class="speed-txt">'+esc(sp)+'</span></button>';
+  }).join("") || '<div class="empty">没有匹配的节点</div>';
+  $("nodeList").querySelectorAll("[data-node]").forEach(function(b){
+    b.addEventListener("click",function(){ selectNode(b.dataset.node,true); });
+  });
+  renderNodeSummary();
+}
+function selectNode(value, manual){
+  selected=value;
+  if(manual) manualSelect=true;
+  store.set(KEYS.node,selected);
+  if($("batchProxy")) $("batchProxy").value=selected;
+  renderNodeList();
+  renderOutputs();
+  renderReleases();
+  renderBatch();
+}
+function measureLatency(node,url){
+  return new Promise(function(res){
+    var img=new Image(), t0=performance.now(), done=false;
+    function finish(v){ if(done) return; done=true; clearTimeout(timer); img.onload=img.onerror=null; res(v); }
+    var timer=setTimeout(function(){ img.src=""; finish(9999); },CFG.latencyTimeout);
+    img.onload=function(){ finish(Math.round(performance.now()-t0)); };
+    img.onerror=function(){ finish(9999); };
+    img.src="https://"+node.value+"/"+url+"?t="+Date.now();
+  });
+}
+function pool(items,worker,size,onProgress){
+  var out=new Array(items.length), idx=0, doneCount=0;
+  function lane(){
+    if(stopTesting || idx>=items.length) return Promise.resolve();
+    var k=idx++;
+    return worker(items[k],k).then(function(v){
+      out[k]=v; doneCount++;
+      if(onProgress) onProgress(doneCount,items.length);
+      return lane();
+    });
+  }
+  var lanes=[];
+  for(var i=0;i<Math.min(size,items.length);i++) lanes.push(lane());
+  return Promise.all(lanes).then(function(){ return out; });
+}
+function runLatency(forceFastest, silent){
+  if(testing) return Promise.resolve();
+  testing=true; stopTesting=false;
+  $("latencyBtn").disabled=true; $("fastestBtn").disabled=true;
+  $("stopBtn").style.display="";
+  $("progressWrap").classList.add("show");
+  $("progressBar").style.width="0%";
+  $("progressTxt").textContent="正在测速 0 / "+NODES.length+" …";
+  var test=TEST_IMAGES[Math.floor(Math.random()*TEST_IMAGES.length)];
+  return pool(NODES,function(n){ return measureLatency(n,test); },CFG.poolSize,function(done,total){
+    $("progressBar").style.width=Math.round(done/total*100)+"%";
+    $("progressTxt").textContent="正在测速 "+done+" / "+total+" …";
+  }).then(function(values){
+    var cache=store.get(KEYS.latency,{}), now=Date.now(), okCount=0;
+    NODES.forEach(function(n,i){
+      var v=values[i];
+      if(v!=null && v<9999){ cache[n.value]={v:v+"ms",t:now}; okCount++; }
+    });
+    store.set(KEYS.latency,cache);
+    testing=false;
+    $("latencyBtn").disabled=false; $("fastestBtn").disabled=false;
+    $("stopBtn").style.display="none";
+    $("progressTxt").textContent=stopTesting
+      ? "已停止，已测出 "+okCount+" 个可用节点"
+      : "测速完成，"+okCount+" / "+NODES.length+" 个节点可用";
+    setTimeout(function(){ if(!testing) $("progressWrap").classList.remove("show"); },4000);
+    if(forceFastest || !manualSelect){
+      var ok=NODES.map(function(n,i){ return {n:n,v:values[i]}; })
+        .filter(function(x){ return x.v!=null && x.v<9999; })
+        .sort(function(a,b){ return a.v-b.v; });
+      if(ok.length){
+        selectNode(ok[0].n.value,false);
+        if(!silent) toast("已切换到最快节点 "+ok[0].n.value+"（"+ok[0].v+"ms）");
+        return;
+      }
+      if(!silent) toast("没有测通的节点，请检查网络后重试");
+    }
+    renderNodeList();
+    if(!silent && okCount) toast("测速完成，"+okCount+" 个节点可用");
+  });
+}
+/* 当前节点速度：流式读取约 2 MB 后主动断开估算，避免整包下载 */
+function measureSpeed(){
+  var btn=$("speedBtn"), out=$("speedResult");
+  btn.disabled=true; out.textContent="测速中…";
+  var url="https://"+selected+"/"+TEST_FILES[2]+"?t="+Date.now();
+  var ctrl=("AbortController" in window)?new AbortController():null;
+  var timer=setTimeout(function(){ if(ctrl) ctrl.abort(); },CFG.speedTimeout);
+  var t0=performance.now(), bytes=0, LIMIT=2*1024*1024;
+  fetch(url,{cache:"no-store",signal:ctrl?ctrl.signal:undefined}).then(function(r){
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    if(!r.body || !r.body.getReader){
+      return r.blob().then(function(b){ bytes=b.size; });
+    }
+    var reader=r.body.getReader();
+    function step(){
+      return reader.read().then(function(chunk){
+        if(chunk.done) return;
+        bytes+=chunk.value.length;
+        if(bytes>=LIMIT){ try{ reader.cancel(); }catch(e){} return; }
+        return step();
+      });
+    }
+    return step();
+  }).then(function(){
+    clearTimeout(timer);
+    var sec=(performance.now()-t0)/1000;
+    if(!bytes || sec<=0) throw new Error("无数据");
+    var mbps=(bytes*8/sec/1048576).toFixed(1)+" Mbps";
+    var cache=store.get(KEYS.speed,{}); cache[selected]=mbps; store.set(KEYS.speed,cache);
+    out.textContent=selected+" 约 "+mbps;
+    renderNodeList();
+  }).catch(function(e){
+    clearTimeout(timer);
+    out.textContent="测速失败（"+(e&&e.message?e.message:"网络错误")+"），不影响正常下载";
+  }).then(function(){ btn.disabled=false; });
+}
+
+/* ---------------- Releases ---------------- */
+function fetchReleases(owner,repo){
+  var bases=["https://api.github.com","https://"+selected+"/https://api.github.com"].concat(API_BASES.slice(1));
+  bases=bases.filter(function(b,i){ return bases.indexOf(b)===i; });
+  var errs=[];
+  function attempt(i){
+    if(i>=bases.length) return Promise.reject(new Error(errs.join("；")));
+    var ctrl=("AbortController" in window)?new AbortController():null;
+    var timer=setTimeout(function(){ if(ctrl) ctrl.abort(); },12000);
+    return fetch(bases[i]+"/repos/"+encodeURIComponent(owner)+"/"+encodeURIComponent(repo)+"/releases",
+      {headers:{Accept:"application/vnd.github+json"},signal:ctrl?ctrl.signal:undefined})
+      .then(function(r){
+        clearTimeout(timer);
+        if(r.status===404) throw new Error("仓库不存在或未找到 Releases");
+        if(r.status===403) throw new Error("API 请求频率限制，稍后再试");
+        if(!r.ok) throw new Error("HTTP "+r.status);
+        return r.json();
+      })
+      .then(function(data){
+        if(!Array.isArray(data) || !data.length) throw new Error("该仓库没有 Releases");
+        return data;
+      })
+      .catch(function(e){
+        clearTimeout(timer);
+        errs.push(bases[i].replace("https://","")+" → "+(e.message||"网络错误"));
+        return attempt(i+1);
+      });
+  }
+  return attempt(0);
+}
+function loadReleases(){
+  var v=$("urlInput").value.trim();
+  if(!/^(https?:\/\/)?(www\.)?github\.com/i.test(normalize(v))){ setError("Releases 列表仅支持 github.com 仓库链接"); return; }
+  var r=repoOf(v);
+  if(!r){ setError("无法解析仓库信息，请输入正确的 GitHub 仓库链接"); return; }
+  setError("");
+  releaseRepo=r.owner+"/"+r.repo;
+  $("releaseCard").style.display="";
+  $("releaseMeta").textContent=releaseRepo;
+  $("releaseList").innerHTML='<div class="empty"><span class="spin">◌</span> 正在获取 '+esc(releaseRepo)+' 的 Releases…</div>';
+  fetchReleases(r.owner,r.repo).then(function(data){
+    releases=data; openRelease=0; renderReleases();
+  }).catch(function(e){
+    releases=[];
+    $("releaseList").innerHTML='<div class="empty">获取失败：'+esc(e.message)+'</div>';
+  });
+}
+function assetRow(name,url,meta){
+  return '<div class="asset">'+
+    '<a class="name" href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(name)+'</a>'+
+    (meta||[]).filter(Boolean).map(function(m){ return '<span class="meta">'+esc(m)+'</span>'; }).join("")+
+    '<button class="btn small" type="button" data-copyurl="'+esc(url)+'">复制</button>'+
+    '<button class="btn small" type="button" data-openurl="'+esc(url)+'">下载</button></div>';
+}
+function renderReleases(){
+  var card=$("releaseCard"), list=$("releaseList");
+  if(!releaseMode){ card.style.display="none"; return; }
+  card.style.display="";
+  if(!releases.length){
+    if(!list.querySelector(".spin") && list.textContent.indexOf("获取失败")<0){
+      list.innerHTML='<div class="empty">输入仓库链接后点「获取 Releases」，这里会列出各版本文件</div>';
+    }
+    $("releaseMeta").textContent=releaseRepo||"";
+    return;
+  }
+  var q=$("releaseFilter").value.trim().toLowerCase();
+  var totalAssets=releases.reduce(function(s,r){ return s+(r.assets||[]).length+2; },0);
+  $("releaseMeta").textContent=releaseRepo+" · "+releases.length+" 个版本 · "+totalAssets+" 个文件 · 节点 "+selected;
+  var html=releases.map(function(rel,i){
+    var assets=(rel.assets||[]).filter(function(a){ return !q || a.name.toLowerCase().indexOf(q)>-1; });
+    var showSrc=!q || "source code".indexOf(q)>-1;
+    if(q && !assets.length && !showSrc) return "";
+    var count=(rel.assets||[]).length+2;
+    var open=openRelease===i || !!q;
+    var rows=assets.map(function(a){
+      return assetRow(a.name,proxied(a.browser_download_url),
+        [fmtSize(a.size), a.download_count!=null?a.download_count+" 次下载":null, bjTime(a.updated_at||a.created_at)]);
+    }).join("");
+    if(showSrc){
+      rows+=assetRow("Source code (zip)",proxied(rel.zipball_url),[]);
+      rows+=assetRow("Source code (tar.gz)",proxied(rel.tarball_url),[]);
+    }
+    return '<div class="rel"><div class="rel-head">'+
+      '<a class="tag-name" href="'+esc(rel.html_url||"#")+'" target="_blank" rel="noopener">'+esc(rel.name||rel.tag_name)+'</a>'+
+      (i===0?'<span class="badge">最新</span>':"")+
+      (rel.prerelease?'<span class="badge amber">Pre-release</span>':"")+
+      '<span class="date">'+bjTime(rel.published_at||rel.created_at)+'</span>'+
+      '<span class="spacer"></span>'+
+      '<button class="btn small ghost" type="button" data-copyrel="'+i+'">复制本版链接</button>'+
+      '<button class="btn small" type="button" data-rel="'+i+'">'+count+' 个文件 '+(open?"⌃":"⌄")+'</button>'+
+      '</div>'+(open?'<div>'+rows+'</div>':"")+'</div>';
+  }).join("");
+  list.innerHTML=html || '<div class="empty">没有匹配「'+esc(q)+'」的文件</div>';
+  list.querySelectorAll("[data-rel]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var i=+b.dataset.rel;
+      openRelease = openRelease===i ? -1 : i;
+      renderReleases();
+    });
+  });
+  list.querySelectorAll("[data-openurl]").forEach(function(b){
+    b.addEventListener("click",function(){ window.open(b.dataset.openurl,"_blank","noopener"); });
+  });
+  list.querySelectorAll("[data-copyurl]").forEach(function(b){
+    b.addEventListener("click",function(){ copyText(b.dataset.copyurl,b); });
+  });
+  list.querySelectorAll("[data-copyrel]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var rel=releases[+b.dataset.copyrel];
+      var urls=(rel.assets||[]).map(function(a){ return proxied(a.browser_download_url); });
+      urls.push(proxied(rel.zipball_url),proxied(rel.tarball_url));
+      copyText(urls.join("\n"),b);
+    });
+  });
+}
+
+/* ---------------- 批量直链转换 ---------------- */
+function parseGitHubUrl(raw){
+  var url=String(raw||"").trim();
+  if(!url) return null;
+  url=normalize(url).split("#")[0].split("?")[0];
+  var m=url.match(/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/([^\/]+)\/(.+)/i);
+  if(m) return {owner:m[1],repo:m[2],branch:m[3],filePath:m[4]};
+  m=url.match(/github\.com\/([^\/]+)\/([^\/]+)\/(?:blob|raw)\/(.+)/i);
+  if(m){
+    var rest=m[3].split("/");
+    if(rest.length<2) return null;
+    return {owner:m[1],repo:m[2],branch:rest[0],filePath:rest.slice(1).join("/")};
+  }
+  m=url.match(/^([^\/\s]+)\/([^\/\s]+)\/([^\/\s]+)\/(.+)$/);
+  if(m) return {owner:m[1],repo:m[2].replace(/\.git$/i,""),branch:m[3],filePath:m[4]};
+  return null;
+}
+function buildDirectLinks(p,proxy){
+  var base="https://raw.githubusercontent.com/"+p.owner+"/"+p.repo+"/"+p.branch+"/"+p.filePath;
+  var gh="https://github.com/"+p.owner+"/"+p.repo+"/raw/"+p.branch+"/"+p.filePath;
+  var cdn="https://cdn.jsdelivr.net/gh/"+p.owner+"/"+p.repo+"@"+p.branch+"/"+p.filePath;
+  return [
+    {tag:"Raw", url:withProxy(base,proxy)},
+    {tag:"GitHub", url:withProxy(gh,proxy)},
+    {tag:"jsDelivr", url:cdn}
+  ];
+}
+function initBatchProxy(){
+  var sel=$("batchProxy");
+  if(!sel.options.length){
+    sel.innerHTML='<option value="">不使用代理（直连）</option>'+NODES.map(function(n){
+      return '<option value="'+esc(n.value)+'">['+kindText(n.label)+'] '+esc(n.value)+'</option>';
+    }).join("");
+    sel.value=selected;
+  }
+}
+function renderBatch(){
+  var input=$("batchInput"), box=$("batchResults");
+  if(!input || !box) return;
+  var lines=input.value.split("\n").map(function(l){ return l.trim(); }).filter(Boolean);
+  var proxy=$("batchProxy").value;
+  $("directBadge").textContent=lines.length;
+  batchLinks={all:[],raw:[]};
+  if(!lines.length){
+    box.innerHTML='<div class="empty">在「直链转换」标签中粘贴 blob 文件页链接，结果会显示在这里</div>';
+    $("batchStats").innerHTML='把 <span class="mono">github.com/.../blob/...</span> 文件页转成可直接访问 / 下载的直链。jsDelivr 直链不经代理，大文件可能受其限制。';
+    return;
+  }
+  var ok=0, bad=0;
+  var html=lines.map(function(line,i){
+    var p=parseGitHubUrl(line);
+    var head='<div class="batch-group"><div class="batch-head"><span class="idx">'+(i+1)+'</span><span>'+
+      (p?esc(p.owner+"/"+p.repo+" · "+p.branch):"无法识别")+'</span></div>'+
+      '<div class="batch-src">源：'+esc(line)+'</div>';
+    if(!p){
+      bad++;
+      return head+'<div class="batch-src bad">✗ 不是有效的 GitHub 文件链接（需要 blob / raw 链接或 owner/repo/分支/路径）</div></div>';
+    }
+    ok++;
+    var items=buildDirectLinks(p,proxy);
+    items.forEach(function(it){ batchLinks.all.push(it.url); });
+    batchLinks.raw.push(items[0].url);
+    return head+items.map(function(it){
+      return '<div class="batch-item"><span class="btag">'+it.tag+'</span>'+
+        '<span class="blink">'+esc(it.url)+'</span>'+
+        '<button class="btn small" type="button" data-bcopy="'+esc(it.url)+'">复制</button>'+
+        '<a class="btn small" href="'+esc(it.url)+'" target="_blank" rel="noopener" style="text-decoration:none">打开</a></div>';
+    }).join("")+'</div>';
+  }).join("");
+  box.innerHTML=html;
+  box.querySelectorAll("[data-bcopy]").forEach(function(b){
+    b.addEventListener("click",function(){ copyText(b.dataset.bcopy,b); });
+  });
+  $("batchStats").innerHTML="共 <b>"+lines.length+"</b> 行，成功 <b>"+ok+"</b> 条"+(bad?"，失败 <b>"+bad+"</b> 条":"")+
+    "，代理：<b>"+(proxy||"直连")+"</b>。结果见「直链转换结果」。";
+}
+
+/* ---------------- 自动跳转（?link= / ?url=） ---------------- */
+function startJump(original){
+  clearInterval(jumpTimer);
+  var target=proxied(original), left=CFG.jumpSeconds;
+  $("overlay").classList.add("show");
+  $("jumpNode").textContent=selected;
+  $("jumpTarget").textContent=target;
+  $("jumpCount").textContent=left;
+  function open(){
+    clearInterval(jumpTimer);
+    var w=window.open(target,"_blank","noopener");
+    if(w){ $("overlay").classList.remove("show"); }
+    else { $("jumpCount").textContent=0; toast("浏览器拦截了自动打开，请点「立即打开」"); }
+  }
+  jumpTimer=setInterval(function(){
+    left--; $("jumpCount").textContent=Math.max(left,0);
+    if(left<=0) open();
+  },1000);
+  if(!manualSelect && cachedLatency(selected)==="-"){
+    runLatency(false,true).then(function(){
+      target=proxied(original);
+      $("jumpNode").textContent=selected;
+      $("jumpTarget").textContent=target;
+    });
+  }
+  $("jumpNow").onclick=function(){
+    clearInterval(jumpTimer);
+    $("overlay").classList.remove("show");
+    window.open(target,"_blank","noopener");
+  };
+  $("jumpCancel").onclick=function(){
+    clearInterval(jumpTimer);
+    $("overlay").classList.remove("show");
+  };
+}
+
+/* ---------------- TAB ---------------- */
+function switchTab(name){
+  document.querySelectorAll(".tab[data-tab]").forEach(function(t){
+    t.classList.toggle("active",t.dataset.tab===name);
+  });
+  ["node","direct","help"].forEach(function(n){
+    $("panel-"+n).classList.toggle("active",n===name);
+  });
+}
+
+/* ---------------- 初始化 ---------------- */
+function init(){
+  /* 主题：有原版保存值就沿用，否则跟随系统 */
+  var savedTheme=store.get(KEYS.theme,null);
+  var theme=savedTheme || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme=theme;
+  $("themeBtn").textContent=theme==="dark"?"切换浅色":"切换深色";
+  $("themeBtn").onclick=function(){
+    var t=document.documentElement.dataset.theme==="dark"?"light":"dark";
+    document.documentElement.dataset.theme=t;
+    store.set(KEYS.theme,t);
+    $("themeBtn").textContent=t==="dark"?"切换浅色":"切换深色";
+  };
+
+  selected=store.get(KEYS.node,NODES[0].value);
+  if(!NODES.some(function(n){ return n.value===selected; })) selected=NODES[0].value;
+  try{ manualSelect=!!localStorage.getItem(KEYS.node); }catch(e){ manualSelect=false; }
+  releaseMode=!!store.get(KEYS.release,false);
+  $("releaseSwitch").checked=releaseMode;
+
+  document.querySelectorAll(".tab[data-tab]").forEach(function(t){
+    t.addEventListener("click",function(){ switchTab(t.dataset.tab); });
+  });
+  $("gotoNodeTab").onclick=function(){
+    switchTab("node");
+    $("panel-node").scrollIntoView({behavior:"smooth",block:"start"});
+  };
+
+  $("urlInput").addEventListener("input",function(e){
+    setError(e.target.value.trim() && !validUrl(e.target.value) ? "请输入有效的 GitHub URL 或 kkgithub.com 镜像链接" : "");
+    renderOutputs();
+  });
+  $("urlInput").addEventListener("keydown",function(e){ if(e.key==="Enter") go(); });
+  $("goBtn").onclick=go;
+  $("clearBtn").onclick=function(){
+    $("urlInput").value=""; setError(""); renderOutputs(); $("urlInput").focus();
+  };
+  $("pasteBtn").onclick=function(){
+    if(navigator.clipboard && navigator.clipboard.readText){
+      navigator.clipboard.readText().then(function(t){
+        if(t){ $("urlInput").value=t.trim(); setError(validUrl(t)?"":"请输入有效的 GitHub URL"); renderOutputs(); }
+        else toast("剪贴板是空的");
+      }).catch(function(){ toast("无法读取剪贴板，请长按输入框粘贴"); $("urlInput").focus(); });
+    } else { toast("请长按输入框粘贴"); $("urlInput").focus(); }
+  };
+  document.querySelectorAll("[data-example]").forEach(function(b){
+    b.addEventListener("click",function(){
+      $("urlInput").value=b.dataset.example; setError(""); renderOutputs();
+    });
+  });
+  $("shallowToggle").addEventListener("change",renderOutputs);
+  $("blobConvertBtn").onclick=function(){
+    var v=$("urlInput").value.trim();
+    if(!v) return;
+    var cur=$("batchInput").value.trim();
+    $("batchInput").value=cur ? cur+"\n"+v : v;
+    switchTab("direct");
+    renderBatch();
+    $("directCard").scrollIntoView({behavior:"smooth",block:"start"});
+  };
+  $("releaseSwitch").addEventListener("change",function(e){
+    releaseMode=e.target.checked;
+    store.set(KEYS.release,releaseMode);
+    renderOutputs();
+    renderReleases();
+    if(releaseMode && $("urlInput").value.trim() && repoOf($("urlInput").value)) loadReleases();
+  });
+  $("releaseFilter").addEventListener("input",renderReleases);
+
+  $("nodeSearch").addEventListener("input",renderNodeList);
+  $("sortSelect").addEventListener("change",renderNodeList);
+  $("kindSeg").querySelectorAll("[data-kind]").forEach(function(b){
+    b.addEventListener("click",function(){
+      kindFilter=b.dataset.kind;
+      $("kindSeg").querySelectorAll("[data-kind]").forEach(function(x){ x.classList.toggle("active",x===b); });
+      renderNodeList();
+    });
+  });
+  $("latencyBtn").onclick=function(){ runLatency(false,false); };
+  $("fastestBtn").onclick=function(){ runLatency(true,false); };
+  $("stopBtn").onclick=function(){ stopTesting=true; $("progressTxt").textContent="正在停止…"; };
+  $("speedBtn").onclick=measureSpeed;
+  $("clearCacheBtn").onclick=function(){
+    store.del(KEYS.latency); store.del(KEYS.speed);
+    $("speedResult").textContent="";
+    renderNodeList();
+    toast("测速缓存已清除");
+  };
+
+  initBatchProxy();
+  $("batchInput").addEventListener("input",renderBatch);
+  $("batchProxy").addEventListener("change",renderBatch);
+  $("batchConvert").onclick=function(){ renderBatch(); toast("转换完成"); };
+  $("batchClear").onclick=function(){ $("batchInput").value=""; renderBatch(); };
+  $("batchCopyAll").onclick=function(){
+    if(batchLinks.all.length) copyText(batchLinks.all.join("\n"),$("batchCopyAll"));
+    else toast("还没有可复制的直链");
+  };
+  $("batchCopyRaw").onclick=function(){
+    if(batchLinks.raw.length) copyText(batchLinks.raw.join("\n"),$("batchCopyRaw"));
+    else toast("还没有可复制的 Raw 直链");
+  };
+  $("batchDownload").onclick=function(){
+    if(!batchLinks.all.length){ toast("还没有可下载的直链"); return; }
+    var blob=new Blob([batchLinks.all.join("\n")+"\n"],{type:"text/plain;charset=utf-8"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="github-direct-links.txt";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); },2000);
+  };
+
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape" && $("overlay").classList.contains("show")){
+      clearInterval(jumpTimer); $("overlay").classList.remove("show");
+    }
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="k"){
+      e.preventDefault(); $("urlInput").focus(); $("urlInput").select();
+    }
+  });
+
+  renderNodeList();
+  renderOutputs();
+  renderReleases();
+  renderBatch();
+
+  var q=new URLSearchParams(location.search);
+  var param=q.get("link")||q.get("url");
+  if(param){
+    if(!validUrl(param)){
+      setError("URL 参数中的链接无效，请检查 ?link= 后的地址");
+    } else {
+      $("urlInput").value=normalize(param);
+      renderOutputs();
+      if(isDirect(param)) startJump(param);
+      else if(releaseMode && repoOf(param)) loadReleases();
+    }
+  }
+}
+init();
+</script>
+</body>
+</html>
