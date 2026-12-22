@@ -11,3 +11,5 @@
 - `index.html`：风语轮迹导航站首页（宝塔绿卡片导航，深色侧栏分类、搜索高亮、深色模式）；添加地址方式不变，往 `sites` 数组加 `{name, url, icon, category, description}` 即可，icon 可填图片地址或 Iconify 图标名。部署时替换站点根目录 index.html。
 - `php_url加解密.html`：综合加密与 URL 编码工具（Base64/AES-256/DES/MD5/SHA1/SHA-256/ROT13/凯撒 + URL 编解码三种方式），密钥生成、实时转换、历史记录、PHP 对照代码，CryptoJS 内嵌离线可用，宝塔风格多分类 TAB。
 - `ghproxy.html`：GitHub Proxy 加速与直链转换（83 个节点搜索/测速选优、Git Clone/Wget/Curl 命令、Releases 列表、批量 blob 转 Raw/jsDelivr 直链、?link= 跳转），宝塔风格多分类 TAB。
+- `CCTV 频道名称替换工具.html`：CCTV 频道名称替换（简写⇄全称双向、智能匹配防重复/网址保护、原版严格模式、央视别名、自定义规则、文件导入导出、逐行变更明细），宝塔风格多分类 TAB。
+- `iptv-syntax.html`：IPTV 语法工具箱（FOFA/360 Quake × 6 类目标 × 省市联动生成搜索语法，高级条件、全部组合、历史记录），宝塔风格多分类 TAB。

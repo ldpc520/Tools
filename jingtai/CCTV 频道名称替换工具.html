@@ -1,0 +1,1131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>CCTV频道名称替换工具</title>
+<style>
+  :root{
+    --green:#20a53a; --green-dark:#178a2f; --green-soft:rgba(32,165,58,.09);
+    --red:#d92d20; --red-soft:rgba(217,45,32,.07);
+    --bg:#eef1f4; --card:#ffffff; --border:#e2e6ea; --border-strong:#cfd6dd;
+    --text:#1f2a33; --muted:#6b7885; --faint:#98a4af;
+    --input-bg:#fbfcfd; --hover:#f4f7f5; --chip:#f0f4f1;
+    --diff-before-bg:#fdf0ef; --diff-before:#b42318;
+    --diff-after-bg:#ecf7ee; --diff-after:#146c2e;
+    --shadow:0 1px 3px rgba(20,40,30,.06);
+    --radius:8px;
+  }
+  [data-theme="dark"]{
+    --green:#2fbf52; --green-dark:#25a544; --green-soft:rgba(47,191,82,.13);
+    --red:#ff6b5e; --red-soft:rgba(255,107,94,.1);
+    --bg:#14181c; --card:#1d2329; --border:#2c353e; --border-strong:#3d4954;
+    --text:#e7ecef; --muted:#9fabb6; --faint:#71808d;
+    --input-bg:#171d22; --hover:#232b32; --chip:#232e26;
+    --diff-before-bg:rgba(255,107,94,.1); --diff-before:#ffa198;
+    --diff-after-bg:rgba(47,191,82,.12); --diff-after:#7fe39a;
+    --shadow:0 1px 3px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:14px/1.55 "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font:inherit; cursor:pointer; min-height:36px}
+  input,textarea,select{font:inherit; color:var(--text)}
+  :focus-visible{outline:2px solid var(--green); outline-offset:1px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono","Microsoft YaHei",monospace}
+
+  .shell{max-width:1280px; margin:0 auto; padding:14px 16px 28px}
+
+  /* ---------- toolbar ---------- */
+  .toolbar{
+    display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center;
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:10px 14px; margin-bottom:14px;
+  }
+  .toolbar .group{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .toolbar .glabel{color:var(--muted); font-size:13px; white-space:nowrap}
+  .toolbar .spacer{flex:1}
+  .seg{display:inline-flex; border:1px solid var(--border-strong); border-radius:6px; overflow:hidden}
+  .seg button{
+    border:0; background:var(--card); color:var(--muted); padding:6px 14px; min-height:36px;
+    font-size:13px; white-space:nowrap;
+  }
+  .seg button + button{border-left:1px solid var(--border)}
+  .seg button:hover{background:var(--hover); color:var(--text)}
+  .seg button.active{background:var(--green); color:#fff; font-weight:600}
+
+  .btn{
+    display:inline-flex; align-items:center; gap:6px; justify-content:center;
+    background:var(--card); color:var(--green); border:1px solid var(--green);
+    border-radius:6px; padding:6px 14px; font-size:13px; white-space:nowrap;
+    transition:background .15s,color .15s;
+  }
+  .btn:hover{background:var(--green); color:#fff}
+  .btn svg{width:15px; height:15px; flex:none}
+  .btn.solid{background:var(--green); color:#fff; font-weight:600}
+  .btn.solid:hover{background:var(--green-dark); border-color:var(--green-dark)}
+  .btn.danger{color:var(--red); border-color:var(--red)}
+  .btn.danger:hover{background:var(--red); color:#fff}
+  .btn.plain{color:var(--muted); border-color:var(--border-strong)}
+  .btn.plain:hover{background:var(--hover); color:var(--text)}
+  .btn:disabled{opacity:.45; cursor:not-allowed}
+  .btn:disabled:hover{background:var(--card); color:var(--green)}
+  .btn.plain:disabled:hover{background:var(--card); color:var(--muted)}
+  .icon-btn{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:36px; height:36px; min-height:36px; padding:0; flex:none;
+    background:var(--card); color:var(--muted); border:1px solid var(--border-strong); border-radius:6px;
+  }
+  .icon-btn:hover{color:var(--green); border-color:var(--green); background:var(--green-soft)}
+  .icon-btn svg{width:17px; height:17px}
+  .icon-btn:disabled{opacity:.4; cursor:not-allowed}
+  .icon-btn:disabled:hover{color:var(--muted); border-color:var(--border-strong); background:var(--card)}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid; grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr); gap:14px; align-items:start}
+  .card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow)}
+  .work{padding:16px}
+  .sec-head{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px}
+  .sec-head h2{font-size:15px; margin:0; font-weight:600}
+  .sec-head .meta{color:var(--faint); font-size:12px}
+  .sec-head .spacer{flex:1}
+  textarea.area{
+    width:100%; min-height:190px; resize:vertical; display:block;
+    background:var(--input-bg); border:1px solid var(--border-strong); border-radius:6px;
+    padding:11px 12px; font-size:13.5px; line-height:1.65;
+    font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono","Microsoft YaHei",monospace;
+  }
+  textarea.area::placeholder{color:var(--faint)}
+  textarea.area:focus{border-color:var(--green); outline:none; box-shadow:0 0 0 3px var(--green-soft)}
+  textarea.area[readonly]{background:var(--card)}
+  .drop-wrap{position:relative}
+  .drop-wrap.dragging textarea.area{border-color:var(--green); box-shadow:0 0 0 3px var(--green-soft)}
+  .drop-tip{
+    position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+    background:var(--green-soft); border:2px dashed var(--green); border-radius:6px;
+    color:var(--green); font-weight:600; pointer-events:none; font-size:15px;
+  }
+  .drop-wrap.dragging .drop-tip{display:flex}
+  .hint{color:var(--faint); font-size:12px; margin-top:7px}
+
+  .action-row{
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    margin:16px 0; padding:12px 0; border-top:1px solid var(--border); border-bottom:1px solid var(--border);
+  }
+  .btn.big{padding:8px 30px; font-size:15px; min-height:42px}
+  .status{color:var(--muted); font-size:13px}
+  .status b{color:var(--green); font-size:15px}
+  .status .warn{color:var(--red)}
+
+  /* toggle switch */
+  .switch-row{display:inline-flex; align-items:center; gap:8px; cursor:pointer; user-select:none; min-height:36px}
+  .switch{
+    width:40px; height:22px; min-height:22px; border-radius:11px; flex:none; position:relative;
+    border:1px solid var(--border-strong); background:var(--border); padding:0; transition:background .15s;
+  }
+  .switch::after{
+    content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%;
+    background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:left .15s;
+  }
+  .switch[aria-pressed="true"]{background:var(--green); border-color:var(--green)}
+  .switch[aria-pressed="true"]::after{left:20px}
+  .switch-row .sw-label{font-size:13px; color:var(--text)}
+
+  /* hit chips */
+  .chips{display:flex; flex-wrap:wrap; gap:7px; margin-top:12px}
+  .chips:empty{display:none}
+  .chip{
+    display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:3px 11px;
+    background:var(--chip); border:1px solid var(--border); border-radius:999px;
+    font-size:12.5px; color:var(--text);
+  }
+  .chip:hover{border-color:var(--green)}
+  .chip .n{color:var(--green); font-weight:700}
+  .chip.active{background:var(--green); color:#fff; border-color:var(--green)}
+  .chip.active .n{color:#fff}
+
+  /* diff */
+  details.diff{margin-top:14px; border:1px solid var(--border); border-radius:6px; overflow:hidden}
+  details.diff summary{
+    padding:10px 14px; cursor:pointer; font-size:13.5px; font-weight:600; background:var(--hover);
+    min-height:40px; display:flex; align-items:center; gap:8px; list-style:none;
+  }
+  details.diff summary::-webkit-details-marker{display:none}
+  details.diff summary .cnt{color:var(--green)}
+  details.diff summary .arrow{margin-left:auto; color:var(--faint); transition:transform .15s; font-size:12px}
+  details.diff[open] summary .arrow{transform:rotate(180deg)}
+  .diff-list{max-height:380px; overflow:auto}
+  .diff-row{padding:8px 14px; border-top:1px solid var(--border); font-size:12.5px}
+  .diff-row .ln{color:var(--faint); margin-right:8px; font-size:11.5px}
+  .diff-row .before,.diff-row .after{
+    display:block; padding:3px 8px; border-radius:4px; margin-top:3px; word-break:break-all; white-space:pre-wrap;
+    font-family:ui-monospace,Consolas,"Microsoft YaHei",monospace;
+  }
+  .diff-row .before{background:var(--diff-before-bg); color:var(--diff-before); text-decoration:line-through; text-decoration-thickness:1px}
+  .diff-row .after{background:var(--diff-after-bg); color:var(--diff-after)}
+  .diff-empty{padding:16px 14px; color:var(--faint); font-size:13px; border-top:1px solid var(--border)}
+  .diff-more{padding:10px 14px; color:var(--faint); font-size:12px; border-top:1px solid var(--border)}
+
+  /* ---------- side tabs ---------- */
+  .side{overflow:hidden}
+  .tabbar{display:flex; border-bottom:1px solid var(--border); background:var(--hover)}
+  .tabbar button{
+    flex:1; border:0; background:transparent; color:var(--muted); font-size:13.5px;
+    padding:11px 4px; min-height:44px; position:relative; white-space:nowrap;
+    display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  }
+  .tabbar button:hover{color:var(--text)}
+  .tabbar button.active{color:var(--green); font-weight:600; background:var(--card)}
+  .tabbar button.active::after{content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--green)}
+  .badge{
+    display:inline-flex; align-items:center; justify-content:center; min-width:19px; height:17px;
+    padding:0 5px; border-radius:9px; background:var(--green-soft); color:var(--green);
+    font-size:11px; font-weight:700; line-height:1;
+  }
+  .tabpanel{padding:16px; display:none}
+  .tabpanel.active{display:block}
+  .tabpanel h3{font-size:14px; margin:18px 0 8px}
+  .tabpanel h3:first-child{margin-top:0}
+  .tabpanel p{color:var(--muted); font-size:13px; margin:6px 0}
+  .tabpanel p b,.tabpanel li b{color:var(--text)}
+  .tabpanel ul{margin:6px 0; padding-left:18px; color:var(--muted); font-size:13px}
+  .tabpanel li{margin:4px 0}
+  .tabpanel code{
+    font-family:ui-monospace,Consolas,monospace; font-size:12px;
+    background:var(--chip); padding:1px 5px; border-radius:4px; color:var(--text); word-break:break-all;
+  }
+
+  .opt-row{
+    display:flex; align-items:flex-start; gap:12px; padding:12px 0; border-bottom:1px solid var(--border);
+  }
+  .opt-row:last-child{border-bottom:0}
+  .opt-row .txt{flex:1; min-width:0}
+  .opt-row .t{font-weight:600; font-size:13.5px}
+  .opt-row .d{color:var(--muted); font-size:12.5px; margin-top:2px}
+  .opt-row .switch{margin-top:2px}
+  .opt-row.disabled{opacity:.45}
+  .opt-row.disabled .switch{pointer-events:none}
+  .note-box{
+    background:var(--green-soft); border:1px solid var(--border); border-radius:6px;
+    padding:10px 12px; font-size:12.5px; color:var(--muted); margin-top:14px;
+  }
+  .note-box b{color:var(--green)}
+
+  /* mapping table */
+  .search-row{margin-bottom:12px}
+  .text-input{
+    width:100%; min-height:38px; background:var(--input-bg); border:1px solid var(--border-strong);
+    border-radius:6px; padding:7px 11px; font-size:13.5px;
+  }
+  .text-input:focus{border-color:var(--green); outline:none; box-shadow:0 0 0 3px var(--green-soft)}
+  .map-list{border:1px solid var(--border); border-radius:6px; overflow:hidden}
+  .map-row{
+    display:flex; align-items:center; gap:10px; padding:8px 12px; min-height:44px;
+    border-top:1px solid var(--border); font-size:13.5px;
+  }
+  .map-row:first-child{border-top:0}
+  .map-row:hover{background:var(--hover)}
+  .map-row .short{font-family:ui-monospace,Consolas,monospace; font-weight:700; min-width:74px}
+  .map-row .arrow{color:var(--faint)}
+  .map-row .full{flex:1; min-width:0}
+  .map-row .tag{font-size:11px; color:var(--green); border:1px solid var(--green); border-radius:4px; padding:0 5px; line-height:17px}
+  .map-row .hits{color:var(--faint); font-size:12px; min-width:44px; text-align:right}
+  .map-row .hits b{color:var(--green)}
+  .mini-btn{
+    min-height:32px; padding:3px 10px; font-size:12.5px; border-radius:5px;
+    background:var(--card); color:var(--green); border:1px solid var(--green); white-space:nowrap;
+  }
+  .mini-btn:hover{background:var(--green); color:#fff}
+  .mini-btn.danger{color:var(--red); border-color:var(--red)}
+  .mini-btn.danger:hover{background:var(--red); color:#fff}
+  .map-empty{padding:18px; text-align:center; color:var(--faint); font-size:13px}
+
+  /* custom rules */
+  .rule-add{display:grid; grid-template-columns:1fr auto 1fr auto; gap:8px; align-items:center}
+  .rule-add .arr{color:var(--faint)}
+  .rule-list{margin-top:14px; border:1px solid var(--border); border-radius:6px; overflow:hidden}
+  .rule-list:empty{display:none}
+  .rule-row{display:flex; align-items:center; gap:9px; padding:8px 12px; border-top:1px solid var(--border); min-height:46px}
+  .rule-row:first-child{border-top:0}
+  .rule-row .from,.rule-row .to{font-family:ui-monospace,Consolas,"Microsoft YaHei",monospace; font-size:13px; word-break:break-all}
+  .rule-row .from{font-weight:600}
+  .rule-row .arr{color:var(--faint); flex:none}
+  .rule-row .grow{flex:1; min-width:0}
+  .rule-row.off .from,.rule-row.off .to{color:var(--faint); text-decoration:line-through}
+  .rule-row .hits{color:var(--faint); font-size:12px; white-space:nowrap}
+  .rule-row .hits b{color:var(--green)}
+  .rule-tools{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px}
+  .err-line{color:var(--red); font-size:12.5px; margin-top:8px; display:none}
+
+  /* toast */
+  .toast{
+    position:fixed; left:50%; bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translateX(-50%) translateY(16px); z-index:50;
+    background:#22303a; color:#fff; padding:10px 20px; border-radius:6px; font-size:13.5px;
+    opacity:0; pointer-events:none; transition:opacity .2s,transform .2s; max-width:88vw; text-align:center;
+    box-shadow:0 6px 20px rgba(0,0,0,.25);
+  }
+  [data-theme="dark"] .toast{background:#e7ecef; color:#1c242c}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:900px){
+    .grid{grid-template-columns:1fr}
+    .shell{padding:10px 10px 24px}
+    .work,.tabpanel{padding:14px}
+    textarea.area{min-height:170px}
+    .rule-add{grid-template-columns:1fr; }
+    .rule-add .arr{display:none}
+    .map-row{flex-wrap:wrap}
+    .map-row .short{min-width:66px}
+    .tabbar button{font-size:13px; padding:11px 2px}
+    .btn.big{flex:1}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- toolbar -->
+  <div class="toolbar">
+    <div class="group">
+      <span class="glabel">方向</span>
+      <div class="seg" role="group" aria-label="替换方向">
+        <button type="button" id="dirForward" class="active">简写 → 全称</button>
+        <button type="button" id="dirReverse">全称 → 简写</button>
+      </div>
+    </div>
+    <div class="group">
+      <span class="glabel">模式</span>
+      <div class="seg" role="group" aria-label="匹配模式">
+        <button type="button" id="modeSmart" class="active">智能匹配</button>
+        <button type="button" id="modeStrict">原版严格</button>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <button type="button" class="icon-btn" id="undoBtn" title="撤销上一步（清空 / 导入 / 示例 / 回填）" aria-label="撤销" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+    </button>
+    <button type="button" class="icon-btn" id="themeBtn" title="切换深色 / 浅色" aria-label="切换深色浅色">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+    </button>
+  </div>
+
+  <div class="grid">
+    <!-- left: work area -->
+    <section class="card work">
+      <div class="sec-head">
+        <h2>原始文本</h2>
+        <span class="meta" id="inputMeta"></span>
+        <div class="spacer"></div>
+        <button type="button" class="btn plain" id="pasteBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+          粘贴</button>
+        <button type="button" class="btn plain" id="importBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          导入文件</button>
+        <button type="button" class="btn plain" id="sampleBtn">示例</button>
+        <button type="button" class="btn danger" id="clearBtn">清空</button>
+        <input type="file" id="fileInput" accept=".txt,.m3u,.m3u8,.list,.text,text/plain" hidden>
+      </div>
+      <div class="drop-wrap" id="dropWrap">
+        <textarea class="area" id="inputText" spellcheck="false"
+          placeholder="粘贴包含 CCTV1、CCTV2、CCTV5+ 等频道名的文本，或把 .txt / .m3u 播放列表文件拖进来…"></textarea>
+        <div class="drop-tip">松开导入文件</div>
+      </div>
+      <div class="hint">支持拖放文件导入（自动识别 UTF-8 / GBK）；智能模式下网址里的 cctv1 不会被改动。</div>
+
+      <div class="action-row">
+        <button type="button" class="btn solid big" id="replaceBtn">替换</button>
+        <label class="switch-row">
+          <button type="button" class="switch" id="realtimeSw" aria-pressed="true" aria-label="实时替换"></button>
+          <span class="sw-label">实时替换</span>
+        </label>
+        <span class="status" id="statusLine">粘贴文本后自动替换</span>
+      </div>
+
+      <div class="sec-head">
+        <h2>替换结果</h2>
+        <span class="meta" id="outputMeta"></span>
+        <div class="spacer"></div>
+        <button type="button" class="btn" id="copyBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          复制结果</button>
+        <button type="button" class="btn" id="downloadBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 8 5 5 5-5"/><path d="M12 3v10"/></svg>
+          下载</button>
+        <button type="button" class="btn plain" id="refillBtn" title="把结果放回原始文本，可继续加工">回填为输入</button>
+      </div>
+      <textarea class="area" id="outputText" readonly spellcheck="false" placeholder="替换结果将显示在这里…"></textarea>
+
+      <div class="chips" id="hitChips" aria-label="各频道命中次数，点击筛选变更明细"></div>
+
+      <details class="diff" id="diffBox">
+        <summary>变更明细 <span class="cnt" id="diffCount"></span><span class="arrow">▾</span></summary>
+        <div class="diff-list" id="diffList"></div>
+      </details>
+    </section>
+
+    <!-- right: tabs -->
+    <section class="card side">
+      <div class="tabbar" role="tablist">
+        <button type="button" role="tab" data-tab="options" class="active" aria-selected="true">替换选项</button>
+        <button type="button" role="tab" data-tab="map" aria-selected="false">频道对照 <span class="badge" id="mapBadge">20</span></button>
+        <button type="button" role="tab" data-tab="custom" aria-selected="false">自定义规则 <span class="badge" id="ruleBadge">0</span></button>
+        <button type="button" role="tab" data-tab="help" aria-selected="false">使用说明</button>
+      </div>
+
+      <!-- options -->
+      <div class="tabpanel active" id="panel-options" role="tabpanel">
+        <div class="opt-row" id="optProtectRow">
+          <div class="txt">
+            <div class="t">保护链接不替换</div>
+            <div class="d">跳过 http / https / rtmp 等网址，<code>…/cctv1.m3u8</code> 不会被改坏；只替换频道名部分。</div>
+          </div>
+          <button type="button" class="switch" id="protectSw" aria-pressed="true" aria-label="保护链接不替换"></button>
+        </div>
+        <div class="opt-row" id="optAliasRow">
+          <div class="txt">
+            <div class="t">识别央视别名</div>
+            <div class="d">把 <code>央视一套</code>、<code>央视5+</code>、<code>央视十三套</code> 等也换成全称（仅简写 → 全称方向）。</div>
+          </div>
+          <button type="button" class="switch" id="aliasSw" aria-pressed="false" aria-label="识别央视别名"></button>
+        </div>
+        <div class="opt-row" id="optCustomRegexRow">
+          <div class="txt">
+            <div class="t">自定义规则使用正则</div>
+            <div class="d">开启后，自定义规则的「原文本」按正则表达式匹配，如 <code>\s*高清$</code>。关闭时按普通文字匹配。</div>
+          </div>
+          <button type="button" class="switch" id="customRegexSw" aria-pressed="false" aria-label="自定义规则使用正则"></button>
+        </div>
+        <div class="opt-row" id="optCustomFirstRow">
+          <div class="txt">
+            <div class="t">自定义规则先执行</div>
+            <div class="d">默认先做 CCTV 替换、再跑自定义规则；开启后顺序反过来。</div>
+          </div>
+          <button type="button" class="switch" id="customFirstSw" aria-pressed="false" aria-label="自定义规则先执行"></button>
+        </div>
+        <div class="note-box" id="modeNote">
+          <b>智能匹配</b>：不分大小写，认 <code>CCTV-1</code>、<code>CCTV 1</code>、<code>CCTV5＋</code> 等写法；
+          已是全称的不重复拼后缀（<code>CCTV1综合</code> 不会变成 <code>CCTV-1综合综合</code>）；
+          另含 <code>CCTV-4K超高清</code>、<code>CCTV-8K超高清</code>。
+          切到「原版严格」则与旧版工具完全一致：只认大写简写、全文本无差别替换。
+        </div>
+      </div>
+
+      <!-- mapping -->
+      <div class="tabpanel" id="panel-map" role="tabpanel">
+        <div class="search-row">
+          <input type="search" class="text-input" id="mapSearch" placeholder="搜索频道，如 5+ / 新闻 / 13">
+        </div>
+        <div class="map-list" id="mapList"></div>
+        <p>「插入」把简写放到原始文本光标处；右侧数字是本次替换命中次数。标「新增」的两条只在智能模式生效。</p>
+      </div>
+
+      <!-- custom rules -->
+      <div class="tabpanel" id="panel-custom" role="tabpanel">
+        <div class="rule-add">
+          <input type="text" class="text-input" id="ruleFrom" placeholder="原文本，如 高清">
+          <span class="arr">→</span>
+          <input type="text" class="text-input" id="ruleTo" placeholder="替换为，可留空表示删除">
+          <button type="button" class="btn solid" id="ruleAddBtn">添加</button>
+        </div>
+        <div class="err-line" id="ruleErr"></div>
+        <div class="rule-list" id="ruleList"></div>
+        <div class="rule-tools">
+          <button type="button" class="btn plain" id="ruleImportBtn">导入规则</button>
+          <button type="button" class="btn plain" id="ruleExportBtn">导出规则</button>
+          <button type="button" class="btn danger" id="ruleClearBtn">清空规则</button>
+          <input type="file" id="ruleFileInput" accept=".txt,text/plain" hidden>
+        </div>
+        <p>规则只在本次打开期间有效，需要长期保留请「导出规则」存成文件，下次导入即可。导入格式：每行一条 <code>原文本 =&gt; 新文本</code>（也认 <code>-&gt;</code> 和制表符分隔）。</p>
+        <p>常用例子：去掉画质后缀 <code>高清 =&gt;</code>（留空）、统一分隔符、把 <code>卫视HD</code> 换成 <code>卫视</code>。</p>
+      </div>
+
+      <!-- help -->
+      <div class="tabpanel" id="panel-help" role="tabpanel">
+        <h3>两种模式的区别</h3>
+        <ul>
+          <li><b>智能匹配</b>（默认）：<code>cctv1</code>、<code>CCTV-1</code>、<code>CCTV 1</code>、<code>CCTV5＋</code> 都能认；已有全称不重复拼；网址受保护；含 4K / 8K 两条。</li>
+          <li><b>原版严格</b>：和旧版工具一模一样——只认大写 <code>CCTV1</code> 这类简写，含网址在内的所有位置无差别替换，自定义规则和央视别名不生效。需要和旧结果逐字一致时用它。</li>
+        </ul>
+        <h3>反向替换</h3>
+        <p>切到「全称 → 简写」可把 <code>CCTV-1综合</code> 还原成 <code>CCTV1</code>，方便和 EPG / 台标库的简写对齐；智能模式下 <code>CCTV-1</code>、<code>CCTV1综合</code> 也能还原。</p>
+        <h3>播放列表场景</h3>
+        <ul>
+          <li>M3U：<code>#EXTINF</code> 行里的 <code>tvg-name</code> 和频道名会被替换，下一行播放地址受保护。</li>
+          <li>TXT：<code>频道名,网址</code> 只换逗号前的名字，网址原样保留。</li>
+          <li>导入文件后下载，会沿用原文件名并加「-替换后」，扩展名不变。</li>
+        </ul>
+        <h3>快捷键</h3>
+        <ul>
+          <li><code>Ctrl + Enter</code> 立即替换</li>
+          <li><code>Ctrl + S</code> 下载结果</li>
+        </ul>
+        <h3>常见疑问</h3>
+        <ul>
+          <li><b>为什么网址里的 cctv1 没变？</b>智能模式默认保护链接，关掉「保护链接不替换」即可全替换。</li>
+          <li><b>CCTV18 为什么没动？</b>对照表里没有 18 台，未知编号保持原样，不会误改成 1 台。</li>
+          <li><b>结果能再加工吗？</b>点「回填为输入」，再叠加自定义规则或反向替换；误操作可用左上角撤销按钮恢复。</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/*CORE-START*/
+/* 频道对照表：前 18 条与原版完全一致，4K/8K 为智能模式新增 */
+var CHANNELS = [
+  {num:"1",  name:"综合"},
+  {num:"2",  name:"财经"},
+  {num:"3",  name:"综艺"},
+  {num:"4",  name:"中文国际"},
+  {num:"5",  name:"体育"},
+  {num:"5",  name:"体育赛事", plus:true},
+  {num:"6",  name:"电影"},
+  {num:"7",  name:"国防军事"},
+  {num:"8",  name:"电视剧"},
+  {num:"9",  name:"纪录"},
+  {num:"10", name:"科教"},
+  {num:"11", name:"戏曲"},
+  {num:"12", name:"社会与法"},
+  {num:"13", name:"新闻"},
+  {num:"14", name:"少儿"},
+  {num:"15", name:"音乐"},
+  {num:"16", name:"奥林匹克"},
+  {num:"17", name:"农业农村"},
+  {num:"4K", name:"超高清", extra:true},
+  {num:"8K", name:"超高清", extra:true}
+];
+CHANNELS.forEach(function(c){
+  c.short = "CCTV" + c.num + (c.plus ? "+" : "");
+  c.full  = "CCTV-" + c.num + (c.plus ? "+" : "") + c.name;
+});
+var CH_BY_KEY = {};
+CHANNELS.forEach(function(c){ CH_BY_KEY[c.num + (c.plus ? "+" : "")] = c; });
+
+var NAME_ALT = ["中文国际","国防军事","农业农村","社会与法","体育赛事","奥林匹克",
+                "电视剧","超高清","综合","财经","综艺","体育","电影","纪录",
+                "科教","戏曲","新闻","少儿","音乐"].join("|");
+
+function smartPass(text, direction, hits){
+  var re = new RegExp("CCTV[\\s\\-_]?(5\\+|5＋|17|16|15|14|13|12|11|10|4K|8K|[1-9])(" + NAME_ALT + ")?", "gi");
+  var total = 0;
+  var out = text.replace(re, function(match, numRaw, suffix, offset, whole){
+    var prev = offset > 0 ? whole.charAt(offset - 1) : "";
+    if (/[A-Za-z0-9]/.test(prev)) return match;                 /* 嵌在别的标识符里，不动 */
+    var next = whole.charAt(offset + match.length);
+    if (/[0-9]/.test(next)) return match;                      /* CCTV100 / CCTV18 等未知编号 */
+    var key = numRaw.toUpperCase().replace("＋", "+");
+    var ch = CH_BY_KEY[key];
+    var consumed = false;
+    if (key === "5" && suffix === "体育赛事"){ ch = CH_BY_KEY["5+"]; consumed = true; }
+    if (!ch) return match;
+    if (suffix && (suffix === ch.name || (ch.plus && suffix === "体育"))) consumed = true;
+    var tail = (suffix && !consumed) ? suffix : "";            /* 名字对不上时原样保留在后面 */
+    var repl = (direction === "reverse" ? ch.short : ch.full) + tail;
+    if (repl === match) return match;                          /* 已是目标写法，不计数 */
+    hits[ch.short] = (hits[ch.short] || 0) + 1;
+    total++;
+    return repl;
+  });
+  return {text: out, total: total};
+}
+
+var CN_NUM = {"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10,
+              "十一":11,"十二":12,"十三":13,"十四":14,"十五":15,"十六":16,"十七":17};
+function aliasPass(text, hits){
+  var re = /央视\s*(十七|十六|十五|十四|十三|十二|十一|十|一|二|三|四|五|六|七|八|九|\d{1,2})(?:\s*套)?(?:\s*(\+|＋))?/g;
+  var total = 0;
+  var out = text.replace(re, function(match, numRaw, plus){
+    var n = CN_NUM[numRaw] !== undefined ? CN_NUM[numRaw] : parseInt(numRaw, 10);
+    var key = String(n) + (plus && n === 5 ? "+" : "");
+    var ch = CH_BY_KEY[key];
+    if (!ch || ch.extra) return match;
+    hits[ch.short] = (hits[ch.short] || 0) + 1;
+    total++;
+    return ch.full;
+  });
+  return {text: out, total: total};
+}
+
+function customPass(text, rules, useRegex, errors){
+  var total = 0;
+  rules.forEach(function(rule){
+    if (!rule.on || !rule.from) return;
+    var count = 0;
+    if (useRegex){
+      var re;
+      try { re = new RegExp(rule.from, "g"); }
+      catch (e){ errors.push("规则「" + rule.from + "」正则有误：" + e.message); rule.hits = 0; return; }
+      text = text.replace(re, function(){ count++; return rule.to; });
+    } else {
+      var parts = text.split(rule.from);
+      count = parts.length - 1;
+      if (count > 0) text = parts.join(rule.to);
+    }
+    rule.hits = (rule.hits || 0) + count;
+    total += count;
+  });
+  return {text: text, total: total};
+}
+
+var URL_RE = /(?:https?|rtmp|rtsp|udp|rtp):\/\/[^\s"'<>\]]+/gi;
+function protectUrls(line, fn){
+  var out = "", last = 0, m;
+  URL_RE.lastIndex = 0;
+  while ((m = URL_RE.exec(line)) !== null){
+    out += fn(line.slice(last, m.index)) + m[0];
+    last = m.index + m[0].length;
+  }
+  out += fn(line.slice(last));
+  return out;
+}
+
+/* 原版严格模式：与旧版 replaceText 逐字一致（仅 18 条、长名优先、全局替换） */
+function strictReplace(text, direction, hits){
+  var pairs = CHANNELS.filter(function(c){ return !c.extra; }).map(function(c){
+    return direction === "reverse" ? [c.full, c.short, c.short] : [c.short, c.full, c.short];
+  });
+  pairs.sort(function(a, b){ return b[0].length - a[0].length; });
+  var total = 0;
+  pairs.forEach(function(p){
+    var reg = new RegExp(p[0].replace("+", "\\+"), "g");
+    var found = text.match(reg);
+    if (found){
+      hits[p[2]] = (hits[p[2]] || 0) + found.length;
+      total += found.length;
+      text = text.replace(reg, p[1]);
+    }
+  });
+  return {text: text, total: total};
+}
+
+function runReplace(input, opts){
+  var hits = {}, errors = [], total = 0, customTotal = 0, output;
+  opts.rules.forEach(function(r){ r.hits = 0; });
+  if (opts.mode === "strict"){
+    var r = strictReplace(input, opts.direction, hits);
+    output = r.text; total = r.total;
+  } else {
+    var lines = input.split("\n");
+    var outLines = lines.map(function(line){
+      var process = function(seg){
+        var t = seg;
+        var doCustom = function(){
+          var cr = customPass(t, opts.rules, opts.customRegex, errors);
+          t = cr.text; customTotal += cr.total;
+        };
+        var doCctv = function(){
+          if (opts.alias && opts.direction !== "reverse"){
+            var ar = aliasPass(t, hits); t = ar.text; total += ar.total;
+          }
+          var sr = smartPass(t, opts.direction, hits); t = sr.text; total += sr.total;
+        };
+        if (opts.customFirst){ doCustom(); doCctv(); } else { doCctv(); doCustom(); }
+        return t;
+      };
+      return opts.protectUrl ? protectUrls(line, process) : process(line);
+    });
+    output = outLines.join("\n");
+  }
+  var inLines = input.split("\n"), outLines2 = output.split("\n");
+  var diff = [];
+  for (var i = 0; i < inLines.length; i++){
+    if (inLines[i] !== outLines2[i]) diff.push({line: i + 1, before: inLines[i], after: outLines2[i]});
+  }
+  return {output: output, total: total, customTotal: customTotal, hits: hits, diff: diff, errors: errors};
+}
+/*CORE-END*/
+
+/* ---------------- UI ---------------- */
+var $ = function(id){ return document.getElementById(id); };
+var state = {
+  direction: "forward", mode: "smart",
+  protectUrl: true, alias: false, realtime: true,
+  customRegex: false, customFirst: false,
+  rules: [], fileName: "", format: "",
+  lastResult: null, chipFilter: null, undoStack: []
+};
+
+var SAMPLE = [
+  "#EXTM3U",
+  "#EXTINF:-1 tvg-id=\"CCTV1\" tvg-name=\"CCTV1\" group-title=\"央视\",CCTV1",
+  "http://example.com/live/cctv1.m3u8",
+  "#EXTINF:-1 tvg-id=\"CCTV5+\" tvg-name=\"CCTV5+\" group-title=\"央视\",CCTV5+",
+  "http://example.com/live/cctv5plus.m3u8",
+  "央视,cctv13",
+  "CCTV-6,http://example.com/movie/cctv6.m3u8",
+  "CCTV8电视剧,http://example.com/live/cctv8.m3u8",
+  "CCTV 10,http://example.com/live/cctv10.m3u8",
+  "央视一套,http://example.com/live/cctv1hd.m3u8"
+].join("\n");
+
+function esc(s){
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+var toastTimer = null;
+function toast(msg){
+  var t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2400);
+}
+function metaText(text){
+  if (!text) return "";
+  var lines = text.split("\n").length;
+  return lines + " 行 · " + text.length + " 字符";
+}
+function detectFormat(text){
+  if (/#EXTM3U/i.test(text)) return "M3U 播放列表";
+  if (/^[^,\n]+,(https?|rtmp|rtsp):\/\//m.test(text)) return "TXT 播放列表";
+  return "";
+}
+
+function renderMap(){
+  var q = $("mapSearch").value.trim().toLowerCase();
+  var hits = state.lastResult ? state.lastResult.hits : {};
+  var html = "";
+  CHANNELS.forEach(function(c){
+    if (q && c.short.toLowerCase().indexOf(q) < 0 && c.full.toLowerCase().indexOf(q) < 0) return;
+    var h = hits[c.short] || 0;
+    html += '<div class="map-row">'
+      + '<span class="short">' + c.short + '</span><span class="arrow">→</span>'
+      + '<span class="full">' + c.full + (c.extra ? ' <span class="tag">新增</span>' : "") + '</span>'
+      + '<span class="hits">' + (h ? "命中 <b>" + h + "</b>" : "—") + '</span>'
+      + '<button type="button" class="mini-btn" data-insert="' + c.short + '">插入</button>'
+      + '<button type="button" class="mini-btn" data-copy="' + c.full + '">复制全称</button>'
+      + "</div>";
+  });
+  $("mapList").innerHTML = html || '<div class="map-empty">没有匹配的频道</div>';
+}
+
+function renderRules(){
+  var html = "";
+  state.rules.forEach(function(r, i){
+    html += '<div class="rule-row' + (r.on ? "" : " off") + '">'
+      + '<span class="grow"><span class="from">' + esc(r.from) + '</span> <span class="arr">→</span> '
+      + '<span class="to">' + (r.to ? esc(r.to) : "（删除）") + "</span></span>"
+      + '<span class="hits">' + (r.hits ? "命中 <b>" + r.hits + "</b>" : "") + "</span>"
+      + '<button type="button" class="switch" data-rule-toggle="' + i + '" aria-pressed="' + r.on + '" aria-label="启用或停用这条规则"></button>'
+      + '<button type="button" class="mini-btn danger" data-rule-del="' + i + '">删除</button>'
+      + "</div>";
+  });
+  $("ruleList").innerHTML = html;
+  $("ruleBadge").textContent = state.rules.length;
+}
+
+function renderChipsAndDiff(){
+  var res = state.lastResult;
+  var chips = $("hitChips");
+  if (!res || res.total === 0){ chips.innerHTML = ""; state.chipFilter = null; }
+  else {
+    var html = "";
+    CHANNELS.forEach(function(c){
+      var h = res.hits[c.short];
+      if (!h) return;
+      html += '<button type="button" class="chip' + (state.chipFilter === c.short ? " active" : "")
+        + '" data-chip="' + c.short + '">' + c.short + ' <span class="n">×' + h + "</span></button>";
+    });
+    chips.innerHTML = html;
+  }
+  var diff = res ? res.diff : [];
+  if (state.chipFilter){
+    var ch = null;
+    CHANNELS.forEach(function(c){ if (c.short === state.chipFilter) ch = c; });
+    diff = diff.filter(function(d){
+      return d.before.indexOf(ch.short) >= 0 || d.after.indexOf(ch.full) >= 0
+          || d.before.indexOf(ch.full) >= 0 || d.after.indexOf(ch.short) >= 0;
+    });
+  }
+  $("diffCount").textContent = res && res.diff.length
+    ? "（" + res.diff.length + " 行变化" + (state.chipFilter ? "，已筛选 " + state.chipFilter : "") + "）" : "";
+  var list = $("diffList");
+  if (!diff.length){
+    list.innerHTML = '<div class="diff-empty">' + (res && res.diff.length ? "该频道没有变更行" : "暂无变更，替换后这里逐行对比") + "</div>";
+    return;
+  }
+  var CAP = 300, html2 = "";
+  diff.slice(0, CAP).forEach(function(d){
+    html2 += '<div class="diff-row"><span class="ln">第 ' + d.line + ' 行</span>'
+      + '<span class="before">' + esc(d.before) + '</span>'
+      + '<span class="after">' + esc(d.after) + "</span></div>";
+  });
+  if (diff.length > CAP) html2 += '<div class="diff-more">仅显示前 ' + CAP + " 行，共 " + diff.length + " 行有变化</div>";
+  list.innerHTML = html2;
+}
+
+function doReplace(manual){
+  var input = $("inputText").value;
+  $("inputMeta").textContent = (state.fileName ? state.fileName + " · " : "")
+    + (state.format ? state.format + " · " : "") + metaText(input);
+  if (!input){
+    state.lastResult = null;
+    $("outputText").value = "";
+    $("outputMeta").textContent = "";
+    $("statusLine").textContent = "粘贴文本后自动替换";
+    renderMap(); renderRules(); renderChipsAndDiff();
+    return;
+  }
+  var res = runReplace(input, state);
+  state.lastResult = res;
+  $("outputText").value = res.output;
+  $("outputMeta").textContent = metaText(res.output);
+  var kinds = Object.keys(res.hits).length;
+  var status;
+  if (res.total === 0 && res.customTotal === 0){
+    status = '<span class="warn">未发现可替换的频道名</span>'
+      + (state.mode === "strict"
+          ? (state.direction === "reverse" ? "（原版严格只认标准全称，可切智能匹配试试）" : "（原版严格只认大写简写，可切智能匹配试试）")
+          : "");
+  } else {
+    status = "已替换 <b>" + res.total + "</b> 处 · 涉及 " + kinds + " 个频道 · " + res.diff.length + " 行有变化";
+    if (res.customTotal) status += " · 自定义规则命中 " + res.customTotal + " 处";
+  }
+  $("statusLine").innerHTML = status;
+  var errBox = $("ruleErr");
+  if (res.errors.length){ errBox.textContent = res.errors[0]; errBox.style.display = "block"; }
+  else errBox.style.display = "none";
+  renderMap(); renderRules(); renderChipsAndDiff();
+  if (manual){
+    toast(res.total + res.customTotal > 0
+      ? "替换完成，共 " + (res.total + res.customTotal) + " 处"
+      : "未发现可替换的频道名");
+  }
+}
+
+var debounce = null;
+function scheduleReplace(){
+  if (!state.realtime) return;
+  clearTimeout(debounce);
+  debounce = setTimeout(function(){ doReplace(false); }, 150);
+}
+
+function pushUndo(){
+  state.undoStack.push({input: $("inputText").value, fileName: state.fileName, format: state.format});
+  if (state.undoStack.length > 20) state.undoStack.shift();
+  $("undoBtn").disabled = false;
+}
+function setInput(text, fileName){
+  $("inputText").value = text;
+  state.fileName = fileName || "";
+  state.format = detectFormat(text);
+  doReplace(false);
+}
+
+/* direction / mode */
+function setDirection(dir){
+  state.direction = dir;
+  $("dirForward").classList.toggle("active", dir === "forward");
+  $("dirReverse").classList.toggle("active", dir === "reverse");
+  doReplace(false);
+}
+function setMode(mode){
+  state.mode = mode;
+  $("modeSmart").classList.toggle("active", mode === "smart");
+  $("modeStrict").classList.toggle("active", mode === "strict");
+  var strict = mode === "strict";
+  ["optProtectRow","optAliasRow","optCustomRegexRow","optCustomFirstRow"].forEach(function(id){
+    $(id).classList.toggle("disabled", strict);
+  });
+  $("modeNote").innerHTML = strict
+    ? "<b>原版严格</b>：与旧版工具完全一致——只认大写简写（如 <code>CCTV1</code>），网址里也一并替换，不含 4K / 8K，左侧选项与自定义规则不生效。"
+    : "<b>智能匹配</b>：不分大小写，认 <code>CCTV-1</code>、<code>CCTV 1</code>、<code>CCTV5＋</code> 等写法；"
+      + "已是全称的不重复拼后缀（<code>CCTV1综合</code> 不会变成 <code>CCTV-1综合综合</code>）；"
+      + "另含 <code>CCTV-4K超高清</code>、<code>CCTV-8K超高清</code>。"
+      + "切到「原版严格」则与旧版工具完全一致：只认大写简写、全文本无差别替换。";
+  doReplace(false);
+}
+$("dirForward").addEventListener("click", function(){ setDirection("forward"); });
+$("dirReverse").addEventListener("click", function(){ setDirection("reverse"); });
+$("modeSmart").addEventListener("click", function(){ setMode("smart"); });
+$("modeStrict").addEventListener("click", function(){ setMode("strict"); });
+
+/* switches */
+function bindSwitch(id, key, after){
+  $(id).addEventListener("click", function(){
+    state[key] = !state[key];
+    $(id).setAttribute("aria-pressed", state[key]);
+    if (after) after();
+    doReplace(false);
+  });
+}
+bindSwitch("protectSw", "protectUrl");
+bindSwitch("aliasSw", "alias");
+bindSwitch("customRegexSw", "customRegex");
+bindSwitch("customFirstSw", "customFirst");
+bindSwitch("realtimeSw", "realtime");
+
+/* tabs */
+document.querySelectorAll(".tabbar button").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    document.querySelectorAll(".tabbar button").forEach(function(b){
+      b.classList.toggle("active", b === btn);
+      b.setAttribute("aria-selected", b === btn);
+    });
+    document.querySelectorAll(".tabpanel").forEach(function(p){
+      p.classList.toggle("active", p.id === "panel-" + btn.getAttribute("data-tab"));
+    });
+  });
+});
+
+/* input actions */
+$("inputText").addEventListener("input", function(){
+  state.format = detectFormat($("inputText").value);
+  scheduleReplace();
+  if (!state.realtime) $("inputMeta").textContent = metaText($("inputText").value);
+});
+$("replaceBtn").addEventListener("click", function(){ doReplace(true); });
+$("clearBtn").addEventListener("click", function(){
+  if (!$("inputText").value && !$("outputText").value) return;
+  pushUndo();
+  setInput("", "");
+  toast("已清空，可点左上角撤销恢复");
+});
+$("sampleBtn").addEventListener("click", function(){
+  pushUndo();
+  setInput(SAMPLE, "");
+  toast("已载入示例，注意网址里的 cctv1 没被改动");
+});
+$("refillBtn").addEventListener("click", function(){
+  var out = $("outputText").value;
+  if (!out){ toast("结果为空，没有可回填的内容"); return; }
+  pushUndo();
+  setInput(out, state.fileName);
+  toast("已回填为输入，可继续加工");
+});
+$("undoBtn").addEventListener("click", function(){
+  var snap = state.undoStack.pop();
+  if (!snap) return;
+  $("undoBtn").disabled = state.undoStack.length === 0;
+  state.fileName = snap.fileName; state.format = snap.format;
+  $("inputText").value = snap.input;
+  doReplace(false);
+  toast("已恢复上一步");
+});
+$("pasteBtn").addEventListener("click", function(){
+  if (navigator.clipboard && navigator.clipboard.readText){
+    navigator.clipboard.readText().then(function(text){
+      if (!text){ toast("剪贴板是空的"); return; }
+      pushUndo();
+      setInput(text, "");
+      toast("已粘贴 " + text.length + " 字符");
+    }).catch(function(){
+      $("inputText").focus();
+      toast("浏览器不让直接读剪贴板，请按 Ctrl+V 粘贴");
+    });
+  } else {
+    $("inputText").focus();
+    toast("请按 Ctrl+V 粘贴");
+  }
+});
+
+function copyText(text, okMsg){
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+    toast(ok ? okMsg : "复制失败，请手动选中复制");
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ toast(okMsg); }).catch(fallback);
+  } else fallback();
+}
+$("copyBtn").addEventListener("click", function(){
+  var out = $("outputText").value;
+  if (!out){ toast("结果为空，先粘贴文本替换"); return; }
+  copyText(out, "已复制结果到剪贴板");
+});
+
+function downloadText(text, filename){
+  var blob = new Blob([text], {type: "text/plain;charset=utf-8"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+}
+function downloadResult(){
+  var out = $("outputText").value;
+  if (!out){ toast("结果为空，先粘贴文本替换"); return; }
+  var name;
+  if (state.fileName){
+    var dot = state.fileName.lastIndexOf(".");
+    name = dot > 0
+      ? state.fileName.slice(0, dot) + "-替换后" + state.fileName.slice(dot)
+      : state.fileName + "-替换后.txt";
+  } else {
+    name = "CCTV频道名称替换结果" + (/#EXTM3U/i.test(out) ? ".m3u" : ".txt");
+  }
+  downloadText(out, name);
+  toast("已下载 " + name);
+}
+$("downloadBtn").addEventListener("click", downloadResult);
+
+/* file import */
+function readFile(file){
+  if (!file) return;
+  file.arrayBuffer().then(function(buf){
+    var text;
+    try { text = new TextDecoder("utf-8", {fatal: true}).decode(buf); }
+    catch (e){
+      try { text = new TextDecoder("gbk").decode(buf); }
+      catch (e2){ text = new TextDecoder("utf-8").decode(buf); }
+    }
+    pushUndo();
+    setInput(text.replace(/\r\n/g, "\n"), file.name);
+    toast("已导入 " + file.name + "（" + text.length + " 字符）");
+  }).catch(function(){ toast("文件读取失败"); });
+}
+$("importBtn").addEventListener("click", function(){ $("fileInput").click(); });
+$("fileInput").addEventListener("change", function(){
+  readFile(this.files[0]);
+  this.value = "";
+});
+var dropWrap = $("dropWrap");
+["dragenter","dragover"].forEach(function(ev){
+  dropWrap.addEventListener(ev, function(e){ e.preventDefault(); dropWrap.classList.add("dragging"); });
+});
+["dragleave","drop"].forEach(function(ev){
+  dropWrap.addEventListener(ev, function(e){ e.preventDefault(); dropWrap.classList.remove("dragging"); });
+});
+dropWrap.addEventListener("drop", function(e){
+  var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) readFile(f);
+});
+
+/* map interactions */
+$("mapSearch").addEventListener("input", renderMap);
+$("mapList").addEventListener("click", function(e){
+  var ins = e.target.getAttribute && e.target.getAttribute("data-insert");
+  var cp = e.target.getAttribute && e.target.getAttribute("data-copy");
+  if (ins){
+    var ta = $("inputText");
+    var start = ta.selectionStart || ta.value.length;
+    ta.value = ta.value.slice(0, start) + ins + ta.value.slice(ta.selectionEnd || start);
+    ta.focus();
+    ta.setSelectionRange(start + ins.length, start + ins.length);
+    state.format = detectFormat(ta.value);
+    doReplace(false);
+  }
+  if (cp) copyText(cp, "已复制 " + cp);
+});
+$("hitChips").addEventListener("click", function(e){
+  var chip = e.target.closest ? e.target.closest("[data-chip]") : null;
+  if (!chip) return;
+  var key = chip.getAttribute("data-chip");
+  state.chipFilter = state.chipFilter === key ? null : key;
+  if (state.chipFilter) $("diffBox").open = true;
+  renderChipsAndDiff();
+});
+
+/* custom rules */
+function addRule(from, to){
+  from = from.trim();
+  if (!from){ toast("原文本不能为空"); return false; }
+  var exist = null;
+  state.rules.forEach(function(r){ if (r.from === from) exist = r; });
+  if (exist){ exist.to = to; exist.on = true; toast("已更新规则「" + from + "」"); }
+  else state.rules.push({from: from, to: to, on: true, hits: 0});
+  return true;
+}
+$("ruleAddBtn").addEventListener("click", function(){
+  if (addRule($("ruleFrom").value, $("ruleTo").value)){
+    $("ruleFrom").value = ""; $("ruleTo").value = "";
+    $("ruleFrom").focus();
+    doReplace(false);
+  }
+});
+["ruleFrom","ruleTo"].forEach(function(id){
+  $(id).addEventListener("keydown", function(e){
+    if (e.key === "Enter") $("ruleAddBtn").click();
+  });
+});
+$("ruleList").addEventListener("click", function(e){
+  var t = e.target;
+  var tog = t.getAttribute && t.getAttribute("data-rule-toggle");
+  var del = t.getAttribute && t.getAttribute("data-rule-del");
+  if (tog !== null && tog !== undefined){
+    var r = state.rules[+tog];
+    r.on = !r.on;
+    doReplace(false);
+  }
+  if (del !== null && del !== undefined){
+    state.rules.splice(+del, 1);
+    doReplace(false);
+    toast("规则已删除");
+  }
+});
+$("ruleClearBtn").addEventListener("click", function(){
+  if (!state.rules.length){ toast("还没有自定义规则"); return; }
+  state.rules = [];
+  doReplace(false);
+  toast("自定义规则已清空");
+});
+$("ruleExportBtn").addEventListener("click", function(){
+  if (!state.rules.length){ toast("还没有自定义规则可导出"); return; }
+  var text = state.rules.map(function(r){ return r.from + " => " + r.to; }).join("\n");
+  downloadText(text, "CCTV替换-自定义规则.txt");
+  toast("已导出 " + state.rules.length + " 条规则");
+});
+$("ruleImportBtn").addEventListener("click", function(){ $("ruleFileInput").click(); });
+$("ruleFileInput").addEventListener("change", function(){
+  var file = this.files[0];
+  this.value = "";
+  if (!file) return;
+  file.text().then(function(text){
+    var n = 0;
+    text.split(/\r?\n/).forEach(function(line){
+      var m = line.split(/\s*(?:=>|->|\t)\s*/);
+      if (m.length >= 2 && m[0].trim()){
+        var from = m[0].trim(), to = m.slice(1).join(" => ");
+        var exist = null;
+        state.rules.forEach(function(r){ if (r.from === from) exist = r; });
+        if (exist){ exist.to = to; exist.on = true; }
+        else state.rules.push({from: from, to: to, on: true, hits: 0});
+        n++;
+      }
+    });
+    doReplace(false);
+    toast(n ? "已导入 " + n + " 条规则" : "没识别到规则，格式应为：原文本 => 新文本");
+  }).catch(function(){ toast("规则文件读取失败"); });
+});
+
+/* keyboard */
+document.addEventListener("keydown", function(e){
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter"){ e.preventDefault(); doReplace(true); }
+  if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")){ e.preventDefault(); downloadResult(); }
+});
+
+/* theme */
+function applyTheme(t){ document.documentElement.setAttribute("data-theme", t); }
+applyTheme(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+$("themeBtn").addEventListener("click", function(){
+  var cur = document.documentElement.getAttribute("data-theme");
+  applyTheme(cur === "dark" ? "light" : "dark");
+});
+
+$("mapBadge").textContent = CHANNELS.length;
+renderMap();
+renderRules();
+renderChipsAndDiff();
+</script>
+</body>
+</html>

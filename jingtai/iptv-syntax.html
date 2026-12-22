@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>IPTV 工具箱 · 语法生成器</title>
+<style>
+:root{
+  --green:#20a53a; --green-d:#178a2f; --green-soft:#e8f6ec;
+  --bg:#f2f4f3; --card:#fff; --ink:#2b2f2c; --muted:#7a807c;
+  --line:#e3e8e4; --input-bg:#fff; --code-bg:#f7faf7; --warn-bg:#fff8e6; --warn-ink:#8a6d1a;
+  --red:#e5484d; --chip:#eef3ef; --shadow:0 1px 3px rgba(20,40,25,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#171a18;--card:#20241f;--ink:#e6eae6;--muted:#9aa39c;--line:#323832;
+  --input-bg:#262b26;--code-bg:#1b1f1b;--green-soft:#1d3322;--warn-bg:#38300f;--warn-ink:#e8cf7a;
+  --chip:#2a302a;--shadow:none}
+}
+:root[data-theme="dark"]{--bg:#171a18;--card:#20241f;--ink:#e6eae6;--muted:#9aa39c;--line:#323832;
+  --input-bg:#262b26;--code-bg:#1b1f1b;--green-soft:#1d3322;--warn-bg:#38300f;--warn-ink:#e8cf7a;
+  --chip:#2a302a;--shadow:none;color-scheme:dark}
+:root[data-theme="light"]{--bg:#f2f4f3;--card:#fff;--ink:#2b2f2c;--muted:#7a807c;--line:#e3e8e4;
+  --input-bg:#fff;--code-bg:#f7faf7;--green-soft:#e8f6ec;--warn-bg:#fff8e6;--warn-ink:#8a6d1a;
+  --chip:#eef3ef;--shadow:0 1px 3px rgba(20,40,25,.06);color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.6 "Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,input{font:inherit;color:inherit}
+button{min-height:36px;cursor:pointer}
+.btn{background:var(--card);border:1px solid var(--green);color:var(--green);
+  border-radius:6px;padding:5px 16px;transition:background .15s,color .15s;white-space:nowrap}
+.btn:hover:not(:disabled){background:var(--green);color:#fff}
+.btn.primary{background:var(--green);color:#fff}
+.btn.primary:hover:not(:disabled){background:var(--green-d)}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn.danger:hover:not(:disabled){background:var(--red);color:#fff}
+.btn.small{padding:2px 10px;min-height:32px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+select,input[type=text],input[type=number],textarea{
+  background:var(--input-bg);border:1px solid var(--line);border-radius:6px;
+  padding:6px 10px;min-height:36px;outline:none;width:100%}
+select:focus,input:focus,textarea:focus{border-color:var(--green);box-shadow:0 0 0 2px var(--green-soft)}
+select:disabled,input:disabled{opacity:.5;cursor:not-allowed}
+label.f{display:block;margin:14px 0 5px;font-weight:600;font-size:13px}
+label.f:first-child{margin-top:0}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.topbar{background:var(--card);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+.topbar-in{max-width:1280px;margin:auto;padding:12px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.topbar h1{font-size:18px;margin:0;font-weight:700}
+.topbar h1 .dot{color:var(--green)}
+.topbar .sub{color:var(--muted);font-size:12px}
+.topbar .sp{flex:1}
+.wrap{max-width:1280px;margin:auto;padding:16px 18px 40px;
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:16px}
+.card h2{font-size:15px;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.card+.card{margin-top:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{background:var(--chip);border-radius:20px;padding:2px 11px;font-size:12px}
+.chip b{color:var(--green);font-weight:600}
+textarea#syntax{font-family:Consolas,"Courier New",monospace;font-size:14px;line-height:1.7;
+  background:var(--code-bg);min-height:96px;resize:vertical;word-break:break-all}
+.syntax-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--muted)}
+.badge{display:none;background:var(--warn-bg);color:var(--warn-ink);border-radius:4px;padding:0 8px;font-size:12px}
+.badge.on{display:inline-block}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.actions .btn{flex:1;min-width:120px;padding:8px 10px}
+.breakdown{margin-top:16px}
+.breakdown h3,.mini h3{font-size:13px;margin:0 0 8px;color:var(--muted);font-weight:600}
+.conds{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cond{font-family:Consolas,monospace;font-size:12.5px;background:var(--green-soft);
+  border:1px solid var(--line);border-radius:5px;padding:3px 9px;word-break:break-all}
+.join{color:var(--green);font-weight:700;font-size:12px}
+.warn{background:var(--warn-bg);color:var(--warn-ink);border-radius:6px;
+  padding:10px 13px;font-size:12.5px;margin-top:16px;line-height:1.9}
+.mini{margin-top:16px;border-top:1px dashed var(--line);padding-top:14px}
+.dual{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:10px}
+.dual-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.dual-head b{font-size:13px}
+.dual-head .sp{flex:1}
+.dual code{display:block;font-family:Consolas,monospace;font-size:12.5px;background:var(--code-bg);
+  border-radius:5px;padding:8px 10px;word-break:break-all;line-height:1.6}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin:-4px -4px 14px;padding:0 4px}
+.tab{background:none;border:none;border-bottom:2px solid transparent;padding:8px 13px;
+  font-size:14px;color:var(--muted);min-height:40px}
+.tab:hover{color:var(--green)}
+.tab.on{color:var(--green);border-bottom-color:var(--green);font-weight:700}
+.tab .n{background:var(--green);color:#fff;border-radius:10px;font-size:11px;
+  padding:0 6px;margin-left:5px;vertical-align:1px}
+.pane{display:none}.pane.on{display:block}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button{background:var(--input-bg);border:1px solid var(--line);border-radius:8px;
+  padding:10px;text-align:left;min-height:56px}
+.seg button b{display:block;font-size:15px}
+.seg button span{font-size:12px;color:var(--muted)}
+.seg button.on{border-color:var(--green);background:var(--green-soft);box-shadow:inset 0 0 0 1px var(--green)}
+.seg button.on b{color:var(--green)}
+.targets{display:grid;gap:8px}
+.targets button{background:var(--input-bg);border:1px solid var(--line);border-radius:8px;
+  padding:9px 12px;text-align:left;display:flex;gap:10px;align-items:baseline;min-height:44px}
+.targets button b{font-size:14px;white-space:nowrap}
+.targets button code{font-family:Consolas,monospace;font-size:12px;color:var(--muted);word-break:break-all}
+.targets button.on{border-color:var(--green);background:var(--green-soft);box-shadow:inset 0 0 0 1px var(--green)}
+.targets button.on b{color:var(--green)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.quick button{background:var(--chip);border:1px solid transparent;border-radius:16px;
+  padding:3px 13px;min-height:32px;font-size:13px}
+.quick button:hover{border-color:var(--green);color:var(--green)}
+.quick button.on{background:var(--green);color:#fff}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.switch{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);cursor:pointer;min-height:44px}
+.switch:last-of-type{border-bottom:none}
+.switch input{width:18px;height:18px;accent-color:var(--green);flex:none;margin:0}
+.switch .t{flex:1}.switch .t small{display:block;color:var(--muted);font-size:12px}
+.combo,.hist{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:10px}
+.combo-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.combo-head b{font-size:13px}.combo-head .sp{flex:1}
+.combo code,.hist code{display:block;font-family:Consolas,monospace;font-size:12.5px;
+  background:var(--code-bg);border-radius:5px;padding:8px 10px;word-break:break-all;line-height:1.6}
+.hist .meta{font-size:12px;color:var(--muted);margin-bottom:6px}
+.empty{color:var(--muted);text-align:center;padding:28px 10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:var(--chip);font-weight:600}
+td code{font-family:Consolas,monospace;font-size:12px;word-break:break-all}
+.pane p{margin:8px 0}.pane ol,.pane ul{margin:8px 0;padding-left:22px}
+.pane li{margin:4px 0}
+#toast{position:fixed;left:50%;bottom:calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translateX(-50%) translateY(16px);background:#243528;color:#fff;border-radius:6px;
+  padding:9px 20px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:0 18px 34px}
+@media(max-width:900px){
+  .wrap{grid-template-columns:1fr;padding:12px 12px 32px}
+  .row2{grid-template-columns:1fr}
+  .actions .btn{min-width:calc(50% - 5px)}
+  .tab{padding:8px 9px;font-size:13.5px}
+}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-in">
+  <h1>IPTV 工具箱 <span class="dot">·</span> 语法生成器</h1>
+  <span class="sub">FOFA / 360 Quake 搜索语法一键生成</span>
+  <span class="sp"></span>
+  <button class="btn small" id="themeBtn" type="button">深色模式</button>
+</div></header>
+
+<main class="wrap">
+  <!-- 左侧常驻：结果 -->
+  <section>
+    <div class="card">
+      <h2>生成的语法</h2>
+      <div class="chips" id="summary"></div>
+      <textarea id="syntax" rows="3" spellcheck="false" aria-label="生成的语法，可手动修改"></textarea>
+      <div class="syntax-meta">
+        <span id="charCount"></span>
+        <span class="badge" id="modifiedBadge">已手动修改</span>
+        <button class="btn small" id="restoreBtn" type="button" style="display:none">恢复生成结果</button>
+        <span id="urlHint"></span>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="copyBtn" type="button">复制语法</button>
+        <button class="btn" id="openBtn" type="button">前往搜索</button>
+        <button class="btn" id="dlBtn" type="button">下载 .txt</button>
+      </div>
+      <div class="breakdown">
+        <h3>条件拆解</h3>
+        <div class="conds" id="conds"></div>
+      </div>
+      <div class="mini">
+        <h3>双平台对照（同一目标，两种写法）</h3>
+        <div id="dual"></div>
+      </div>
+      <div class="warn">
+        ⚠️ Socks5 使用国家维度（CN / China），不受省份、城市影响<br>
+        ⚠️ 使用前请完成 FOFA / Quake 实名认证<br>
+        ⚠️ 仅限合法合规使用
+      </div>
+    </div>
+  </section>
+
+  <!-- 右侧 TAB -->
+  <section class="card">
+    <nav class="tabs" role="tablist">
+      <button class="tab on" data-pane="basic" role="tab" type="button">基本设置</button>
+      <button class="tab" data-pane="adv" role="tab" type="button">高级条件<span class="n" id="advBadge" style="display:none"></span></button>
+      <button class="tab" data-pane="all" role="tab" type="button">全部组合</button>
+      <button class="tab" data-pane="hist" role="tab" type="button">历史记录<span class="n" id="histBadge" style="display:none"></span></button>
+      <button class="tab" data-pane="help" role="tab" type="button">使用说明</button>
+    </nav>
+
+    <div class="pane on" id="pane-basic">
+      <label class="f">平台</label>
+      <div class="seg" id="platformSeg">
+        <button type="button" data-v="fofa"><b>FOFA</b><span>fofa.info · qbase64 跳转</span></button>
+        <button type="button" data-v="quake"><b>360 Quake</b><span>quake.360.net</span></button>
+      </div>
+      <label class="f">目标类型</label>
+      <div class="targets" id="targetList"></div>
+      <div class="row2">
+        <div>
+          <label class="f" for="province">省份</label>
+          <select id="province"></select>
+        </div>
+        <div>
+          <label class="f" for="city">城市（跟随省份）</label>
+          <select id="city"></select>
+        </div>
+      </div>
+      <div class="quick" id="quickProv"></div>
+      <label class="f" for="customCity">自定义城市（填了优先于上方城市）</label>
+      <input type="text" id="customCity" placeholder="如：佛山（不带「市」）">
+      <div class="hint" id="areaHint"></div>
+    </div>
+
+    <div class="pane" id="pane-adv">
+      <label class="f" for="kw">包含关键词</label>
+      <input type="text" id="kw" placeholder="如：iptv">
+      <div class="hint">FOFA 拼为 <code>"关键词"</code>，Quake 拼为 <code>response:"关键词"</code></div>
+      <label class="f" for="exKw">排除关键词</label>
+      <input type="text" id="exKw" placeholder="如：test">
+      <div class="hint">FOFA 拼为 <code>body!="关键词"</code>，Quake 拼为 <code>NOT response:"关键词"</code></div>
+      <div class="row2">
+        <div>
+          <label class="f" for="port">端口</label>
+          <input type="number" id="port" min="1" max="65535" placeholder="如：8080">
+        </div>
+        <div>
+          <label class="f" for="extra">附加条件（原样拼接）</label>
+          <input type="text" id="extra" placeholder='如：title="IPTV"'>
+        </div>
+      </div>
+      <div class="hint" id="portHint"></div>
+      <div style="margin-top:10px">
+        <label class="switch"><input type="checkbox" id="optOmitRegion" checked>
+          <span class="t">省份不限时省略地区条件<small>关闭后不限省份将提示先选省份（原版行为）</small></span></label>
+        <label class="switch"><input type="checkbox" id="optTvhRegion">
+          <span class="t">Tvheadend 也加省份条件<small>原版模板不含省份，默认保持原版</small></span></label>
+      </div>
+      <div class="actions"><button class="btn danger" id="resetAdv" type="button">清空高级条件</button></div>
+    </div>
+
+    <div class="pane" id="pane-all">
+      <p class="hint" style="margin-top:0">当前平台与地区下，6 类目标的语法一次列全，逐条复制或整表导出。</p>
+      <div id="comboList"></div>
+      <div class="actions">
+        <button class="btn" id="copyAllBtn" type="button">复制全部</button>
+        <button class="btn" id="dlAllBtn" type="button">下载全部 .txt</button>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-hist">
+      <p class="hint" style="margin-top:0">复制或前往搜索过的语法会记在这里（本次打开期间），点击可回填。</p>
+      <div id="histList"></div>
+      <div class="actions"><button class="btn danger" id="clearHist" type="button">清空历史</button></div>
+    </div>
+
+    <div class="pane" id="pane-help">
+      <p><b>用法：</b>选平台 → 选目标类型 → 选省份/城市，左侧实时生成语法，复制粘贴到对应平台，或点「前往搜索」直接打开结果页（FOFA 自动做 qbase64 编码）。</p>
+      <table>
+        <tr><th>目标</th><th>FOFA 特征</th><th>Quake 特征</th></tr>
+        <tr><td>udpxy 组播</td><td><code>server="udpxy"</code></td><td><code>response:"udpxy"</code></td></tr>
+        <tr><td>智能桌面 / 酒店 IPTV</td><td><code>"iptv/live/zh_cn.js"</code></td><td><code>response:"iptv/live/zh_cn.js"</code></td></tr>
+        <tr><td>智慧光迅 / 酒店 IPTV</td><td><code>"ZHGXTV"</code></td><td><code>response:"ZHGXTV"</code></td></tr>
+        <tr><td>华视美达 / 酒店 IPTV</td><td><code>"华视美达"</code></td><td><code>response:"华视美达"</code></td></tr>
+        <tr><td>Tvheadend</td><td><code>server="HTS/tvheadend"</code></td><td><code>title:"Tvheadend"</code></td></tr>
+        <tr><td>Socks5 代理</td><td><code>protocol="socks5" &amp;&amp; country="CN"</code></td><td><code>service:"socks5" &amp;&amp; country:"China"</code></td></tr>
+      </table>
+      <ul>
+        <li>地区字段：FOFA 用 <code>region="省份"</code> / <code>city="城市"</code>，Quake 用 <code>province:"省份"</code> / <code>city:"城市"</code>，连接符分别为 <code>&amp;&amp;</code> 与 <code>AND</code>。</li>
+        <li>城市列表跟随省份联动，只列主要城市；没列到的在「自定义城市」里填，城市名不带「市」。</li>
+        <li>左侧语法框可以直接改，复制和前往搜索都以框内内容为准；改乱了点「恢复生成结果」。</li>
+        <li>省份选「不限」时默认省略地区条件搜全国；想恢复原版「必须选省份」在高级条件里关掉对应开关。</li>
+        <li>使用前请完成 FOFA / Quake 实名认证，仅限合法合规使用。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+<footer>整理：睡眼迷离的猫 · 纯前端版 · 2026-05-18</footer>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* 原版模板逐字保留，保证与原工具生成的语法完全一致 */
+var CONFIG = {
+  fofa: {
+    udpxy:  'server="udpxy" && region="{province}"',
+    smart:  '"iptv/live/zh_cn.js" && region="{province}"',
+    zhgx:   '"ZHGXTV" && region="{province}"',
+    huashi: '"华视美达" && region="{province}"',
+    tvh:    'server="HTS/tvheadend"',
+    socks5: 'protocol="socks5" && country="CN"'
+  },
+  quake: {
+    udpxy:  'response:"udpxy" AND province:"{province}"',
+    smart:  'response:"iptv/live/zh_cn.js" AND province:"{province}"',
+    zhgx:   'response:"ZHGXTV" AND province:"{province}"',
+    huashi: 'response:"华视美达" AND province:"{province}"',
+    tvh:    'title:"Tvheadend"',
+    socks5: 'service:"socks5" AND country:"China"'
+  }
+};
+var URLS = {
+  fofa:  "https://fofa.info/result?qbase64=",
+  quake: "https://quake.360.net/quake/search?query="
+};
+var TARGETS = [
+  ["udpxy","udpxy 组播"], ["smart","智能桌面 / 酒店 IPTV"],
+  ["zhgx","智慧光迅 / 酒店 IPTV"], ["huashi","华视美达 / 酒店 IPTV"],
+  ["tvh","Tvheadend"], ["socks5","Socks5 代理"]
+];
+var TARGET_NAME = {}; TARGETS.forEach(function(t){ TARGET_NAME[t[0]] = t[1]; });
+var PROVINCES = ["北京","天津","河北","山西","内蒙古","辽宁","吉林","黑龙江","上海","江苏","浙江","安徽","福建","江西","山东","河南","湖北","湖南","广东","广西","海南","重庆","四川","贵州","云南","西藏","陕西","甘肃","青海","宁夏","新疆","台湾","香港","澳门"];
+var CITIES = {
+  "北京":["北京"],"天津":["天津"],"上海":["上海"],"重庆":["重庆"],"香港":["香港"],"澳门":["澳门"],
+  "河北":["石家庄","唐山","秦皇岛","邯郸","邢台","保定","张家口","承德","沧州","廊坊","衡水"],
+  "山西":["太原","大同","阳泉","长治","晋城","朔州","晋中","运城","忻州","临汾","吕梁"],
+  "内蒙古":["呼和浩特","包头","乌海","赤峰","通辽","鄂尔多斯","呼伦贝尔","巴彦淖尔","乌兰察布"],
+  "辽宁":["沈阳","大连","鞍山","抚顺","本溪","丹东","锦州","营口","阜新","辽阳","盘锦","铁岭","朝阳","葫芦岛"],
+  "吉林":["长春","吉林","四平","辽源","通化","白山","松原","白城","延边"],
+  "黑龙江":["哈尔滨","齐齐哈尔","鸡西","鹤岗","双鸭山","大庆","伊春","佳木斯","七台河","牡丹江","黑河","绥化"],
+  "江苏":["南京","无锡","徐州","常州","苏州","南通","连云港","淮安","盐城","扬州","镇江","泰州","宿迁"],
+  "浙江":["杭州","宁波","温州","嘉兴","湖州","绍兴","金华","衢州","舟山","台州","丽水"],
+  "安徽":["合肥","芜湖","蚌埠","淮南","马鞍山","淮北","铜陵","安庆","黄山","滁州","阜阳","宿州","六安","亳州","池州","宣城"],
+  "福建":["福州","厦门","莆田","三明","泉州","漳州","南平","龙岩","宁德"],
+  "江西":["南昌","景德镇","萍乡","九江","新余","鹰潭","赣州","吉安","宜春","抚州","上饶"],
+  "山东":["济南","青岛","淄博","枣庄","东营","烟台","潍坊","济宁","泰安","威海","日照","临沂","德州","聊城","滨州","菏泽"],
+  "河南":["郑州","开封","洛阳","平顶山","安阳","鹤壁","新乡","焦作","濮阳","许昌","漯河","三门峡","南阳","商丘","信阳","周口","驻马店"],
+  "湖北":["武汉","黄石","十堰","宜昌","襄阳","鄂州","荆门","孝感","荆州","黄冈","咸宁","随州","恩施"],
+  "湖南":["长沙","株洲","湘潭","衡阳","邵阳","岳阳","常德","张家界","益阳","郴州","永州","怀化","娄底","湘西"],
+  "广东":["广州","深圳","珠海","汕头","佛山","韶关","湛江","肇庆","江门","茂名","惠州","梅州","汕尾","河源","阳江","清远","东莞","中山","潮州","揭阳","云浮"],
+  "广西":["南宁","柳州","桂林","梧州","北海","防城港","钦州","贵港","玉林","百色","贺州","河池","来宾","崇左"],
+  "海南":["海口","三亚","三沙","儋州"],
+  "四川":["成都","自贡","攀枝花","泸州","德阳","绵阳","广元","遂宁","内江","乐山","南充","眉山","宜宾","广安","达州","雅安","巴中","资阳","阿坝","甘孜","凉山"],
+  "贵州":["贵阳","六盘水","遵义","安顺","毕节","铜仁","黔西南","黔东南","黔南"],
+  "云南":["昆明","曲靖","玉溪","保山","昭通","丽江","普洱","临沧","楚雄","红河","文山","西双版纳","大理","德宏","怒江","迪庆"],
+  "西藏":["拉萨","日喀则","昌都","林芝","山南","那曲","阿里"],
+  "陕西":["西安","铜川","宝鸡","咸阳","渭南","延安","汉中","榆林","安康","商洛"],
+  "甘肃":["兰州","嘉峪关","金昌","白银","天水","武威","张掖","平凉","酒泉","庆阳","定西","陇南","临夏","甘南"],
+  "青海":["西宁","海东","海北","黄南","海南","果洛","玉树","海西"],
+  "宁夏":["银川","石嘴山","吴忠","固原","中卫"],
+  "新疆":["乌鲁木齐","克拉玛依","吐鲁番","哈密","昌吉","博尔塔拉","巴音郭楞","阿克苏","克孜勒苏","喀什","和田","伊犁","塔城","阿勒泰"],
+  "台湾":["台北","新北","桃园","台中","台南","高雄","基隆","新竹","嘉义"]
+};
+var QUICK = ["广东","江苏","浙江","山东","河南","四川","湖北","湖南","福建","安徽","北京","上海"];
+
+var state = { platform:"fofa", target:"udpxy", manual:false };
+var historyList = [];
+var $ = function(id){ return document.getElementById(id); };
+
+function escQ(s){ return s.replace(/\\/g,"\\\\").replace(/"/g,'\\"'); }
+function joiner(p){ return p === "fofa" ? " && " : " AND "; }
+
+/* 纯生成函数：opts 缺省时读当前界面 */
+function buildSyntax(platform, target, opts){
+  opts = opts || readOpts();
+  var syntax = CONFIG[platform][target];
+  var j = joiner(platform);
+  if (target === "socks5") {
+    /* 国家维度，地区不参与（原版行为） */
+  } else if (target === "tvh") {
+    if (opts.tvhRegion && opts.province) {
+      syntax += j + (platform === "fofa" ? 'region="' + opts.province + '"' : 'province:"' + opts.province + '"');
+    }
+    if (opts.city) syntax += j + (platform === "fofa" ? 'city="' + escQ(opts.city) + '"' : 'city:"' + escQ(opts.city) + '"');
+  } else {
+    if (!opts.province) {
+      if (!opts.omitRegion) return null; /* 原版：请选择省份 */
+      syntax = syntax.replace(j + (platform === "fofa" ? 'region="{province}"' : 'province:"{province}"'), "");
+    } else {
+      syntax = syntax.replace("{province}", opts.province);
+    }
+    if (opts.city) syntax += j + (platform === "fofa" ? 'city="' + escQ(opts.city) + '"' : 'city:"' + escQ(opts.city) + '"');
+  }
+  if (opts.kw)   syntax += j + (platform === "fofa" ? '"' + escQ(opts.kw) + '"' : 'response:"' + escQ(opts.kw) + '"');
+  if (opts.exKw) syntax += j + (platform === "fofa" ? 'body!="' + escQ(opts.exKw) + '"' : 'NOT response:"' + escQ(opts.exKw) + '"');
+  if (opts.port) syntax += j + (platform === "fofa" ? 'port="' + opts.port + '"' : 'port:"' + opts.port + '"');
+  if (opts.extra) syntax += j + opts.extra;
+  return syntax;
+}
+function readOpts(){
+  var portRaw = $("port").value.trim();
+  var port = "";
+  if (portRaw) {
+    var n = Number(portRaw);
+    if (Number.isInteger(n) && n >= 1 && n <= 65535) port = String(n);
+  }
+  var custom = $("customCity").value.trim().replace(/市$/,"");
+  return {
+    province: $("province").value,
+    city: state.target === "socks5" ? "" : (custom || $("city").value),
+    kw: $("kw").value.trim(),
+    exKw: $("exKw").value.trim(),
+    port: port, portRaw: portRaw,
+    extra: $("extra").value.trim(),
+    omitRegion: $("optOmitRegion").checked,
+    tvhRegion: $("optTvhRegion").checked
+  };
+}
+function advCount(o){
+  return [o.kw, o.exKw, o.port, o.extra].filter(Boolean).length;
+}
+function utf8B64(str){ return btoa(unescape(encodeURIComponent(str))); }
+function searchUrl(platform, text){
+  return URLS[platform] + (platform === "fofa" ? utf8B64(text) : encodeURIComponent(text));
+}
+
+var toastTimer = null;
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 2200);
+}
+function copyText(text, okMsg){
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch(e){}
+    ta.remove();
+    toast(ok ? okMsg : "复制失败，请长按/选中文本手动复制");
+    return ok;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text)
+      .then(function(){ toast(okMsg); return true; })
+      .catch(function(){ return fallback(); });
+  }
+  return Promise.resolve(fallback());
+}
+function download(name, text){
+  var blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  toast("已下载 " + name);
+}
+function addHistory(platform, target, text){
+  if (historyList.length && historyList[0].text === text && historyList[0].platform === platform) return;
+  historyList.unshift({platform:platform, target:target, text:text,
+    time:new Date().toLocaleTimeString("zh-CN",{hour12:false})});
+  if (historyList.length > 50) historyList.pop();
+  renderHistory();
+}
+
+/* ---------- 渲染 ---------- */
+function renderTargets(){
+  var box = $("targetList"); box.innerHTML = "";
+  TARGETS.forEach(function(t){
+    var b = document.createElement("button");
+    b.type = "button"; b.dataset.v = t[0];
+    if (t[0] === state.target) b.className = "on";
+    var name = document.createElement("b"); name.textContent = t[1];
+    var code = document.createElement("code");
+    code.textContent = CONFIG[state.platform][t[0]].replace(' && region="{province}"',"")
+      .replace(' AND province:"{province}"',"");
+    b.appendChild(name); b.appendChild(code);
+    b.addEventListener("click", function(){ state.target = t[0]; state.manual = false; render(); });
+    box.appendChild(b);
+  });
+}
+function renderCities(keep){
+  var prov = $("province").value;
+  var sel = $("city"); var prev = keep ? sel.value : "";
+  sel.innerHTML = "";
+  var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "不限"; sel.appendChild(o0);
+  (CITIES[prov] || []).forEach(function(c){
+    var o = document.createElement("option"); o.value = c; o.textContent = c; sel.appendChild(o);
+  });
+  sel.value = (prev && (CITIES[prov] || []).indexOf(prev) >= 0) ? prev : "";
+}
+function renderQuick(){
+  var box = $("quickProv"); box.innerHTML = "";
+  QUICK.forEach(function(p){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = p;
+    if ($("province").value === p) b.className = "on";
+    b.addEventListener("click", function(){
+      $("province").value = ($("province").value === p) ? "" : p;
+      renderCities(false); state.manual = false; render();
+    });
+    box.appendChild(b);
+  });
+}
+function chip(label, value){
+  var s = document.createElement("span"); s.className = "chip";
+  s.appendChild(document.createTextNode(label + " "));
+  var b = document.createElement("b"); b.textContent = value; s.appendChild(b);
+  return s;
+}
+function render(){
+  var o = readOpts();
+  /* 平台段选 */
+  Array.prototype.forEach.call($("platformSeg").children, function(b){
+    b.classList.toggle("on", b.dataset.v === state.platform);
+  });
+  renderTargets(); renderQuick();
+  /* Socks5 真禁用地区 */
+  var isSocks = state.target === "socks5";
+  $("province").disabled = isSocks;
+  $("city").disabled = isSocks;
+  $("customCity").disabled = isSocks;
+  $("areaHint").textContent = isSocks
+    ? "Socks5 使用国家维度（CN / China），省份、城市不参与生成。"
+    : (state.target === "tvh" && !o.tvhRegion
+        ? "Tvheadend 原版模板不含省份，选城市会追加 city 条件；想带省份去高级条件打开开关。"
+        : "城市跟随省份联动；自定义城市填了优先。");
+  $("portHint").textContent = (o.portRaw && !o.port) ? "端口需为 1–65535 的整数，当前输入未计入语法。" : "";
+
+  var syntax = buildSyntax(state.platform, state.target, o);
+  var needProv = syntax === null;
+  if (!state.manual) $("syntax").value = needProv ? "" : syntax;
+  $("syntax").placeholder = needProv ? "请选择省份（或在高级条件里允许不限省份）" : "";
+  var cur = $("syntax").value.trim();
+  $("charCount").textContent = cur ? cur.length + " 字符" : "暂无语法";
+  $("modifiedBadge").classList.toggle("on", state.manual && !needProv);
+  $("restoreBtn").style.display = state.manual ? "" : "none";
+  $("copyBtn").disabled = !cur;
+  $("openBtn").disabled = !cur;
+  $("dlBtn").disabled = !cur;
+  $("urlHint").textContent = cur
+    ? "前往搜索将打开 " + (state.platform === "fofa" ? "fofa.info（qbase64 编码）" : "quake.360.net")
+    : "";
+
+  /* 摘要 */
+  var sum = $("summary"); sum.innerHTML = "";
+  sum.appendChild(chip("平台", state.platform === "fofa" ? "FOFA" : "360 Quake"));
+  sum.appendChild(chip("目标", TARGET_NAME[state.target]));
+  sum.appendChild(chip("省份", isSocks ? "不适用" : (o.province || "不限")));
+  sum.appendChild(chip("城市", isSocks ? "不适用" : (o.city || "不限")));
+  if (advCount(o)) sum.appendChild(chip("高级条件", advCount(o) + " 项"));
+
+  /* 条件拆解 */
+  var conds = $("conds"); conds.innerHTML = "";
+  if (cur) {
+    var parts = cur.split(state.platform === "fofa" ? /\s*&&\s*/ : /\s+AND\s+/);
+    parts.forEach(function(p, i){
+      if (i) { var j = document.createElement("span"); j.className = "join";
+        j.textContent = state.platform === "fofa" ? "&&" : "AND"; conds.appendChild(j); }
+      var c = document.createElement("span"); c.className = "cond"; c.textContent = p;
+      conds.appendChild(c);
+    });
+  } else {
+    var e = document.createElement("span"); e.className = "hint";
+    e.textContent = "选好省份后这里会拆解每条条件。"; conds.appendChild(e);
+  }
+
+  /* 双平台对照 */
+  var dual = $("dual"); dual.innerHTML = "";
+  ["fofa","quake"].forEach(function(p){
+    var s = buildSyntax(p, state.target, o);
+    var d = document.createElement("div"); d.className = "dual";
+    var head = document.createElement("div"); head.className = "dual-head";
+    var b = document.createElement("b"); b.textContent = p === "fofa" ? "FOFA" : "360 Quake";
+    if (p === state.platform) b.textContent += "（当前）";
+    var sp = document.createElement("span"); sp.className = "sp";
+    var cb = document.createElement("button"); cb.className = "btn small"; cb.type = "button"; cb.textContent = "复制";
+    var ob = document.createElement("button"); ob.className = "btn small"; ob.type = "button"; ob.textContent = "前往搜索";
+    cb.disabled = ob.disabled = !s;
+    cb.addEventListener("click", function(){ copyText(s, "已复制 " + b.textContent.replace("（当前）","") + " 语法"); addHistory(p, state.target, s); });
+    ob.addEventListener("click", function(){ addHistory(p, state.target, s); window.open(searchUrl(p, s), "_blank"); });
+    head.appendChild(b); head.appendChild(sp); head.appendChild(cb); head.appendChild(ob);
+    var code = document.createElement("code"); code.textContent = s || "请选择省份";
+    d.appendChild(head); d.appendChild(code); dual.appendChild(d);
+  });
+
+  /* 高级徽标 */
+  var ab = $("advBadge");
+  ab.style.display = advCount(o) ? "" : "none";
+  ab.textContent = advCount(o);
+
+  renderCombos(o);
+}
+function renderCombos(o){
+  o = o || readOpts();
+  var box = $("comboList"); box.innerHTML = "";
+  TARGETS.forEach(function(t){
+    var s = buildSyntax(state.platform, t[0], o);
+    var d = document.createElement("div"); d.className = "combo";
+    var head = document.createElement("div"); head.className = "combo-head";
+    var b = document.createElement("b"); b.textContent = t[1];
+    var sp = document.createElement("span"); sp.className = "sp";
+    var use = document.createElement("button"); use.className = "btn small"; use.type = "button"; use.textContent = "选用";
+    var cb = document.createElement("button"); cb.className = "btn small"; cb.type = "button"; cb.textContent = "复制";
+    var ob = document.createElement("button"); ob.className = "btn small"; ob.type = "button"; ob.textContent = "前往搜索";
+    cb.disabled = ob.disabled = !s;
+    use.addEventListener("click", function(){ state.target = t[0]; state.manual = false; render(); toast("已切换到 " + t[1]); });
+    cb.addEventListener("click", function(){ copyText(s, "已复制 " + t[1] + " 语法"); addHistory(state.platform, t[0], s); });
+    ob.addEventListener("click", function(){ addHistory(state.platform, t[0], s); window.open(searchUrl(state.platform, s), "_blank"); });
+    head.appendChild(b); head.appendChild(sp); head.appendChild(use); head.appendChild(cb); head.appendChild(ob);
+    var code = document.createElement("code"); code.textContent = s || "请选择省份";
+    d.appendChild(head); d.appendChild(code); box.appendChild(d);
+  });
+}
+function allCombosText(){
+  var o = readOpts();
+  return TARGETS.map(function(t){
+    var s = buildSyntax(state.platform, t[0], o);
+    return "# " + t[1] + "\n" + (s || "（请选择省份）");
+  }).join("\n\n");
+}
+function renderHistory(){
+  var box = $("histList"); box.innerHTML = "";
+  var hb = $("histBadge");
+  hb.style.display = historyList.length ? "" : "none";
+  hb.textContent = historyList.length;
+  $("clearHist").disabled = !historyList.length;
+  if (!historyList.length) {
+    var e = document.createElement("div"); e.className = "empty";
+    e.textContent = "暂无记录，复制或前往搜索后会出现在这里。";
+    box.appendChild(e); return;
+  }
+  historyList.forEach(function(h, i){
+    var d = document.createElement("div"); d.className = "hist";
+    var meta = document.createElement("div"); meta.className = "meta";
+    meta.textContent = (h.platform === "fofa" ? "FOFA" : "360 Quake") + " · " +
+      (TARGET_NAME[h.target] || h.target) + " · " + h.time;
+    var code = document.createElement("code"); code.textContent = h.text;
+    var head = document.createElement("div"); head.className = "combo-head";
+    head.style.marginTop = "8px";
+    var fill = document.createElement("button"); fill.className = "btn small"; fill.type = "button"; fill.textContent = "回填";
+    var cb = document.createElement("button"); cb.className = "btn small"; cb.type = "button"; cb.textContent = "复制";
+    var ob = document.createElement("button"); ob.className = "btn small"; ob.type = "button"; ob.textContent = "前往搜索";
+    var del = document.createElement("button"); del.className = "btn small danger"; del.type = "button"; del.textContent = "删除";
+    fill.addEventListener("click", function(){
+      state.platform = h.platform; state.target = h.target; state.manual = true;
+      render(); $("syntax").value = h.text; render();
+      toast("已回填到左侧语法框");
+    });
+    cb.addEventListener("click", function(){ copyText(h.text, "已复制历史语法"); });
+    ob.addEventListener("click", function(){ window.open(searchUrl(h.platform, h.text), "_blank"); });
+    del.addEventListener("click", function(){ historyList.splice(i, 1); renderHistory(); toast("已删除该条"); });
+    head.appendChild(fill); head.appendChild(cb); head.appendChild(ob); head.appendChild(del);
+    d.appendChild(meta); d.appendChild(code); d.appendChild(head);
+    box.appendChild(d);
+  });
+}
+
+/* ---------- 事件 ---------- */
+Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(tab){
+  tab.addEventListener("click", function(){
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(t){ t.classList.remove("on"); });
+    Array.prototype.forEach.call(document.querySelectorAll(".pane"), function(p){ p.classList.remove("on"); });
+    tab.classList.add("on");
+    $("pane-" + tab.dataset.pane).classList.add("on");
+  });
+});
+Array.prototype.forEach.call($("platformSeg").children, function(b){
+  b.addEventListener("click", function(){ state.platform = b.dataset.v; state.manual = false; render(); });
+});
+$("province").addEventListener("change", function(){ renderCities(false); state.manual = false; render(); });
+$("city").addEventListener("change", function(){ state.manual = false; render(); });
+["customCity","kw","exKw","port","extra"].forEach(function(id){
+  $(id).addEventListener("input", function(){ state.manual = false; render(); });
+});
+["optOmitRegion","optTvhRegion"].forEach(function(id){
+  $(id).addEventListener("change", function(){ state.manual = false; render(); });
+});
+$("syntax").addEventListener("input", function(){ state.manual = true; render(); });
+$("restoreBtn").addEventListener("click", function(){ state.manual = false; render(); toast("已恢复生成结果"); });
+$("copyBtn").addEventListener("click", function(){
+  var cur = $("syntax").value.trim(); if (!cur) return;
+  copyText(cur, "语法已复制"); addHistory(state.platform, state.target, cur);
+});
+$("openBtn").addEventListener("click", function(){
+  var cur = $("syntax").value.trim(); if (!cur) return;
+  addHistory(state.platform, state.target, cur);
+  window.open(searchUrl(state.platform, cur), "_blank");
+});
+$("dlBtn").addEventListener("click", function(){
+  var cur = $("syntax").value.trim(); if (!cur) return;
+  download("iptv-syntax-" + state.platform + "-" + state.target + ".txt", cur + "\n");
+});
+$("resetAdv").addEventListener("click", function(){
+  ["kw","exKw","port","extra"].forEach(function(id){ $(id).value = ""; });
+  state.manual = false; render(); toast("高级条件已清空");
+});
+$("copyAllBtn").addEventListener("click", function(){ copyText(allCombosText(), "已复制全部 6 条语法"); });
+$("dlAllBtn").addEventListener("click", function(){
+  download("iptv-syntax-" + state.platform + "-all.txt", allCombosText() + "\n");
+});
+$("clearHist").addEventListener("click", function(){ historyList = []; renderHistory(); toast("历史已清空"); });
+$("themeBtn").addEventListener("click", function(){
+  var root = document.documentElement;
+  var dark = root.dataset.theme === "dark" ||
+    (!root.dataset.theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  root.dataset.theme = dark ? "light" : "dark";
+  $("themeBtn").textContent = dark ? "深色模式" : "浅色模式";
+});
+
+/* ---------- 初始化 ---------- */
+(function init(){
+  var sel = $("province");
+  var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "不限"; sel.appendChild(o0);
+  PROVINCES.forEach(function(p){
+    var o = document.createElement("option"); o.value = p; o.textContent = p; sel.appendChild(o);
+  });
+  renderCities(false);
+  renderHistory();
+  render();
+})();
+</script>
+</body>
+</html>
