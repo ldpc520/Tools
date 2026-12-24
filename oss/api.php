@@ -398,7 +398,7 @@ $cosCfg = (isset($config['cos']) && is_array($config['cos'])) ? $config['cos'] :
 $r2Cfg = (isset($config['r2']) && is_array($config['r2'])) ? $config['r2'] : [];
 $vercelCfg = (isset($config['vercel']) && is_array($config['vercel'])) ? $config['vercel'] : [];
 define('ALL_BACKENDS', 'oss,cos,r2,vercel');
-define('APP_VERSION', '1.1.0');
+define('APP_VERSION', '1.1.1');
 $appCfg = $config['app'];
 
 // 后端选择：默认取配置 [app] default_backend（设置界面可改），页面切换存于会话

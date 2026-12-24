@@ -647,7 +647,6 @@ if (!oss_is_logged_in($config)) {
                 </span>
             </span>
             <button class="btn btn-s" onclick="saveFile()">保存</button>
-            <button class="btn btn-o" onclick="refreshList()">刷新</button>
             <input type="file" id="uploadInput" multiple style="display:none;" onchange="uploadFiles(this.files); this.value='';">
             <input type="file" id="uploadDirInput" webkitdirectory style="display:none;" onchange="uploadFiles(this.files); this.value='';">
         </div>
@@ -873,7 +872,7 @@ if (!oss_is_logged_in($config)) {
             <div class="set-sec" data-sec="upgrade">
                 <button type="button" class="set-head" onclick="toggleSetSec('upgrade')">在线升级<span class="chev">▾</span></button>
                 <div class="set-body">
-                <p class="sub">当前版本 <b id="upCurVer">v1.1.0</b>。点「检查更新」从仓库拉取最新版本信息，有新版时可一键升级：自动下载升级包、校验、备份旧文件到 data/backups/ 后覆盖 4 个 PHP 文件，不动 data/config.ini 和你的数据。</p>
+                <p class="sub">当前版本 <b id="upCurVer">v1.1.1</b>。点「检查更新」从仓库拉取最新版本信息，有新版时可一键升级：自动下载升级包、校验、备份旧文件到 data/backups/ 后覆盖 4 个 PHP 文件，不动 data/config.ini 和你的数据。</p>
                 <div class="set-actions">
                     <button class="btn btn-o" id="upCheckBtn" onclick="checkUpgrade()">检查更新</button>
                     <button class="btn btn-p" id="upDoBtn" onclick="doUpgrade()" style="display:none;">立即升级</button>
