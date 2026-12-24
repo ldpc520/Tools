@@ -1,5 +1,5 @@
 {
-  "version": "1.1.1",
+  "version": "1.1.2",
   "url": "https://gh-proxy.com/https://github.com/ldpc520/Tools/archive/refs/heads/main.zip",
-  "notes": "去掉刷新按钮（直接刷新网页即可）"
+  "notes": "登录后自动检测一次更新，有新版时设置按钮显示「新版」徽标并提示"
 }

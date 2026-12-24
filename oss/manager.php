@@ -664,7 +664,7 @@ if (!oss_is_logged_in($config)) {
                 <option value="r2">Cloudflare R2</option>
                 <option value="vercel">Vercel Blob</option>
             </select>
-            <button class="btn btn-o" onclick="openSettings()" title="填写对象存储信息、修改密码">设置</button>
+            <button class="btn btn-o" id="settingsBtn" onclick="openSettings()" title="填写对象存储信息、修改密码">设置<span id="upBadge" style="display:none;background:#e53935;color:#fff;border-radius:99px;padding:0 6px;margin-left:5px;font-size:11px;">新版</span></button>
             <button class="btn btn-d" onclick="logout()">退出</button>
             <button class="btn btn-o" id="themebtn" onclick="toggleTheme()" title="切换主题">🌙</button>
         </div>
@@ -872,7 +872,7 @@ if (!oss_is_logged_in($config)) {
             <div class="set-sec" data-sec="upgrade">
                 <button type="button" class="set-head" onclick="toggleSetSec('upgrade')">在线升级<span class="chev">▾</span></button>
                 <div class="set-body">
-                <p class="sub">当前版本 <b id="upCurVer">v1.1.1</b>。点「检查更新」从仓库拉取最新版本信息，有新版时可一键升级：自动下载升级包、校验、备份旧文件到 data/backups/ 后覆盖 4 个 PHP 文件，不动 data/config.ini 和你的数据。</p>
+                <p class="sub">当前版本 <b id="upCurVer">v1.1.2</b>。点「检查更新」从仓库拉取最新版本信息，有新版时可一键升级：自动下载升级包、校验、备份旧文件到 data/backups/ 后覆盖 4 个 PHP 文件，不动 data/config.ini 和你的数据。</p>
                 <div class="set-actions">
                     <button class="btn btn-o" id="upCheckBtn" onclick="checkUpgrade()">检查更新</button>
                     <button class="btn btn-p" id="upDoBtn" onclick="doUpgrade()" style="display:none;">立即升级</button>
@@ -1306,6 +1306,7 @@ if (!oss_is_logged_in($config)) {
                 if (needsSetup) { await openSettings(true); return; }
                 await syncBackend();
                 if (await refreshList()) await restoreLastFile();
+                autoCheckUpgrade(); // 登录后自动检测一次更新，有新版提示
             } catch (e) {
                 // 初始化异常留在本页提示，不再无条件跳登录页（防循环）
                 showFatalBanner('⚠️ 页面初始化失败：' + (e && e.message ? e.message : e));
@@ -1744,6 +1745,24 @@ if (!oss_is_logged_in($config)) {
             } catch (e) { toast(errMsg(e), 'r'); }
         }
         // ============ 在线升级 ============
+        // 登录后自动检测一次：有新版时设置按钮亮「新版」徽标 + toast 提示
+        async function autoCheckUpgrade() {
+            try {
+                const fd = new FormData(); fd.append('action', 'upgradeCheck');
+                const r = await postApi(fd);
+                if (r.code === 200 && r.data.hasUpdate) {
+                    document.getElementById('upBadge').style.display = '';
+                    document.getElementById('upCurVer').textContent = 'v' + r.data.current;
+                    const st = document.getElementById('upStatus');
+                    st.textContent = `发现新版本 v${r.data.latest}` + (r.data.notes ? '：' + r.data.notes : '');
+                    st.className = 'test-status ok';
+                    const doBtn = document.getElementById('upDoBtn');
+                    doBtn.style.display = '';
+                    doBtn.textContent = '立即升级到 v' + r.data.latest;
+                    toast(`发现新版本 v${r.data.latest}，到「设置 → 在线升级」更新`, 'b');
+                }
+            } catch (e) { /* 自动检测失败静默，不打扰使用 */ }
+        }
         async function checkUpgrade() {
             const st = document.getElementById('upStatus');
             const doBtn = document.getElementById('upDoBtn');
