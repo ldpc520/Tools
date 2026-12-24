@@ -398,7 +398,7 @@ $cosCfg = (isset($config['cos']) && is_array($config['cos'])) ? $config['cos'] :
 $r2Cfg = (isset($config['r2']) && is_array($config['r2'])) ? $config['r2'] : [];
 $vercelCfg = (isset($config['vercel']) && is_array($config['vercel'])) ? $config['vercel'] : [];
 define('ALL_BACKENDS', 'oss,cos,r2,vercel');
-define('APP_VERSION', '1.1.2');
+define('APP_VERSION', '1.1.3');
 $appCfg = $config['app'];
 
 // 后端选择：默认取配置 [app] default_backend（设置界面可改），页面切换存于会话
@@ -2450,11 +2450,12 @@ function doUpgradeDo() {
         sendJson(200, '已是最新版本 v' . APP_VERSION);
     }
     // 升级包多源兜底：清单 url 优先，其次 gh-proxy / GitHub / Gitee 仓库包
+    // 优先级：Gitee 优先，其次清单 url / gh-proxy / GitHub
     $sources = array_filter([
+        'https://gitee.com/ldtv/tools/repository/archive/main.zip',
         (string)($m['url'] ?? ''),
         'https://gh-proxy.com/https://github.com/ldpc520/Tools/archive/refs/heads/main.zip',
         'https://github.com/ldpc520/Tools/archive/refs/heads/main.zip',
-        'https://gitee.com/ldtv/tools/repository/archive/main.zip',
     ]);
     $zipBody = null;
     foreach ($sources as $url) {
