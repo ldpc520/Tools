@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>登录界面六式演示</title>
+<style>
+:root{
+  --green:#20a53a; --green-dark:#17802c; --green-soft:#e8f5eb; --green-soft2:#f0f8f1;
+  --bg:#f2f5f2; --card:#fff; --stage:#edf3ed; --ink:#1e2a20; --muted:#64736a;
+  --line:#dde6de; --input:#fff; --shadow:0 10px 30px rgba(24,60,34,.10);
+  --thumb1:linear-gradient(135deg,#20a53a,#7bc47f); --thumb2:linear-gradient(135deg,#0e7c86,#5bb8b0);
+  --thumb3:linear-gradient(135deg,#e08a1e,#f2c14e); --thumb4:linear-gradient(135deg,#2f6fb2,#7fb2dd);
+  --thumb5:linear-gradient(135deg,#3a7d44,#a8c686); --thumb6:linear-gradient(135deg,#c2543a,#e89b7a);
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#111613; --card:#1a201b; --stage:#151b16; --ink:#e8f0e9; --muted:#9db0a2;
+    --line:#2c382e; --input:#121712; --green-soft:#1d3323; --green-soft2:#1a2c1f;
+    --shadow:0 10px 30px rgba(0,0,0,.35); }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button{font:inherit;cursor:pointer;min-height:36px}
+input{font:inherit;min-height:38px}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 56px}
+
+/* ---------- intro ---------- */
+.intro{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.intro h1{margin:0;font-size:30px;letter-spacing:.02em}
+.intro h1 .accent{color:var(--green)}
+.intro p{margin:8px 0 0;color:var(--muted);font-size:14.5px;line-height:1.65;max-width:640px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 22px}
+.chips a{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;min-height:36px;border:1px solid var(--green);
+  border-radius:6px;background:var(--card);color:var(--green);text-decoration:none;font-size:13.5px;font-weight:600;
+  transition:background .25s,color .25s}
+.chips a:hover{background:var(--green);color:#fff}
+.chips a b{font-variant-numeric:tabular-nums;font-weight:700}
+
+/* ---------- buttons (宝塔绿:白底绿描边,悬停反转) ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 16px;
+  border:1px solid var(--green);border-radius:6px;background:var(--card);color:var(--green);
+  font-size:14px;font-weight:600;line-height:1.3;transition:background .25s,color .25s,transform .2s}
+.btn:hover{background:var(--green);color:#fff}
+.btn:active{transform:scale(.97)}
+.btn.solid{background:var(--card);color:var(--green);font-weight:700}
+.btn.solid:hover{background:var(--green);color:#fff}
+.btn.small{padding:5px 12px;font-size:13px}
+.btn.ghost{border-color:var(--line);color:var(--muted)}
+.btn.ghost:hover{border-color:var(--green);background:var(--green);color:#fff}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;
+  border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--muted);
+  transition:background .25s,color .25s,border-color .25s}
+.icon-btn:hover{border-color:var(--green);background:var(--green);color:#fff}
+.icon-btn svg{width:16px;height:16px}
+
+/* ---------- section cards ---------- */
+.demo{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);
+  padding:22px;margin-bottom:22px;scroll-margin-top:16px}
+.demo-head{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-start;justify-content:space-between;margin-bottom:6px}
+.demo-title{display:flex;gap:13px;align-items:flex-start;min-width:0}
+.num{flex:none;width:40px;height:40px;border-radius:10px;background:var(--green);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.demo-title h2{margin:1px 0 3px;font-size:20px}
+.scene{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55}
+.hint{margin:10px 0 14px;font-size:13px;color:var(--green-dark);background:var(--green-soft2);
+  border:1px solid var(--line);border-radius:6px;padding:8px 12px;line-height:1.55}
+@media (prefers-color-scheme:dark){.hint{color:#8fd79c}}
+.stage{position:relative;background:var(--stage);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stage-pad{padding:20px}
+.stage-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+  padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+.stage-bar .brand{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+.brand-dot{width:22px;height:22px;border-radius:6px;background:var(--green);color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+
+/* ---------- forms ---------- */
+.login-form{display:flex;flex-direction:column;gap:12px}
+.login-form h3{margin:0;font-size:18px}
+.login-form .sub{margin:-6px 0 2px;color:var(--muted);font-size:13px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:13px;font-weight:600;color:var(--muted)}
+.field input{width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:6px;
+  background:var(--input);color:var(--ink);outline:none;transition:border-color .2s,box-shadow .2s}
+.field input:focus{border-color:var(--green);box-shadow:0 0 0 3px var(--green-soft)}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:64px}
+.pw-toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-height:32px;padding:4px 9px;
+  border:0;border-radius:5px;background:transparent;color:var(--green);font-size:12.5px;font-weight:600}
+.pw-toggle:hover{background:var(--green-soft)}
+.form-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+.link-btn{border:0;background:none;color:var(--green);font-size:13px;padding:6px 2px;min-height:32px}
+.link-btn:hover{text-decoration:underline}
+.form-msg{display:none;font-size:13px;color:var(--green-dark);background:var(--green-soft);
+  border-radius:6px;padding:8px 11px;line-height:1.5}
+@media (prefers-color-scheme:dark){.form-msg{color:#8fd79c}}
+.form-msg.show{display:block;animation:fadeUp .3s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- 1 整页分屏 ---------- */
+.split{display:grid;grid-template-columns:1.12fr .88fr;min-height:380px}
+.split.closed{grid-template-columns:1fr}
+.split-left{padding:26px;background:linear-gradient(150deg,var(--green-soft),var(--stage) 70%);
+  display:flex;flex-direction:column;gap:16px;justify-content:center}
+.split-left h3{margin:0;font-size:21px;line-height:1.4}
+.split-left p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
+.mock-chart{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.mock-chart .mc-head{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.mock-chart .mc-head b{color:var(--ink)}
+.bars{display:flex;align-items:flex-end;gap:8px;height:74px}
+.bars i{flex:1;border-radius:4px 4px 0 0;background:var(--green);opacity:.85;transform-origin:bottom}
+.bars i:nth-child(2n){opacity:.45}
+.split-stats{display:flex;gap:22px;flex-wrap:wrap}
+.split-stats div b{display:block;font-size:19px;color:var(--green-dark);font-variant-numeric:tabular-nums}
+@media (prefers-color-scheme:dark){.split-stats div b{color:#8fd79c}}
+.split-stats div span{font-size:12px;color:var(--muted)}
+.split-right{padding:26px;background:var(--card);display:flex;flex-direction:column;justify-content:center;position:relative}
+.split.closed .split-right{display:none}
+.split .split-left{animation:slideL .35s ease both}
+.split .split-right{animation:slideR .35s ease both}
+.split.replay .split-left,.split.replay .split-right{animation:none}
+@keyframes slideL{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+@keyframes slideR{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
+.split-close{position:absolute;top:12px;right:12px}
+.split-open-row{display:none;padding:0 26px 24px;background:linear-gradient(150deg,var(--green-soft),var(--stage) 70%)}
+.split.closed + .split-open-row{display:block}
+
+/* ---------- 2 居中弹窗 ---------- */
+.material-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.material{border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.material .thumb{height:72px}
+.material .meta{padding:8px 10px;font-size:12.5px;display:flex;justify-content:space-between;gap:6px}
+.material .meta span{color:var(--muted)}
+.modal-mask[hidden]{display:none}
+.modal-mask{position:fixed;inset:0;z-index:60;background:rgba(18,30,20,.48);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;padding:18px;
+  opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.modal-mask.open{opacity:1;visibility:visible}
+.modal-card{width:min(380px,100%);background:var(--card);border-radius:16px;padding:28px 26px 24px;
+  box-shadow:0 24px 60px rgba(10,30,16,.35);position:relative;
+  transform:translateY(18px) scale(.96);opacity:0;transition:transform .32s cubic-bezier(.2,.9,.3,1.15),opacity .3s}
+.modal-mask.open .modal-card{transform:none;opacity:1}
+.modal-close{position:absolute;top:12px;right:12px}
+
+/* ---------- 3 侧边抽屉 ---------- */
+.flight-list{display:flex;flex-direction:column;gap:10px;padding:18px;max-width:560px}
+.flight{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+  display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}
+.flight .route{font-weight:700;font-size:15px}
+.flight .time{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.flight .price{color:var(--green-dark);font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+@media (prefers-color-scheme:dark){.flight .price{color:#8fd79c}}
+.flight .price small{font-size:12px;font-weight:600;color:var(--muted)}
+.drawer-mask{position:absolute;inset:0;background:rgba(18,30,20,.28);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s;z-index:4}
+.drawer-mask.open{opacity:1;visibility:visible}
+.drawer{position:absolute;top:0;right:0;bottom:0;z-index:5;width:min(340px,88%);
+  background:var(--card);border-left:1px solid var(--line);box-shadow:-14px 0 34px rgba(24,60,34,.16);
+  padding:24px 22px;transform:translateX(105%);transition:transform .35s cubic-bezier(.25,.9,.3,1);
+  display:flex;flex-direction:column;justify-content:center}
+.drawer.open{transform:none}
+.drawer-close{position:absolute;top:12px;right:12px}
+.drawer .order-note{font-size:12.5px;color:var(--muted);background:var(--green-soft2);
+  border:1px solid var(--line);border-radius:6px;padding:8px 11px;line-height:1.55;margin-top:14px}
+
+/* ---------- 4 按钮展开 ---------- */
+.fake-nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);position:relative;z-index:6}
+.fake-nav .brand{font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px}
+.fake-nav nav{display:flex;gap:4px;flex-wrap:wrap}
+.fake-nav nav span{padding:7px 10px;font-size:13.5px;color:var(--muted);border-radius:6px}
+.fake-nav nav span.on{color:var(--green);font-weight:700;background:var(--green-soft2)}
+.fake-nav .spacer{flex:1}
+.expand-panel{position:absolute;top:calc(100% + 8px);right:14px;width:min(320px,calc(100vw - 70px));
+  background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);
+  padding:20px;transform-origin:top right;transform:translateY(-8px) scale(.97);opacity:0;visibility:hidden;
+  transition:transform .28s cubic-bezier(.25,.9,.3,1.1),opacity .25s,visibility .28s}
+.expand-panel.open{transform:none;opacity:1;visibility:visible}
+.expand-body{padding:22px}
+.expand-body h3{margin:0 0 6px;font-size:17px}
+.expand-body p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.7;max-width:560px}
+.expand-cards{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.expand-cards div{flex:1 1 140px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.expand-cards b{display:block;font-size:18px;color:var(--green-dark);font-variant-numeric:tabular-nums}
+@media (prefers-color-scheme:dark){.expand-cards b{color:#8fd79c}}
+.expand-cards span{font-size:12.5px;color:var(--muted)}
+
+/* ---------- 5 卡墙让位 ---------- */
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:18px}
+.wall-card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;will-change:transform}
+.wall-card .thumb{height:86px;position:relative}
+.wall-card .thumb em{position:absolute;left:10px;bottom:8px;font-style:normal;color:#fff;font-size:12px;font-weight:700;
+  background:rgba(15,35,20,.45);padding:2px 8px;border-radius:999px}
+.wall-card .meta{padding:10px 12px}
+.wall-card .meta b{display:block;font-size:14px;margin-bottom:2px}
+.wall-card .meta span{font-size:12.5px;color:var(--muted)}
+.wall-login{grid-column:span 2;background:var(--card);border:1.5px solid var(--green);border-radius:10px;
+  padding:18px 20px;position:relative;display:none}
+.wall-login.show{display:block}
+.wall-login.pop{animation:wallPop .35s cubic-bezier(.2,.9,.3,1.12) both}
+@keyframes wallPop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+.wall-login .login-form{gap:10px}
+.wall-login .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wall-close{position:absolute;top:10px;right:10px}
+
+/* ---------- 6 标签切换 ---------- */
+.tabs-stage{display:flex;justify-content:center;padding:26px 18px}
+.tabs-card{width:min(400px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;
+  box-shadow:var(--shadow);padding:22px 24px 24px}
+.tab-bar{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--stage);
+  border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:20px}
+.tab-pill{position:absolute;top:4px;left:4px;width:calc(50% - 4px);height:calc(100% - 8px);
+  background:var(--green);border-radius:999px;transition:transform .32s cubic-bezier(.3,1.2,.4,1)}
+.tab-bar.register .tab-pill{transform:translateX(100%)}
+.tab-btn{position:relative;z-index:1;border:0;background:none;padding:8px;font-size:14.5px;font-weight:700;
+  color:var(--muted);border-radius:999px;transition:color .25s}
+.tab-btn.on{color:#fff}
+.tab-forms{display:grid}
+.tab-form{grid-area:1/1;opacity:0;visibility:hidden;transform:translateX(14px);
+  transition:opacity .28s,transform .28s,visibility .28s}
+.tab-form.on{opacity:1;visibility:visible;transform:none}
+.tab-form.from-left{transform:translateX(-14px)}
+.tab-form.on.from-left{transform:none}
+
+/* ---------- footer / toast ---------- */
+.footer{text-align:center;padding:10px 0 6px}
+.footer p{color:var(--muted);font-size:13.5px;line-height:1.7;margin:0 0 14px}
+.toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translate(-50%,16px);z-index:80;background:#17351f;color:#eaf6ec;font-size:13.5px;font-weight:600;
+  padding:11px 18px;border-radius:999px;box-shadow:0 12px 30px rgba(10,30,16,.35);
+  opacity:0;visibility:hidden;transition:opacity .28s,transform .28s,visibility .28s;max-width:calc(100vw - 36px);text-align:center}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+
+@media (max-width:720px){
+  .wrap{padding:20px 12px 48px}
+  .intro h1{font-size:25px}
+  .demo{padding:16px 14px}
+  .split{grid-template-columns:1fr;min-height:0}
+  .split-left{padding:20px}
+  .split-right{padding:20px}
+  .material-grid{grid-template-columns:repeat(2,1fr)}
+  .wall{grid-template-columns:repeat(2,1fr);gap:10px;padding:14px}
+  .wall-login{grid-column:span 2}
+  .wall-login .fields{grid-template-columns:1fr}
+  .flight-list{padding:14px}
+  .stage-pad{padding:16px}
+  .expand-panel{right:10px}
+  .fake-nav{gap:8px 10px}
+  .fake-nav .brand{order:1}
+  .fake-nav .spacer{display:none}
+  .fake-nav #expandBtn{order:2;margin-left:auto}
+  .fake-nav nav{order:3;flex-basis:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="intro">
+    <div>
+      <h1>登录界面<span class="accent">六式</span>演示</h1>
+      <p>六种登录界面的布局与动效，宝塔绿风格。每一式都能在演示框里真实打开、关闭，表单可填可提交（演示用，不发请求）；看中哪式，复制它的提示词发给 AI 就能生成对应效果。</p>
+    </div>
+    <button class="btn solid" type="button" data-copy-all>复制全部 6 条提示词</button>
+  </header>
+
+  <nav class="chips" aria-label="六式导航">
+    <a href="#demo1"><b>01</b>整页分屏</a>
+    <a href="#demo2"><b>02</b>居中弹窗</a>
+    <a href="#demo3"><b>03</b>侧边抽屉</a>
+    <a href="#demo4"><b>04</b>按钮展开</a>
+    <a href="#demo5"><b>05</b>卡墙让位</a>
+    <a href="#demo6"><b>06</b>标签切换</a>
+  </nav>
+
+  <!-- ============ 1 整页分屏 ============ -->
+  <section class="demo" id="demo1">
+    <div class="demo-head">
+      <div class="demo-title">
+        <div class="num">01</div>
+        <div>
+          <h2>整页分屏</h2>
+          <p class="scene">左右两栏：左展示产品、右登录表单，动画不遮挡输入框。适合设计工具、创作平台类产品。</p>
+        </div>
+      </div>
+      <button class="btn small" type="button" data-copy="0">复制提示词</button>
+    </div>
+    <p class="hint">操作：点表单右上角 × 收起，左侧产品区占满整行；再点「进入登录」重新分屏入场。手机上自动上下堆叠。</p>
+    <div class="stage">
+      <div class="split" id="splitBox">
+        <div class="split-left">
+          <h3>风语轮迹创作台<br>把每一次骑行，排成一页作品</h3>
+          <p>路线、海拔、照片一键成册。登录后同步你的骑行记录与相册，在任何设备上继续编辑。</p>
+          <div class="mock-chart" aria-hidden="true">
+            <div class="mc-head"><b>本周骑行里程</b><span>单位 km</span></div>
+            <div class="bars">
+              <i style="height:38%"></i><i style="height:55%"></i><i style="height:30%"></i><i style="height:72%"></i>
+              <i style="height:48%"></i><i style="height:92%"></i><i style="height:64%"></i>
+            </div>
+          </div>
+          <div class="split-stats">
+            <div><b>1,284</b><span>累计公里</span></div>
+            <div><b>46</b><span>骑行路线</span></div>
+            <div><b>312</b><span>沿途照片</span></div>
+          </div>
+        </div>
+        <div class="split-right">
+          <button class="icon-btn split-close" type="button" id="splitClose" aria-label="收起登录表单">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+          </button>
+          <form class="login-form" data-demo-form>
+            <h3>欢迎回来</h3>
+            <p class="sub">登录风语轮迹创作台</p>
+            <div class="field"><label for="f1-email">邮箱</label>
+              <input id="f1-email" type="email" placeholder="you@example.com" autocomplete="email" required></div>
+            <div class="field"><label for="f1-pw">密码</label>
+              <div class="pw-wrap"><input id="f1-pw" type="password" placeholder="请输入密码" autocomplete="current-password" required>
+              <button class="pw-toggle" type="button" data-pw="f1-pw">显示</button></div></div>
+            <div class="form-row"><span></span><button class="link-btn" type="button" data-forgot>忘记密码？</button></div>
+            <button class="btn solid" type="submit">登 录</button>
+            <div class="form-msg" role="status"></div>
+          </form>
+        </div>
+      </div>
+      <div class="split-open-row">
+        <button class="btn solid" type="button" id="splitOpen">进入登录</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2 居中弹窗 ============ -->
+  <section class="demo" id="demo2">
+    <div class="demo-head">
+      <div class="demo-title">
+        <div class="num">02</div>
+        <div>
+          <h2>居中弹窗</h2>
+          <p class="scene">背景压暗模糊，中间弹出圆角登录卡片。适合素材站、资源下载类产品。</p>
+        </div>
+      </div>
+      <button class="btn small" type="button" data-copy="1">复制提示词</button>
+    </div>
+    <p class="hint">操作：点任意素材的「下载」或右上角按钮弹出登录卡；点遮罩、按 Esc 或 × 关闭。</p>
+    <div class="stage">
+      <div class="stage-bar">
+        <span class="brand"><span class="brand-dot">素</span>绿叶素材站</span>
+        <button class="btn small" type="button" data-open-modal>登录 / 注册</button>
+      </div>
+      <div class="stage-pad">
+        <div class="material-grid" id="materialGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3 侧边抽屉 ============ -->
+  <section class="demo" id="demo3">
+    <div class="demo-head">
+      <div class="demo-title">
+        <div class="num">03</div>
+        <div>
+          <h2>侧边抽屉</h2>
+          <p class="scene">表单从右侧滑入，左侧内容保留可核对。适合电商、票务类产品，如订机票时同时看航班和票价。</p>
+        </div>
+      </div>
+      <button class="btn small" type="button" data-copy="2">复制提示词</button>
+    </div>
+    <p class="hint">操作：点某个航班的「预订」或右上角按钮，抽屉从右侧滑入，左侧航班列表不被遮住；点遮罩、按 Esc 或 × 收回。</p>
+    <div class="stage" id="drawerStage">
+      <div class="stage-bar">
+        <span class="brand"><span class="brand-dot">票</span>出行票务 · 上海 → 成都</span>
+        <button class="btn small" type="button" data-open-drawer>登录预订</button>
+      </div>
+      <div class="flight-list" id="flightList"></div>
+      <div class="drawer-mask" id="drawerMask"></div>
+      <aside class="drawer" id="drawer" aria-label="登录抽屉">
+        <button class="icon-btn drawer-close" type="button" id="drawerClose" aria-label="关闭抽屉">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+        </button>
+        <form class="login-form" data-demo-form>
+          <h3>登录后预订</h3>
+          <p class="sub" id="drawerSub">选择航班后，票价在左侧实时核对</p>
+          <div class="field"><label for="f3-email">邮箱</label>
+            <input id="f3-email" type="email" placeholder="you@example.com" autocomplete="email" required></div>
+          <div class="field"><label for="f3-pw">密码</label>
+            <div class="pw-wrap"><input id="f3-pw" type="password" placeholder="请输入密码" autocomplete="current-password" required>
+            <button class="pw-toggle" type="button" data-pw="f3-pw">显示</button></div></div>
+          <button class="btn solid" type="submit">登 录</button>
+          <div class="form-msg" role="status"></div>
+        </form>
+        <p class="order-note">抽屉打开时左侧航班与票价始终可见，登录途中也能回头核对，不用关掉重选。</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ 4 按钮展开 ============ -->
+  <section class="demo" id="demo4">
+    <div class="demo-head">
+      <div class="demo-title">
+        <div class="num">04</div>
+        <div>
+          <h2>按钮展开</h2>
+          <p class="scene">顶部导航的登录按钮向下展开表单，收起不占空间。适合个人主页、工具类产品。</p>
+        </div>
+      </div>
+      <button class="btn small" type="button" data-copy="3">复制提示词</button>
+    </div>
+    <p class="hint">操作：点导航栏右上角「登录」向下展开；再点一次、点面板外或按 Esc 收起，页面内容纹丝不动。</p>
+    <div class="stage" id="expandStage">
+      <div class="fake-nav">
+        <span class="brand"><span class="brand-dot">风</span>风语轮迹</span>
+        <nav><span class="on">首页</span><span>骑行记录</span><span>相册</span><span>工具箱</span></nav>
+        <span class="spacer"></span>
+        <button class="btn small" type="button" id="expandBtn" aria-expanded="false">登录</button>
+        <div class="expand-panel" id="expandPanel">
+          <form class="login-form" data-demo-form>
+            <h3>站长登录</h3>
+            <div class="field"><label for="f4-email">邮箱</label>
+              <input id="f4-email" type="email" placeholder="you@example.com" autocomplete="email" required></div>
+            <div class="field"><label for="f4-pw">密码</label>
+              <div class="pw-wrap"><input id="f4-pw" type="password" placeholder="请输入密码" autocomplete="current-password" required>
+              <button class="pw-toggle" type="button" data-pw="f4-pw">显示</button></div></div>
+            <button class="btn solid" type="submit">登 录</button>
+            <div class="form-msg" role="status"></div>
+          </form>
+        </div>
+      </div>
+      <div class="expand-body">
+        <h3>沿着风的方向，记录每一次出发</h3>
+        <p>这是个人主页的内容区。登录表单从导航按钮向下展开、悬浮在内容之上，收起后不留任何占位，阅读完全不受打扰。</p>
+        <div class="expand-cards">
+          <div><b>128 km</b><span>最长单日骑行</span></div>
+          <div><b>46 条</b><span>已发布路线</span></div>
+          <div><b>4 季</b><span>四季骑行专题</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5 卡墙让位 ============ -->
+  <section class="demo" id="demo5">
+    <div class="demo-head">
+      <div class="demo-title">
+        <div class="num">05</div>
+        <div>
+          <h2>卡墙让位</h2>
+          <p class="scene">作品墙布局，点击登录后卡片滑动重排，为登录框腾出位置。适合作品墙、社区类产品。</p>
+        </div>
+      </div>
+      <button class="btn small" type="button" data-copy="4">复制提示词</button>
+    </div>
+    <p class="hint">操作：点「登录发布作品」，卡片自动滑动让位、登录框嵌入墙中；点登录框右上角 ×，卡片滑回原位。</p>
+    <div class="stage">
+      <div class="stage-bar">
+        <span class="brand"><span class="brand-dot">墙</span>骑行作品墙</span>
+        <button class="btn small" type="button" id="wallBtn" aria-expanded="false">登录发布作品</button>
+      </div>
+      <div class="wall" id="wall">
+        <div class="wall-login" id="wallLogin">
+          <button class="icon-btn wall-close" type="button" id="wallClose" aria-label="关闭登录框">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+          </button>
+          <form class="login-form" data-demo-form>
+            <h3>登录后发布你的路线</h3>
+            <div class="fields">
+              <div class="field"><label for="f5-email">邮箱</label>
+                <input id="f5-email" type="email" placeholder="you@example.com" autocomplete="email" required></div>
+              <div class="field"><label for="f5-pw">密码</label>
+                <div class="pw-wrap"><input id="f5-pw" type="password" placeholder="请输入密码" autocomplete="current-password" required>
+                <button class="pw-toggle" type="button" data-pw="f5-pw">显示</button></div></div>
+            </div>
+            <div class="form-row">
+              <button class="btn solid" type="submit">登 录</button>
+              <button class="link-btn" type="button" data-forgot>忘记密码？</button>
+            </div>
+            <div class="form-msg" role="status"></div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6 标签切换 ============ -->
+  <section class="demo" id="demo6">
+    <div class="demo-head">
+      <div class="demo-title">
+        <div class="num">06</div>
+        <div>
+          <h2>标签切换</h2>
+          <p class="scene">顶部「登录 / 注册」双标签切换表单，圆角卡片设计。适合兼顾新老用户的 APP。</p>
+        </div>
+      </div>
+      <button class="btn small" type="button" data-copy="5">复制提示词</button>
+    </div>
+    <p class="hint">操作：点「注册 / 登录」标签，绿色高亮如水滴滑到目标项，表单随之左右滑入切换。</p>
+    <div class="stage">
+      <div class="tabs-stage">
+        <div class="tabs-card">
+          <div class="tab-bar" id="tabBar" role="tablist" aria-label="登录注册切换">
+            <div class="tab-pill" aria-hidden="true"></div>
+            <button class="tab-btn on" type="button" role="tab" aria-selected="true" data-tab="login">登录</button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="register">注册</button>
+          </div>
+          <div class="tab-forms">
+            <form class="login-form tab-form on" id="tabLogin" data-demo-form data-success="登录成功（演示），欢迎回来。">
+              <div class="field"><label for="f6-email">邮箱</label>
+                <input id="f6-email" type="email" placeholder="you@example.com" autocomplete="email" required></div>
+              <div class="field"><label for="f6-pw">密码</label>
+                <div class="pw-wrap"><input id="f6-pw" type="password" placeholder="请输入密码" autocomplete="current-password" required>
+                <button class="pw-toggle" type="button" data-pw="f6-pw">显示</button></div></div>
+              <div class="form-row"><span></span><button class="link-btn" type="button" data-forgot>忘记密码？</button></div>
+              <button class="btn solid" type="submit">登 录</button>
+              <div class="form-msg" role="status"></div>
+            </form>
+            <form class="login-form tab-form" id="tabRegister" data-demo-form data-success="注册成功（演示），账号已创建。">
+              <div class="field"><label for="f6-name">昵称</label>
+                <input id="f6-name" type="text" placeholder="给自己起个名字" autocomplete="nickname" required></div>
+              <div class="field"><label for="f6-remail">邮箱</label>
+                <input id="f6-remail" type="email" placeholder="you@example.com" autocomplete="email" required></div>
+              <div class="field"><label for="f6-rpw">设置密码</label>
+                <div class="pw-wrap"><input id="f6-rpw" type="password" placeholder="至少 8 位" autocomplete="new-password" required>
+                <button class="pw-toggle" type="button" data-pw="f6-rpw">显示</button></div></div>
+              <button class="btn solid" type="submit">创建账号</button>
+              <div class="form-msg" role="status"></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>六式提示词可直接复制给 AI 生成对应效果；配色按钮统一宝塔绿，动效 200–400ms、只用 transform / opacity。</p>
+    <button class="btn solid" type="button" data-copy-all>复制全部 6 条提示词</button>
+  </footer>
+</div>
+
+<!-- 居中弹窗(全屏遮罩) -->
+<div class="modal-mask" id="modalMask" role="dialog" aria-modal="true" aria-label="登录弹窗" hidden>
+  <div class="modal-card">
+    <button class="icon-btn modal-close" type="button" id="modalClose" aria-label="关闭弹窗">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+    </button>
+    <form class="login-form" data-demo-form>
+      <h3>登录绿叶素材站</h3>
+      <p class="sub">登录后即可下载高清原图与源文件</p>
+      <div class="field"><label for="f2-email">邮箱</label>
+        <input id="f2-email" type="email" placeholder="you@example.com" autocomplete="email" required></div>
+      <div class="field"><label for="f2-pw">密码</label>
+        <div class="pw-wrap"><input id="f2-pw" type="password" placeholder="请输入密码" autocomplete="current-password" required>
+        <button class="pw-toggle" type="button" data-pw="f2-pw">显示</button></div></div>
+      <div class="form-row"><span></span><button class="link-btn" type="button" data-forgot>忘记密码？</button></div>
+      <button class="btn solid" type="submit">登 录</button>
+      <div class="form-msg" role="status"></div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var PROMPTS = [
+    "整页分屏：左右两栏布局，左侧展示产品演示图，右侧是登录表单，动画不会遮挡输入框，适合设计工具、创作平台类产品。",
+    "居中弹窗：背景压暗模糊，中间弹出圆角登录卡片，包含邮箱、密码输入框和登录按钮，适合素材站、资源下载类产品。",
+    "侧边抽屉：登录表单从右侧滑入，左侧保留原有内容区域，适合电商、票务类产品，比如订机票时可同时核对航班和票价。",
+    "按钮展开：顶部导航栏有一个登录按钮，点击后向下展开登录表单，收起后不占用页面空间，适合个人主页、工具类产品。",
+    "卡墙让位：作品墙布局，点击登录后卡片自动重排，为登录框腾出位置，动效为滑动重排，适合作品墙、社区类产品。",
+    "标签切换：顶部有“登录”“注册”两个标签，点击切换对应表单，整体为圆角卡片设计，适合兼顾新老用户的APP。"
+  ];
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var finePointer = window.matchMedia("(pointer: fine)").matches;
+
+  /* toast */
+  var toast = document.getElementById("toast"), toastTimer = null;
+  function showToast(text){
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove("show"); }, 2400);
+  }
+
+  /* copy */
+  function copyText(text, done){
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(true); }
+      catch(e){ done(false); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
+    } else fallback();
+  }
+  document.querySelectorAll("[data-copy]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var i = Number(btn.getAttribute("data-copy"));
+      copyText(PROMPTS[i], function(ok){
+        showToast(ok ? "已复制提示词：" + PROMPTS[i].split("：")[0] : "复制失败，请长按手动复制");
+      });
+    });
+  });
+  document.querySelectorAll("[data-copy-all]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var all = PROMPTS.map(function(p, i){ return (i + 1) + "." + p; }).join("\n");
+      copyText(all, function(ok){ showToast(ok ? "已复制全部 6 条提示词" : "复制失败，请重试"); });
+    });
+  });
+
+  /* password show/hide */
+  document.querySelectorAll("[data-pw]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var input = document.getElementById(btn.getAttribute("data-pw"));
+      var show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.textContent = show ? "隐藏" : "显示";
+      input.focus();
+    });
+  });
+
+  /* demo form submit: success hint only, no request */
+  document.querySelectorAll("[data-demo-form]").forEach(function(form){
+    form.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var msg = form.querySelector(".form-msg");
+      msg.textContent = form.getAttribute("data-success") || "登录成功（演示），未发送任何请求。";
+      msg.classList.remove("show"); void msg.offsetWidth; msg.classList.add("show");
+      showToast("演示登录成功");
+    });
+  });
+  document.querySelectorAll("[data-forgot]").forEach(function(btn){
+    btn.addEventListener("click", function(){ showToast("演示页：找回密码入口"); });
+  });
+
+  function focusFirst(container){
+    if (!finePointer) return;
+    var input = container.querySelector("input");
+    if (input) setTimeout(function(){ input.focus(); }, reduced ? 0 : 320);
+  }
+
+  /* ---- 1 整页分屏 ---- */
+  var splitBox = document.getElementById("splitBox");
+  document.getElementById("splitClose").addEventListener("click", function(){
+    splitBox.classList.add("closed");
+    showToast("已收起表单，产品区占满整行");
+  });
+  document.getElementById("splitOpen").addEventListener("click", function(){
+    splitBox.classList.remove("closed");
+    splitBox.classList.add("replay"); void splitBox.offsetWidth; splitBox.classList.remove("replay");
+    focusFirst(splitBox.querySelector(".split-right"));
+  });
+
+  /* ---- 2 居中弹窗 ---- */
+  var materials = [
+    ["山野骑行海报", "PSD", "var(--thumb1)"], ["湖畔日落照片", "JPG", "var(--thumb3)"],
+    ["城市夜骑插画", "AI", "var(--thumb4)"], ["森林小径壁纸", "PNG", "var(--thumb5)"],
+    ["公路弯道航拍", "JPG", "var(--thumb2)"], ["秋日枫叶公路", "JPG", "var(--thumb6)"],
+    ["雪山垭口全景", "PNG", "var(--thumb4)"], ["田野风车素材", "PSD", "var(--thumb1)"]
+  ];
+  var grid = document.getElementById("materialGrid");
+  materials.forEach(function(m){
+    var card = document.createElement("div");
+    card.className = "material";
+    card.innerHTML = '<div class="thumb" style="background:' + m[2] + '"></div>' +
+      '<div class="meta"><b></b><span></span></div>';
+    card.querySelector("b").textContent = m[0];
+    card.querySelector("span").textContent = m[1];
+    var bar = document.createElement("div");
+    bar.style.padding = "0 10px 10px";
+    var dl = document.createElement("button");
+    dl.type = "button"; dl.className = "btn small"; dl.textContent = "下载";
+    dl.setAttribute("data-open-modal", "");
+    bar.appendChild(dl); card.appendChild(bar);
+    grid.appendChild(card);
+  });
+  var modalMask = document.getElementById("modalMask");
+  var modalTimer = null;
+  function openModal(){
+    clearTimeout(modalTimer);
+    modalMask.hidden = false;
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      modalMask.classList.add("open"); focusFirst(modalMask);
+    }); });
+  }
+  function closeModal(){
+    modalMask.classList.remove("open");
+    clearTimeout(modalTimer);
+    modalTimer = setTimeout(function(){ modalMask.hidden = true; }, reduced ? 0 : 320);
+  }
+  document.querySelectorAll("[data-open-modal]").forEach(function(btn){
+    btn.addEventListener("click", openModal);
+  });
+  document.getElementById("modalClose").addEventListener("click", closeModal);
+  modalMask.addEventListener("click", function(ev){ if (ev.target === modalMask) closeModal(); });
+
+  /* ---- 3 侧边抽屉 ---- */
+  var flights = [
+    ["上海虹桥 → 成都天府", "08:10 — 11:05 · 直飞 2h55m", "¥860"],
+    ["上海浦东 → 成都双流", "10:40 — 13:50 · 直飞 3h10m", "¥920"],
+    ["上海虹桥 → 成都天府", "15:25 — 18:20 · 直飞 2h55m", "¥780"],
+    ["上海浦东 → 成都天府", "19:05 — 22:15 · 直飞 3h10m", "¥690"]
+  ];
+  var flightList = document.getElementById("flightList");
+  var drawer = document.getElementById("drawer"), drawerMask = document.getElementById("drawerMask");
+  var drawerSub = document.getElementById("drawerSub");
+  function openDrawer(label){
+    if (label) drawerSub.textContent = "已选：" + label + "，左侧可继续核对票价";
+    drawer.classList.add("open"); drawerMask.classList.add("open");
+    focusFirst(drawer);
+  }
+  function closeDrawer(){ drawer.classList.remove("open"); drawerMask.classList.remove("open"); }
+  flights.forEach(function(f){
+    var row = document.createElement("div");
+    row.className = "flight";
+    row.innerHTML = '<div><div class="route"></div><div class="time"></div></div>' +
+      '<div style="display:flex;align-items:center;gap:12px"><span class="price"><small>含税 </small></span></div>';
+    row.querySelector(".route").textContent = f[0];
+    row.querySelector(".time").textContent = f[1];
+    row.querySelector(".price").appendChild(document.createTextNode(f[2]));
+    var book = document.createElement("button");
+    book.type = "button"; book.className = "btn small"; book.textContent = "预订";
+    book.addEventListener("click", function(){ openDrawer(f[0] + " " + f[2]); });
+    row.lastElementChild.appendChild(book);
+    flightList.appendChild(row);
+  });
+  document.querySelectorAll("[data-open-drawer]").forEach(function(btn){
+    btn.addEventListener("click", function(){ openDrawer(null); });
+  });
+  document.getElementById("drawerClose").addEventListener("click", closeDrawer);
+  drawerMask.addEventListener("click", closeDrawer);
+
+  /* ---- 4 按钮展开 ---- */
+  var expandBtn = document.getElementById("expandBtn"), expandPanel = document.getElementById("expandPanel");
+  function setExpand(open){
+    expandPanel.classList.toggle("open", open);
+    expandBtn.setAttribute("aria-expanded", String(open));
+    expandBtn.textContent = open ? "收起" : "登录";
+    if (open) focusFirst(expandPanel);
+  }
+  expandBtn.addEventListener("click", function(ev){
+    ev.stopPropagation();
+    setExpand(!expandPanel.classList.contains("open"));
+  });
+  expandPanel.addEventListener("click", function(ev){ ev.stopPropagation(); });
+  document.addEventListener("click", function(){
+    if (expandPanel.classList.contains("open")) setExpand(false);
+  });
+
+  /* ---- 5 卡墙让位 (FLIP 滑动重排) ---- */
+  var works = [
+    ["环太湖 · 晨雾", "128 km · 6h12m", "var(--thumb2)", "环湖"],
+    ["莫干山爬坡", "64 km · 爬升 920m", "var(--thumb1)", "爬坡"],
+    ["千岛湖环线", "96 km · 4h48m", "var(--thumb4)", "环线"],
+    ["秋日枫叶大道", "42 km · 休闲骑", "var(--thumb6)", "秋日"],
+    ["雪夜山路", "18 km · 夜骑", "var(--thumb5)", "夜骑"],
+    ["海滨公路日出", "75 km · 3h30m", "var(--thumb3)", "海滨"]
+  ];
+  var wall = document.getElementById("wall");
+  var wallLogin = document.getElementById("wallLogin");
+  var wallBtn = document.getElementById("wallBtn");
+  var wallCards = works.map(function(w){
+    var card = document.createElement("article");
+    card.className = "wall-card";
+    card.innerHTML = '<div class="thumb" style="background:' + w[2] + '"><em></em></div>' +
+      '<div class="meta"><b></b><span></span></div>';
+    card.querySelector("em").textContent = w[3];
+    card.querySelector("b").textContent = w[0];
+    card.querySelector("span").textContent = w[1];
+    wall.appendChild(card);
+    return card;
+  });
+  function flipWall(mutate){
+    var first = wallCards.map(function(c){ return c.getBoundingClientRect(); });
+    mutate();
+    if (reduced) return;
+    wallCards.forEach(function(card, i){
+      var last = card.getBoundingClientRect();
+      var dx = first[i].left - last.left, dy = first[i].top - last.top;
+      if (!dx && !dy) return;
+      card.style.transition = "none";
+      card.style.transform = "translate(" + dx + "px," + dy + "px)";
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          card.style.transition = "transform .38s cubic-bezier(.25,.9,.3,1)";
+          card.style.transform = "";
+          setTimeout(function(){ card.style.transition = ""; }, 400);
+        });
+      });
+    });
+  }
+  function setWall(open){
+    flipWall(function(){
+      wallLogin.classList.toggle("show", open);
+      if (open){
+        wallLogin.classList.remove("pop"); void wallLogin.offsetWidth; wallLogin.classList.add("pop");
+      }
+    });
+    wallBtn.setAttribute("aria-expanded", String(open));
+    wallBtn.textContent = open ? "收起登录框" : "登录发布作品";
+    if (open) focusFirst(wallLogin);
+  }
+  wallBtn.addEventListener("click", function(){
+    setWall(!wallLogin.classList.contains("show"));
+  });
+  document.getElementById("wallClose").addEventListener("click", function(){ setWall(false); });
+
+  /* ---- 6 标签切换 (流体高亮) ---- */
+  var tabBar = document.getElementById("tabBar");
+  var tabLogin = document.getElementById("tabLogin"), tabRegister = document.getElementById("tabRegister");
+  document.querySelectorAll("[data-tab]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var toRegister = btn.getAttribute("data-tab") === "register";
+      tabBar.classList.toggle("register", toRegister);
+      document.querySelectorAll("[data-tab]").forEach(function(b){
+        var on = b === btn;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-selected", String(on));
+      });
+      tabLogin.classList.toggle("on", !toRegister);
+      tabLogin.classList.toggle("from-left", !toRegister);
+      tabRegister.classList.toggle("on", toRegister);
+      tabRegister.classList.remove("from-left");
+    });
+  });
+
+  /* Esc 关闭:弹窗 / 抽屉 / 展开面板 */
+  document.addEventListener("keydown", function(ev){
+    if (ev.key !== "Escape") return;
+    if (modalMask.classList.contains("open")) closeModal();
+    else if (drawer.classList.contains("open")) closeDrawer();
+    else if (expandPanel.classList.contains("open")) setExpand(false);
+  });
+})();
+</script>
+</body>
+</html>
