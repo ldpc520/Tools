@@ -1303,10 +1303,10 @@ if (!oss_is_logged_in($config)) {
                 const ok = await checkLogin();
                 if (!ok) return;
                 redirectGuardReset(); // 成功进入管理页，清零跳转计数
+                autoCheckUpgrade(); // 登录后自动检测一次更新，有新版提示（不阻塞）
                 if (needsSetup) { await openSettings(true); return; }
                 await syncBackend();
                 if (await refreshList()) await restoreLastFile();
-                autoCheckUpgrade(); // 登录后自动检测一次更新，有新版提示
             } catch (e) {
                 // 初始化异常留在本页提示，不再无条件跳登录页（防循环）
                 showFatalBanner('⚠️ 页面初始化失败：' + (e && e.message ? e.message : e));
