@@ -330,6 +330,13 @@ $isSetup = ($accountState === 'setup');
         @media (max-width: 480px) {
             .card { padding: 32px 24px 24px; }
         }
+
+        /* 风格1「宝塔克制动效」：登录卡原位展开入场 */
+        body>*{animation:riseIn .4s cubic-bezier(.22,.8,.36,1)}
+        button{transition:background .25s,color .25s,border-color .25s,transform .15s}
+        button:active{transform:scale(.96)}
+        @keyframes riseIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+        @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
     </style>
 </head>
 <body>

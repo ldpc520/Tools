@@ -584,6 +584,45 @@ if (!oss_is_logged_in($config)) {
             .ctx-item { height:38px; font-size:14px; }
             .dropdown { min-width:170px; }
         }
+
+        /* 风格1「宝塔克制动效」：入场错落/原位展开/克制过渡 */
+        .topbar{animation:riseIn .35s cubic-bezier(.22,.8,.36,1)}
+        .sidebar{animation:riseIn .4s cubic-bezier(.22,.8,.36,1)}
+        .editor-wrap{animation:riseIn .45s cubic-bezier(.22,.8,.36,1)}
+        .btn{transition:background .25s,color .25s,border-color .25s,transform .15s}
+        .btn:active{transform:scale(.96)}
+        .fitem{animation:itemIn .32s cubic-bezier(.22,.8,.36,1) backwards}
+        .sb-list .fitem:nth-child(2){animation-delay:40ms}
+        .sb-list .fitem:nth-child(3){animation-delay:80ms}
+        .sb-list .fitem:nth-child(4){animation-delay:120ms}
+        .sb-list .fitem:nth-child(5){animation-delay:160ms}
+        .sb-list .fitem:nth-child(6){animation-delay:200ms}
+        .sb-list .fitem:nth-child(7){animation-delay:240ms}
+        .sb-list .fitem:nth-child(8){animation-delay:280ms}
+        .sb-list .fitem:nth-child(n+9){animation-delay:320ms}
+        .dropdown.show{animation:dropIn .22s cubic-bezier(.22,.8,.36,1);transform-origin:top left}
+        .ctxmenu{animation:dropIn .2s cubic-bezier(.22,.8,.36,1);transform-origin:top left}
+        .modal-mask.show .modal{animation:modalIn .3s cubic-bezier(.22,.8,.36,1)}
+        @keyframes riseIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+        @keyframes itemIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+        @keyframes dropIn{from{opacity:0;transform:scale(.96) translateY(-4px)}to{opacity:1;transform:none}}
+        @keyframes modalIn{from{opacity:0;transform:scale(.96) translateY(10px)}to{opacity:1;transform:none}}
+        /* 上传进度面板 + 拖放提示 */
+        #upPanel{position:fixed;right:18px;bottom:18px;z-index:950;width:min(340px,92vw);
+          background:var(--bg2);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--shadow);
+          padding:14px 16px;display:none}
+        #upPanel.show{display:block;animation:riseIn .3s cubic-bezier(.22,.8,.36,1)}
+        #upPanel .up-title{font-size:13px;font-weight:600;color:var(--tx1);margin-bottom:8px}
+        #upPanel .up-bar{height:8px;border-radius:99px;background:var(--bg3);overflow:hidden}
+        #upPanel .up-fill{height:100%;width:0;background:var(--ac);border-radius:99px;transition:width .3s}
+        #upPanel .up-info{font-size:12px;color:var(--tx2);margin-top:8px;word-break:break-all}
+        #dropMask{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;
+          background:rgba(32,165,58,.12);border:3px dashed var(--ac);color:var(--ac);
+          font-size:20px;font-weight:700;pointer-events:none}
+        #dropMask.show{display:flex}
+        @media(prefers-reduced-motion:reduce){
+          *,*::before,*::after{animation:none !important;transition:none !important}
+        }
     </style>
 </head>
 <body>
@@ -600,9 +639,16 @@ if (!oss_is_logged_in($config)) {
                     <span class="ctx-item" onclick="hideNewMenu(); newFolder()">新建文件夹</span>
                 </span>
             </span>
-            <button class="btn btn-o" onclick="document.getElementById('uploadInput').click()">上传</button>
+            <span class="menu-wrap">
+                <button class="btn btn-o" onclick="toggleUpMenu(event)">上传 ▾</button>
+                <span class="dropdown" id="upMenu">
+                    <span class="ctx-item" onclick="hideUpMenu(); document.getElementById('uploadInput').click()">上传文件（可多选）</span>
+                    <span class="ctx-item" onclick="hideUpMenu(); document.getElementById('uploadDirInput').click()">上传文件夹（保留目录结构）</span>
+                </span>
+            </span>
             <button class="btn btn-s" onclick="saveFile()">保存</button>
             <input type="file" id="uploadInput" multiple style="display:none;" onchange="uploadFiles(this.files); this.value='';">
+            <input type="file" id="uploadDirInput" webkitdirectory style="display:none;" onchange="uploadFiles(this.files); this.value='';">
         </div>
         <!-- 隐藏的文件名输入框，供内部逻辑使用 -->
         <input type="hidden" id="fp">
@@ -1485,6 +1531,12 @@ if (!oss_is_logged_in($config)) {
             document.getElementById('newMenu').classList.toggle('show');
         }
         function hideNewMenu() { document.getElementById('newMenu').classList.remove('show'); }
+        function toggleUpMenu(e) {
+            e.stopPropagation();
+            hideNewMenu();
+            document.getElementById('upMenu').classList.toggle('show');
+        }
+        function hideUpMenu() { document.getElementById('upMenu').classList.remove('show'); }
 
         // ============ 新建文件夹 ============
         async function newFolder() {
@@ -1680,26 +1732,96 @@ if (!oss_is_logged_in($config)) {
                 }
             } catch (e) { toast(errMsg(e), 'r'); }
         }
+        // 批量上传：多文件/整个文件夹（保留相对路径），3 并发，进度面板，冲突集中确认
         async function uploadFiles(fileList) {
-            for (const file of fileList) {
-                await uploadOne(file, false);
+            const items = Array.from(fileList || []).map(f => ({
+                file: f,
+                rel: (f.webkitRelativePath || f._relPath || f.name).replace(/\\/g, '/')
+            })).filter(x => x.rel && !x.rel.endsWith('/'));
+            if (!items.length) return;
+            const panel = document.getElementById('upPanel');
+            const fill = document.getElementById('upFill');
+            const info = document.getElementById('upInfo');
+            panel.classList.add('show');
+            let done = 0, ok = 0;
+            const conflicts = [], failures = [];
+            const showProg = cur => {
+                fill.style.width = Math.round(done / items.length * 100) + '%';
+                info.textContent = `${done}/${items.length} · 成功 ${ok}` + (cur ? ' · ' + cur : '');
+            };
+            showProg('');
+            let idx = 0;
+            async function worker() {
+                while (idx < items.length) {
+                    const it = items[idx++];
+                    showProg(it.rel);
+                    const r = await uploadOne(it, false);
+                    if (r === 'ok') ok++;
+                    else if (r === 'conflict') conflicts.push(it);
+                    else failures.push(it.rel);
+                    done++; showProg('');
+                }
             }
+            await Promise.all([worker(), worker(), worker()]);
+            if (conflicts.length && confirm(`有 ${conflicts.length} 个文件已存在，确定全部覆盖吗？\n` +
+                    conflicts.slice(0, 10).map(c => c.rel).join('\n') + (conflicts.length > 10 ? '\n…' : ''))) {
+                for (const it of conflicts) {
+                    if (await uploadOne(it, true) === 'ok') ok++;
+                    else failures.push(it.rel);
+                }
+            }
+            fill.style.width = '100%';
+            info.textContent = `完成：成功 ${ok}/${items.length}` +
+                (conflicts.length ? `，冲突跳过 ${conflicts.length}` : '') +
+                (failures.length ? `，失败 ${failures.length}（${failures.slice(0, 3).join('、')}）` : '');
+            toast(`上传完成：成功 ${ok}/${items.length}` + (failures.length ? `，失败 ${failures.length}` : ''),
+                  failures.length ? 'r' : 'g');
+            setTimeout(() => panel.classList.remove('show'), 4000);
             refreshList();
         }
-        async function uploadOne(file, force) {
+        async function uploadOne(it, force) {
             try {
                 const fd = new FormData();
                 fd.append('action', 'upload');
-                fd.append('file', file);
-                if (curDir) fd.append('key', curDir + file.name);
+                fd.append('file', it.file);
+                fd.append('key', curDir + it.rel);
                 if (force) fd.append('force', '1');
                 const r = await postApi(fd);
-                if (r.code === 200) toast(`已上传: ${r.data.file}`, 'g');
-                else if (r.code === 409) {
-                    if (confirm(r.message + '\n确定覆盖吗？')) await uploadOne(file, true);
-                } else toast(`上传失败 ${file.name}: ${r.message}`, 'r');
-            } catch (e) { toast('上传失败 ' + file.name + '：' + errMsg(e), 'r'); }
+                if (r.code === 200) return 'ok';
+                if (r.code === 409) return 'conflict';
+                return 'fail';
+            } catch (e) { return 'fail'; }
         }
+        // 拖放上传：文件和文件夹（递归读取目录）拖进窗口即上传到当前目录
+        (function () {
+            const mask = document.getElementById('dropMask');
+            let depth = 0;
+            addEventListener('dragenter', e => { e.preventDefault(); depth++; mask.classList.add('show'); });
+            addEventListener('dragleave', e => { if (--depth <= 0) { depth = 0; mask.classList.remove('show'); } });
+            addEventListener('dragover', e => e.preventDefault());
+            addEventListener('drop', async e => {
+                e.preventDefault(); depth = 0; mask.classList.remove('show');
+                const entries = Array.from(e.dataTransfer.items || [])
+                    .map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+                if (!entries.length) { uploadFiles(e.dataTransfer.files); return; }
+                const files = [];
+                async function walk(entry, prefix) {
+                    if (entry.isFile) {
+                        const f = await new Promise(res => entry.file(res, () => res(null)));
+                        if (f) { f._relPath = prefix + entry.name; files.push(f); }
+                    } else if (entry.isDirectory) {
+                        const reader = entry.createReader();
+                        let batch;
+                        do {
+                            batch = await new Promise(res => reader.readEntries(res, () => res([])));
+                            for (const en of batch) await walk(en, prefix + entry.name + '/');
+                        } while (batch.length);
+                    }
+                }
+                for (const en of entries) await walk(en, '');
+                uploadFiles(files);
+            });
+        })();
         function downloadByName(name) {
             const a = document.createElement('a');
             a.href = 'api.php?action=download&file=' + encodeURIComponent(name);
@@ -1913,7 +2035,7 @@ if (!oss_is_logged_in($config)) {
             if (fo) { showCtx(e, curDir + fo.dataset.folder + '/', true); return; }
             const it = e.target.closest('.fitem:not(.folder)'); if (it) showCtx(e, it.dataset.name, false);
         });
-        document.addEventListener('click', () => { hideCtx(); hideNewMenu(); });
+        document.addEventListener('click', () => { hideCtx(); hideNewMenu(); hideUpMenu(); });
         document.addEventListener('contextmenu', e => { if (!e.target.closest('.fitem')) hideCtx(); });
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') hideCtx();
@@ -2048,5 +2170,7 @@ if (!oss_is_logged_in($config)) {
         // ============ 启动 ============
         init();
     </script>
+    <div id="upPanel"><div class="up-title">正在上传</div><div class="up-bar"><div class="up-fill" id="upFill"></div></div><div class="up-info" id="upInfo"></div></div>
+    <div id="dropMask">松开鼠标，上传文件 / 文件夹到当前目录</div>
 </body>
 </html>

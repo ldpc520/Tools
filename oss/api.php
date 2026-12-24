@@ -1539,6 +1539,10 @@ function doUpload() {
     }
     $name = (string)($_POST['key'] ?? '');
     if (trim($name) === '') $name = basename((string)$_FILES['file']['name']);
+    // 文件夹上传的相对路径：拒绝 .. / . 路径段，防止越目录写
+    foreach (explode('/', str_replace('\\', '/', $name)) as $seg) {
+        if ($seg === '..' || $seg === '.') sendJson(400, '上传路径不合法');
+    }
     $key = normalizeKey($name);
     $force = !empty($_POST['force']);
     list($exists) = headObject($key);
