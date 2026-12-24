@@ -1,0 +1,1005 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>网页动效演示</title>
+<script>document.documentElement.classList.add('js');</script>
+<style>
+  :root{
+    --green:#20a53a;
+    --green-dark:#17802c;
+    --green-soft:#e7f6eb;
+    --green-text:#17802c;
+    --bg:#eef2ef;
+    --card:#ffffff;
+    --stage:#f4f7f4;
+    --ink:#1f2a22;
+    --muted:#66736a;
+    --line:#dde6de;
+    --shadow:0 1px 2px rgba(20,50,28,.05),0 10px 28px rgba(20,50,28,.06);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --green-soft:#17301d;
+      --green-text:#4ade6e;
+      --bg:#0f1411;
+      --card:#171e19;
+      --stage:#121813;
+      --ink:#e9f1ea;
+      --muted:#9db0a2;
+      --line:#27332a;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.6;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit;cursor:pointer;min-height:36px}
+  button:focus-visible,a:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 18px 56px}
+
+  /* ---------- header ---------- */
+  header.intro{padding:10px 2px 22px}
+  header.intro h1{margin:0 0 8px;font-size:clamp(26px,5vw,38px);line-height:1.25;letter-spacing:.01em}
+  header.intro h1 .g{color:var(--green-text)}
+  header.intro p{margin:0;color:var(--muted);max-width:640px}
+  .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .toc a{
+    display:inline-flex;align-items:center;min-height:36px;padding:5px 14px;
+    background:var(--card);border:1px solid var(--line);border-radius:999px;
+    color:var(--ink);text-decoration:none;font-size:13.5px;
+    transition:border-color .2s,color .2s;
+  }
+  .toc a:hover{border-color:var(--green);color:var(--green-text)}
+  .toc a b{color:var(--green-text);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600;margin-right:6px;font-size:12.5px}
+
+  /* ---------- demo sections ---------- */
+  .demo{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px 20px 22px;margin-bottom:22px;scroll-margin-top:16px;
+  }
+  .demo-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .num{
+    flex:none;width:38px;height:38px;border-radius:10px;background:var(--green);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;font-size:15px;
+  }
+  .demo-head .tt{flex:1;min-width:180px}
+  .demo-head h2{margin:0;font-size:19px;line-height:1.35}
+  .demo-head .hint{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+  .stage{
+    background:var(--stage);border:1px solid var(--line);border-radius:12px;
+    padding:22px 18px;overflow:hidden;position:relative;
+  }
+  .btn{
+    background:var(--card);color:var(--green-text);border:1px solid var(--green);
+    border-radius:6px;padding:6px 16px;font-size:14px;line-height:1.4;
+    transition:background-color .2s,color .2s,transform .2s;
+  }
+  .btn:hover{background:var(--green);color:#fff}
+  .btn:active{transform:scale(.96)}
+  .btn.small{padding:4px 12px;font-size:13px}
+  .btn.solid{background:var(--green);color:#fff}
+  .btn.solid:hover{background:var(--green-dark)}
+  .stage-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+  .status{color:var(--muted);font-size:13.5px}
+  .status b{color:var(--green-text)}
+
+  /* ---------- 1 流体高亮 ---------- */
+  .fluid-nav{
+    position:relative;display:flex;flex-wrap:nowrap;gap:2px;width:fit-content;max-width:100%;
+    margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px;
+  }
+  .fluid-pill{
+    position:absolute;left:0;top:5px;height:calc(100% - 10px);width:100px;border-radius:999px;
+    background:var(--green);transform-origin:left center;will-change:transform;z-index:0;
+    transition:transform .38s cubic-bezier(.34,1.35,.44,1);
+  }
+  .fluid-pill.no-trans{transition:none}
+  .fluid-nav button{
+    position:relative;z-index:1;border:0;background:transparent;color:var(--muted);
+    padding:7px clamp(9px,2.6vw,20px);border-radius:999px;white-space:nowrap;font-size:14.5px;
+    transition:color .2s;
+  }
+  .fluid-nav button.active{color:#fff;font-weight:600}
+  .fluid-panel{max-width:560px;margin:22px auto 2px;text-align:center}
+  .fluid-panel .fp-title{font-size:17px;font-weight:700;margin:0 0 4px}
+  .fluid-panel .fp-desc{margin:0;color:var(--muted);font-size:14px}
+  .fluid-panel.swap .fp-inner{animation:fpIn .32s ease both}
+  @keyframes fpIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ---------- 2 卡片追光 ---------- */
+  .spot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .spot-card{
+    --mx:50%;--my:50%;
+    position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:18px 16px;overflow:hidden;text-align:left;color:var(--ink);width:100%;
+  }
+  .spot-card::before{ /* 只在指针旁一小段边缘出高光 */
+    content:"";position:absolute;inset:0;border-radius:12px;padding:1.5px;pointer-events:none;
+    background:radial-gradient(130px circle at var(--mx) var(--my),var(--green) 0%,rgba(32,165,58,.35) 45%,transparent 72%);
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;
+    opacity:0;transition:opacity .35s ease;
+  }
+  .spot-card::after{ /* 指针旁柔和内发光 */
+    content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;
+    background:radial-gradient(180px circle at var(--mx) var(--my),rgba(32,165,58,.13),transparent 70%);
+    opacity:0;transition:opacity .35s ease;
+  }
+  .spot-card.lit::before,.spot-card.lit::after{opacity:1}
+  .spot-ico{
+    width:42px;height:42px;border-radius:10px;background:var(--green-soft);color:var(--green-text);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;margin-bottom:12px;
+  }
+  .spot-card h3{margin:0 0 4px;font-size:16px}
+  .spot-card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55}
+  .spot-card .tag{display:inline-block;margin-top:12px;font-size:12px;color:var(--green-text);
+    border:1px solid var(--green);border-radius:999px;padding:1px 10px}
+
+  /* ---------- 3 错落浮现 ---------- */
+  .stagger-list{max-width:620px;margin:0 auto}
+  .stagger-list h3{margin:0 0 14px;font-size:18px}
+  .stagger-row{
+    display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);
+    border-radius:10px;padding:12px 16px;margin-bottom:10px;
+  }
+  .stagger-row .dot{flex:none;width:34px;height:34px;border-radius:9px;background:var(--green-soft);
+    color:var(--green-text);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+  .stagger-row .r-main{flex:1;min-width:0}
+  .stagger-row .r-title{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stagger-row .r-sub{color:var(--muted);font-size:12.5px}
+  .stagger-row .r-val{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--green-text);font-weight:600;font-size:14px}
+  .js .stagger-item{opacity:0;transform:translateY(18px)}
+  .js .stagger-list.in .stagger-item{
+    opacity:1;transform:none;
+    transition:opacity .38s ease,transform .38s cubic-bezier(.22,.9,.32,1);
+    transition-delay:calc(var(--i) * 80ms);
+  }
+
+  /* ---------- 4 原位展开 ---------- */
+  .expand-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .expand-card{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+    text-align:left;padding:0;color:var(--ink);width:100%;
+    transition:opacity .25s ease,transform .25s ease;
+  }
+  .expand-card:hover{transform:translateY(-3px)}
+  .expand-card.is-source{opacity:.3}
+  .card-hero{height:96px;display:flex;align-items:flex-end;padding:12px 16px;color:#fff;font-weight:700;font-size:16px}
+  .expand-card .c-body{padding:14px 16px 16px}
+  .expand-card p{margin:0;color:var(--muted);font-size:13.5px}
+  .expand-card .more{display:inline-block;margin-top:10px;color:var(--green-text);font-size:13px;font-weight:600}
+
+  /* ---------- 5 磁吸按钮 ---------- */
+  .magnet-zone{
+    min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    border:1.5px dashed var(--line);border-radius:12px;padding:24px 16px;touch-action:none;
+  }
+  .magnet-btn{
+    background:var(--card);color:var(--green-text);border:1.5px solid var(--green);border-radius:6px;
+    padding:14px 38px;font-size:17px;font-weight:700;will-change:transform;
+    box-shadow:0 6px 18px rgba(32,165,58,.16);
+  }
+  .magnet-btn:hover{background:var(--green);color:#fff}
+  .magnet-zone .zone-hint{color:var(--muted);font-size:13px;margin:0}
+
+  /* ---------- 6 一键总览 ---------- */
+  .overview-stage{height:370px;padding:0}
+  .ov-card{
+    position:absolute;left:0;top:0;width:164px;height:116px;border:0;border-radius:14px;padding:0;
+    color:#fff;text-align:left;overflow:hidden;will-change:transform;transform-origin:top left;
+    transition:transform .4s cubic-bezier(.3,1.15,.4,1),opacity .3s ease;
+    box-shadow:0 12px 26px rgba(15,40,22,.22);
+  }
+  .ov-card .ov-in{position:absolute;inset:0;padding:14px 16px;display:flex;flex-direction:column;justify-content:flex-end}
+  .ov-card .ov-name{font-size:18px;font-weight:700;line-height:1.3}
+  .ov-card .ov-sub{font-size:12px;opacity:.88}
+  .ov-card.is-source{opacity:.3}
+
+  /* ---------- 7 透视轮播 ---------- */
+  .carousel-stage{height:340px;padding:0;touch-action:pan-y}
+  .car-bg{position:absolute;inset:0;opacity:0;transition:opacity .38s ease}
+  .car-viewport{position:absolute;inset:0;perspective:1100px}
+  .car-card{
+    position:absolute;left:50%;top:50%;width:252px;height:228px;margin:-114px 0 0 -126px;
+    border-radius:16px;color:#fff;padding:20px;will-change:transform,opacity;
+    transition:transform .38s cubic-bezier(.25,.9,.35,1),opacity .38s ease;
+    box-shadow:0 18px 36px rgba(10,30,16,.28);display:flex;flex-direction:column;
+  }
+  .carousel-stage.dragging .car-card,.carousel-stage.dragging .car-bg{transition:none}
+  .car-card .car-season{font-size:13px;letter-spacing:.35em;opacity:.9}
+  .car-card .car-name{font-size:26px;font-weight:700;margin-top:6px;line-height:1.3}
+  .car-card .car-desc{font-size:13.5px;opacity:.92;margin-top:8px;line-height:1.6}
+  .car-card .car-km{margin-top:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}
+  .car-controls{position:absolute;left:0;right:0;bottom:16px;display:flex;align-items:center;justify-content:center;gap:16px;z-index:30}
+  .car-arrow{
+    width:40px;height:40px;border-radius:50%;border:1px solid var(--green);background:var(--card);
+    color:var(--green-text);font-size:18px;display:flex;align-items:center;justify-content:center;padding:0;
+    transition:background-color .2s,color .2s,transform .2s;
+  }
+  .car-arrow:hover{background:var(--green);color:#fff}
+  .car-arrow:active{transform:scale(.92)}
+  .car-dots{display:flex;gap:7px}
+  .car-dots button{
+    width:36px;height:36px;min-height:36px;border:0;background:transparent;padding:0;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .car-dots button i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.55);display:block;
+    transition:transform .25s ease,background-color .25s ease}
+  .car-dots button.active i{background:#fff;transform:scale(1.5)}
+
+  /* ---------- 8 玻璃停靠栏 ---------- */
+  .dock-stage{
+    height:290px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+    background:
+      radial-gradient(420px 200px at 82% 8%,rgba(255,214,140,.55),transparent 70%),
+      linear-gradient(165deg,#bfe6c8 0%,#6fbf7f 42%,#2e7d46 78%,#1d5c33 100%);
+  }
+  .dock-label{
+    color:#fff;font-weight:600;font-size:15px;margin-bottom:14px;min-height:24px;
+    text-shadow:0 1px 8px rgba(10,40,18,.45);transition:opacity .2s ease,transform .2s ease;
+  }
+  .dock{
+    display:flex;align-items:flex-end;gap:8px;margin-bottom:22px;padding:10px 14px;border-radius:22px;
+    background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.45);
+    backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);
+    box-shadow:0 16px 34px rgba(12,45,22,.3);touch-action:none;max-width:calc(100% - 20px);
+  }
+  .dock-item{
+    flex:none;width:50px;height:50px;border:0;border-radius:14px;padding:0;position:relative;
+    background:rgba(255,255,255,.92);color:#17802c;
+    display:flex;align-items:center;justify-content:center;
+    transform-origin:bottom center;will-change:transform;
+    transition:transform .22s cubic-bezier(.3,1.3,.45,1);
+    box-shadow:0 4px 12px rgba(12,45,22,.18);
+  }
+  .dock-item svg{width:25px;height:25px}
+  .dock-item.active{background:var(--green);color:#fff}
+  .dock-item.active::after{
+    content:"";position:absolute;left:50%;bottom:-8px;width:5px;height:5px;border-radius:50%;
+    background:#fff;transform:translateX(-50%);
+  }
+
+  /* ---------- FLIP 弹窗（4 / 6 共用） ---------- */
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(12,26,16,.5);z-index:90;opacity:0;
+    transition:opacity .32s ease;
+  }
+  .modal-backdrop.show{opacity:1}
+  .modal-panel{
+    position:fixed;z-index:91;background:var(--card);color:var(--ink);border-radius:16px;overflow:hidden;
+    box-shadow:0 28px 64px rgba(8,30,14,.35);transform-origin:top left;will-change:transform;
+    max-height:calc(100dvh - 40px);overflow-y:auto;
+  }
+  .modal-panel.anim{transition:transform .38s cubic-bezier(.28,1.08,.38,1),opacity .3s ease}
+  .modal-hero{height:150px;display:flex;align-items:flex-end;padding:18px 22px;color:#fff}
+  .modal-hero h3{margin:0;font-size:25px;line-height:1.3}
+  .modal-body{padding:18px 22px 22px}
+  .modal-body p{margin:0 0 12px;color:var(--muted);font-size:14.5px}
+  .modal-meta{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 18px}
+  .modal-meta span{font-size:12.5px;color:var(--green-text);border:1px solid var(--green);
+    border-radius:999px;padding:2px 12px}
+  .modal-close{
+    position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;border:0;padding:0;
+    background:rgba(255,255,255,.92);color:#1f2a22;font-size:17px;line-height:1;
+    display:flex;align-items:center;justify-content:center;z-index:2;
+    transition:transform .2s ease;
+  }
+  .modal-close:hover{transform:scale(1.1) rotate(90deg)}
+
+  footer{padding:6px 2px 0;color:var(--muted);font-size:14px}
+  footer .foot-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  footer p{margin:0;flex:1;min-width:220px}
+
+  @media (max-width:760px){
+    .wrap{padding:20px 12px 48px}
+    .demo{padding:16px 14px 18px}
+    .stage{padding:18px 12px}
+    .spot-grid,.expand-grid{grid-template-columns:1fr}
+    .spot-card{padding:16px}
+    .overview-stage{height:400px;padding:0}
+    .carousel-stage{height:330px;padding:0}
+    .car-card{width:216px;height:214px;margin:-107px 0 0 -108px;padding:17px}
+    .car-card .car-name{font-size:22px}
+    .dock{gap:4px;padding:8px 9px}
+    .dock-item{width:38px;height:38px;border-radius:11px}
+    .dock-item svg{width:20px;height:20px}
+    .fluid-nav button{font-size:13.5px}
+    .demo-head .btn{order:3}
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{transition:none !important;animation:none !important}
+    .js .stagger-item{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="intro">
+    <h1>8 个网页动效，<span class="g">挨个点着试</span></h1>
+    <p>每个演示区都能直接操作：点、滑、悬停都可以。每条动效右上角有「复制提示词」，喜欢哪个就复制原文发给 AI，让它装到你的页面上。</p>
+    <nav class="toc" aria-label="动效目录">
+      <a href="#d1"><b>01</b>流体高亮</a>
+      <a href="#d2"><b>02</b>卡片追光</a>
+      <a href="#d3"><b>03</b>错落浮现</a>
+      <a href="#d4"><b>04</b>原位展开</a>
+      <a href="#d5"><b>05</b>磁吸按钮</a>
+      <a href="#d6"><b>06</b>一键总览</a>
+      <a href="#d7"><b>07</b>透视轮播</a>
+      <a href="#d8"><b>08</b>玻璃停靠栏</a>
+    </nav>
+  </header>
+
+  <!-- 1 流体高亮 -->
+  <section class="demo" id="d1">
+    <div class="demo-head">
+      <div class="num">01</div>
+      <div class="tt"><h2>流体高亮</h2><p class="hint">点菜单试试 —— 高亮像水滴一样滑过去，到位轻微回弹，文字纹丝不动。</p></div>
+      <button class="btn small copy-btn" type="button" data-copy="流体高亮：点击导航菜单时，圆角高亮如水滴顺滑滑到目标项，到位轻微回弹，菜单文字固定，适配不同标签宽度">复制提示词</button>
+    </div>
+    <div class="stage">
+      <nav class="fluid-nav" id="fluidNav" aria-label="演示导航">
+        <span class="fluid-pill" id="fluidPill" aria-hidden="true"></span>
+        <button type="button" class="active" data-title="首页" data-desc="导航站的门面：常用站点一屏看全，搜索框居中，不用翻找。">首页</button>
+        <button type="button" data-title="站点导航" data-desc="分类侧栏 + 卡片网格，图标统一单色风格，悬停时描边追光。">站点导航</button>
+        <button type="button" data-title="骑行" data-desc="风语轮迹的四季路线：春看花、夏追风、秋赏叶、冬踏雪。">骑行</button>
+        <button type="button" data-title="静态工具" data-desc="九个单文件小工具，宝塔绿界面，TAB 切换分类。">静态工具</button>
+        <button type="button" data-title="关于" data-desc="一个爱折腾服务器和自行车的人，站点自己搭、自己维护。">关于</button>
+      </nav>
+      <div class="fluid-panel" id="fluidPanel">
+        <div class="fp-inner">
+          <p class="fp-title" id="fpTitle">首页</p>
+          <p class="fp-desc" id="fpDesc">导航站的门面：常用站点一屏看全，搜索框居中，不用翻找。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 卡片追光 -->
+  <section class="demo" id="d2">
+    <div class="demo-head">
+      <div class="num">02</div>
+      <div class="tt"><h2>卡片追光</h2><p class="hint">鼠标滑过卡片（手机上用手指摸）—— 只有指针旁一小段边缘亮起，离开渐隐。</p></div>
+      <button class="btn small copy-btn" type="button" data-copy="卡片追光：鼠标滑过卡片仅指针旁小段边缘出柔和高光，离开后渐隐，色调适配页面配色">复制提示词</button>
+    </div>
+    <div class="stage">
+      <div class="spot-grid">
+        <button class="spot-card" type="button">
+          <span class="spot-ico">宝</span>
+          <h3>宝塔面板</h3>
+          <p>服务器运维入口，站点、数据库、文件都在这里管。</p>
+          <span class="tag">运维</span>
+        </button>
+        <button class="spot-card" type="button">
+          <span class="spot-ico">风</span>
+          <h3>风语轮迹</h3>
+          <p>骑行博客，四季路线和沿途照片，慢慢更新。</p>
+          <span class="tag">博客</span>
+        </button>
+        <button class="spot-card" type="button">
+          <span class="spot-ico">G</span>
+          <h3>GitHub</h3>
+          <p>导航站、静态工具和各种小项目的代码仓库。</p>
+          <span class="tag">代码</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 错落浮现 -->
+  <section class="demo" id="d3">
+    <div class="demo-head">
+      <div class="num">03</div>
+      <div class="tt"><h2>错落浮现</h2><p class="hint">滚动到这里时自动播放：标题先浮上，下方每隔 80ms 依次入场，只播一次。</p></div>
+      <button class="btn small copy-btn" type="button" data-copy="错落浮现：列表滚动入场时标题先浮上，下方内容每80ms依次错峰入场，快速滚动已加载内容不重复动效">复制提示词</button>
+    </div>
+    <div class="stage">
+      <div class="stagger-list" id="staggerList">
+        <h3 class="stagger-item" style="--i:0">最近骑行记录</h3>
+        <div class="stagger-row stagger-item" style="--i:1"><span class="dot">春</span><div class="r-main"><div class="r-title">湖边绿道 · 樱花段</div><div class="r-sub">周六上午 · 晴</div></div><span class="r-val">42.6 km</span></div>
+        <div class="stagger-row stagger-item" style="--i:2"><span class="dot">夏</span><div class="r-main"><div class="r-title">江堤夜骑 · 追晚风</div><div class="r-sub">周三晚上 · 多云</div></div><span class="r-val">28.3 km</span></div>
+        <div class="stagger-row stagger-item" style="--i:3"><span class="dot">秋</span><div class="r-main"><div class="r-title">山间公路 · 红叶坡</div><div class="r-sub">周日清晨 · 晴</div></div><span class="r-val">67.9 km</span></div>
+        <div class="stagger-row stagger-item" style="--i:4"><span class="dot">冬</span><div class="r-main"><div class="r-title">雪后林道 · 慢骑看景</div><div class="r-sub">冬至下午 · 小雪</div></div><span class="r-val">19.5 km</span></div>
+        <div class="stagger-row stagger-item" style="--i:5"><span class="dot">夜</span><div class="r-main"><div class="r-title">平安夜 · 路有光</div><div class="r-sub">12 月 24 日晚 · 晴</div></div><span class="r-val">15.0 km</span></div>
+      </div>
+      <div class="stage-foot">
+        <button class="btn small" type="button" id="staggerReplay">重新播放</button>
+        <span class="status">上下快速滚动试试，已入场的内容不会重复闪。</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 原位展开 -->
+  <section class="demo" id="d4">
+    <div class="demo-head">
+      <div class="num">04</div>
+      <div class="tt"><h2>原位展开</h2><p class="hint">点任意一张卡片 —— 详情从原位置舒展放大，关闭时精准缩回原处。</p></div>
+      <button class="btn small copy-btn" type="button" data-copy="原位展开：点击卡片详情从原位置舒展放大，关闭时精准缩回原位置，无突兀断层">复制提示词</button>
+    </div>
+    <div class="stage">
+      <div class="expand-grid" id="expandGrid">
+        <button class="expand-card" type="button" data-key="spring">
+          <span class="card-hero" style="background:linear-gradient(135deg,#3cb85c,#17802c)">春 · 湖边绿道</span>
+          <span class="c-body" style="display:block"><p>樱花开满整条绿道，水面倒影和花瓣一起飘。</p><span class="more">查看详情 →</span></span>
+        </button>
+        <button class="expand-card" type="button" data-key="autumn">
+          <span class="card-hero" style="background:linear-gradient(135deg,#e08a3c,#b85c1e)">秋 · 红叶坡</span>
+          <span class="c-body" style="display:block"><p>爬坡虽累，山顶的红叶和云海值得这一趟。</p><span class="more">查看详情 →</span></span>
+        </button>
+        <button class="expand-card" type="button" data-key="winter">
+          <span class="card-hero" style="background:linear-gradient(135deg,#5b84a8,#33526e)">冬 · 雪后林道</span>
+          <span class="c-body" style="display:block"><p>雪停后的松林格外安静，轮胎压过新雪沙沙响。</p><span class="more">查看详情 →</span></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 磁吸按钮 -->
+  <section class="demo" id="d5">
+    <div class="demo-head">
+      <div class="num">05</div>
+      <div class="tt"><h2>磁吸按钮</h2><p class="hint">鼠标靠近按钮它会主动靠拢（手机上按住拖动），按下微缩，松手 Q 弹回弹。</p></div>
+      <button class="btn small copy-btn" type="button" data-copy="磁吸按钮：鼠标靠近时按钮主动靠拢，按下微缩，松手Q弹回弹">复制提示词</button>
+    </div>
+    <div class="stage">
+      <div class="magnet-zone" id="magnetZone">
+        <p class="zone-hint">把指针慢慢靠近下面的按钮</p>
+        <button class="magnet-btn" type="button" id="magnetBtn">开始骑行</button>
+        <p class="zone-hint" id="magnetCount">还没点过它</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 一键总览 -->
+  <section class="demo" id="d6">
+    <div class="demo-head">
+      <div class="num">06</div>
+      <div class="tt"><h2>一键总览</h2><p class="hint">点「总览」堆叠卡片平铺成网格，再点任意一张从当前位置全屏放大。</p></div>
+      <button class="btn small copy-btn" type="button" data-copy="一键总览：点总览堆叠卡片直接平铺成网格，点任意卡片从当前位置全屏放大">复制提示词</button>
+    </div>
+    <div class="stage overview-stage" id="overviewStage" aria-label="堆叠卡片演示区"></div>
+    <div class="stage-foot">
+      <button class="btn" type="button" id="overviewToggle" aria-expanded="false">总览</button>
+      <span class="status" id="overviewStatus">现在是堆叠状态，点「总览」平铺开。</span>
+    </div>
+  </section>
+
+  <!-- 7 透视轮播 -->
+  <section class="demo" id="d7">
+    <div class="demo-head">
+      <div class="num">07</div>
+      <div class="tt"><h2>透视轮播</h2><p class="hint">左右滑动或点箭头切换 —— 中间卡片 3D 侧转让位，背景随卡片同步变色。</p></div>
+      <button class="btn small copy-btn" type="button" data-copy="透视轮播：滑动切换时中间卡片3D侧转，下一张转正，背景随卡片同步变色">复制提示词</button>
+    </div>
+    <div class="stage carousel-stage" id="carouselStage">
+      <div id="carBgs"></div>
+      <div class="car-viewport" id="carViewport"></div>
+      <div class="car-controls">
+        <button class="car-arrow" type="button" id="carPrev" aria-label="上一张">‹</button>
+        <div class="car-dots" id="carDots"></div>
+        <button class="car-arrow" type="button" id="carNext" aria-label="下一张">›</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 玻璃停靠栏 -->
+  <section class="demo" id="d8">
+    <div class="demo-head">
+      <div class="num">08</div>
+      <div class="tt"><h2>玻璃停靠栏</h2><p class="hint">鼠标扫过底部工具栏像琴键逐个抬升（手机上手指划过），悬停项单独放大。</p></div>
+      <button class="btn small copy-btn" type="button" data-copy="玻璃停靠栏：鼠标扫过底部工具栏像琴键逐个抬升，悬停项单独放大">复制提示词</button>
+    </div>
+    <div class="stage dock-stage">
+      <div class="dock-label" id="dockLabel">首页</div>
+      <div class="dock" id="dock" role="toolbar" aria-label="演示工具栏"></div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="foot-row">
+      <p>8 条提示词原文都在每个演示区右上角，点「复制提示词」即可；也可以一次复制全部 8 条，存下来慢慢挑。</p>
+      <button class="btn" type="button" id="copyAll">复制全部 8 条</button>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+  /* ---------- 复制提示词 ---------- */
+  function copyText(text, btn){
+    function done(){
+      if(!btn) return;
+      var old = btn.textContent;
+      btn.textContent = "已复制 ✓";
+      setTimeout(function(){ btn.textContent = old; }, 1600);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); }catch(e){}
+      document.body.removeChild(ta); done();
+    }
+  }
+  var copyBtns = document.querySelectorAll(".copy-btn");
+  copyBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){ copyText(btn.getAttribute("data-copy"), btn); });
+  });
+  document.getElementById("copyAll").addEventListener("click", function(){
+    var lines = [];
+    copyBtns.forEach(function(b,i){ lines.push((i+1) + "." + b.getAttribute("data-copy")); });
+    copyText(lines.join("\n"), this);
+  });
+
+  /* ---------- FLIP 弹窗（原位展开 / 一键总览共用） ---------- */
+  var modalOpen = false;
+  function openFlip(sourceEl, data, wide){
+    if(modalOpen) return;
+    modalOpen = true;
+    var rect = sourceEl.getBoundingClientRect();
+    var backdrop = document.createElement("div");
+    backdrop.className = "modal-backdrop";
+    var panel = document.createElement("div");
+    panel.className = "modal-panel";
+    panel.setAttribute("role","dialog");
+    panel.setAttribute("aria-modal","true");
+    panel.setAttribute("aria-label", data.title);
+    var meta = data.meta.map(function(m){ return "<span>" + m + "</span>"; }).join("");
+    var paras = data.body.map(function(p){ return "<p>" + p + "</p>"; }).join("");
+    panel.innerHTML =
+      '<button class="modal-close" type="button" aria-label="关闭">✕</button>' +
+      '<div class="modal-hero" style="background:' + data.gradient + '"><h3>' + data.title + "</h3></div>" +
+      '<div class="modal-body"><div class="modal-meta">' + meta + "</div>" + paras +
+      '<button class="btn" type="button" data-close>关闭，缩回原处</button></div>';
+    document.body.appendChild(backdrop);
+    document.body.appendChild(panel);
+
+    var width = Math.min(wide ? 720 : 560, window.innerWidth - 32);
+    panel.style.width = width + "px";
+    var height = panel.offsetHeight;
+    var left = (window.innerWidth - width) / 2;
+    var top = Math.max(20, (window.innerHeight - height) / 2);
+    panel.style.left = left + "px";
+    panel.style.top = top + "px";
+
+    sourceEl.classList.add("is-source");
+    var prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function fromTransform(){
+      var r = sourceEl.getBoundingClientRect();
+      return "translate(" + (r.left - left) + "px," + (r.top - top) + "px) scale(" +
+             (r.width / width) + "," + (r.height / height) + ")";
+    }
+    if(!reduced){
+      panel.style.transform = fromTransform();
+      panel.style.opacity = "0.85";
+    }
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        backdrop.classList.add("show");
+        panel.classList.add("anim");
+        panel.style.transform = "none";
+        panel.style.opacity = "1";
+      });
+    });
+    panel.querySelector(".modal-close").focus();
+
+    var closed = false;
+    function close(){
+      if(closed) return;
+      closed = true;
+      backdrop.classList.remove("show");
+      if(!reduced){
+        panel.style.transform = fromTransform();
+        panel.style.opacity = "0.85";
+      }
+      setTimeout(function(){
+        backdrop.remove(); panel.remove();
+        sourceEl.classList.remove("is-source");
+        document.body.style.overflow = prevOverflow;
+        modalOpen = false;
+        sourceEl.focus({ preventScroll: true });
+      }, reduced ? 0 : 390);
+      document.removeEventListener("keydown", onKey);
+    }
+    function onKey(e){ if(e.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    backdrop.addEventListener("click", close);
+    panel.querySelector(".modal-close").addEventListener("click", close);
+    panel.querySelector("[data-close]").addEventListener("click", close);
+  }
+
+  /* ---------- 1 流体高亮 ---------- */
+  var fluidNav = document.getElementById("fluidNav");
+  var pill = document.getElementById("fluidPill");
+  var navBtns = Array.prototype.slice.call(fluidNav.querySelectorAll("button"));
+  var fpTitle = document.getElementById("fpTitle");
+  var fpDesc = document.getElementById("fpDesc");
+  var fluidPanel = document.getElementById("fluidPanel");
+  var activeNav = navBtns[0];
+  function movePill(btn, animate){
+    if(!animate) pill.classList.add("no-trans");
+    pill.style.transform = "translateX(" + btn.offsetLeft + "px) scaleX(" + (btn.offsetWidth / 100) + ")";
+    if(!animate){
+      void pill.offsetWidth;
+      pill.classList.remove("no-trans");
+    }
+  }
+  navBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if(btn === activeNav) return;
+      activeNav.classList.remove("active");
+      btn.classList.add("active");
+      activeNav = btn;
+      movePill(btn, true);
+      fpTitle.textContent = btn.getAttribute("data-title");
+      fpDesc.textContent = btn.getAttribute("data-desc");
+      fluidPanel.classList.remove("swap");
+      void fluidPanel.offsetWidth;
+      fluidPanel.classList.add("swap");
+    });
+  });
+  movePill(activeNav, false);
+  window.addEventListener("resize", function(){ movePill(activeNav, false); });
+  if(document.fonts && document.fonts.ready){
+    document.fonts.ready.then(function(){ movePill(activeNav, false); });
+  }
+
+  /* ---------- 2 卡片追光 ---------- */
+  document.querySelectorAll(".spot-card").forEach(function(card){
+    var fadeTimer = null;
+    function track(e){
+      var r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", (e.clientX - r.left) + "px");
+      card.style.setProperty("--my", (e.clientY - r.top) + "px");
+      card.classList.add("lit");
+    }
+    card.addEventListener("pointermove", track);
+    card.addEventListener("pointerdown", function(e){
+      clearTimeout(fadeTimer); track(e);
+    });
+    card.addEventListener("pointerleave", function(){ card.classList.remove("lit"); });
+    card.addEventListener("pointerup", function(e){
+      if(e.pointerType !== "mouse"){
+        clearTimeout(fadeTimer);
+        fadeTimer = setTimeout(function(){ card.classList.remove("lit"); }, 700);
+      }
+    });
+  });
+
+  /* ---------- 3 错落浮现（只触发一次） ---------- */
+  var staggerList = document.getElementById("staggerList");
+  if("IntersectionObserver" in window && !reduced){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){
+          staggerList.classList.add("in");
+          io.disconnect(); /* 只播一次，快速滚动不重复 */
+        }
+      });
+    }, { threshold: 0.25 });
+    io.observe(staggerList);
+  } else {
+    staggerList.classList.add("in");
+  }
+  document.getElementById("staggerReplay").addEventListener("click", function(){
+    staggerList.classList.remove("in");
+    void staggerList.offsetWidth;
+    staggerList.classList.add("in");
+  });
+
+  /* ---------- 4 原位展开 ---------- */
+  var expandData = {
+    spring: {
+      title: "春 · 湖边绿道",
+      gradient: "linear-gradient(135deg,#3cb85c,#17802c)",
+      meta: ["全程 42.6 km", "爬升 180 m", "难度 ★★☆"],
+      body: [
+        "樱花开满整条绿道，骑到湖心桥时水面倒影和花瓣一起飘，是春天最值得早起的一条线。建议清晨出发，避开上午的游人高峰。",
+        "沿途有三处补水点和两个观景台，终点小镇的早餐摊值得停一停。回程可以换走湖对岸的林荫道，凑成一个完整的环线。"
+      ]
+    },
+    autumn: {
+      title: "秋 · 红叶坡",
+      gradient: "linear-gradient(135deg,#e08a3c,#b85c1e)",
+      meta: ["全程 67.9 km", "爬升 920 m", "难度 ★★★★"],
+      body: [
+        "前半程是缓坡热身，真正的考验在最后五公里的之字弯。爬坡虽累，山顶的红叶和云海值得这一趟，记得带件防风外套下山用。",
+        "十月下旬红叶最盛，路面落叶多，下坡控速别贪快。山脚农家乐的土鸡汤是这条线的隐藏终点。"
+      ]
+    },
+    winter: {
+      title: "冬 · 雪后林道",
+      gradient: "linear-gradient(135deg,#5b84a8,#33526e)",
+      meta: ["全程 19.5 km", "爬升 120 m", "难度 ★☆☆"],
+      body: [
+        "雪停后的松林格外安静，轮胎压过新雪沙沙响。路程不长，适合冬日午后慢骑看景，尾灯记得提前充满电。",
+        "林道背阴处可能有薄冰，过弯提前减速、别捏前刹。骑完去镇上喝碗热汤，天黑前到家。"
+      ]
+    }
+  };
+  document.querySelectorAll(".expand-card").forEach(function(card){
+    card.addEventListener("click", function(){
+      openFlip(card, expandData[card.getAttribute("data-key")], false);
+    });
+  });
+
+  /* ---------- 5 磁吸按钮 ---------- */
+  var magnetZone = document.getElementById("magnetZone");
+  var magnetBtn = document.getElementById("magnetBtn");
+  var magnetCount = document.getElementById("magnetCount");
+  var mag = { x: 0, y: 0, press: 1, clicks: 0 };
+  function renderMagnet(spring){
+    magnetBtn.style.transition = reduced ? "none" :
+      (spring ? "transform .38s cubic-bezier(.3,1.6,.45,1)" : "transform .16s ease-out");
+    magnetBtn.style.transform =
+      "translate(" + mag.x + "px," + mag.y + "px) scale(" + mag.press + ")";
+  }
+  magnetZone.addEventListener("pointermove", function(e){
+    var r = magnetBtn.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var dx = e.clientX - cx, dy = e.clientY - cy;
+    var dist = Math.hypot(dx, dy);
+    if(dist < 150){
+      mag.x = clamp(dx * 0.32, -30, 30);
+      mag.y = clamp(dy * 0.32, -22, 22);
+    } else { mag.x = 0; mag.y = 0; }
+    renderMagnet(false);
+  });
+  magnetZone.addEventListener("pointerleave", function(){
+    mag.x = 0; mag.y = 0; mag.press = 1; renderMagnet(true);
+  });
+  magnetBtn.addEventListener("pointerdown", function(){ mag.press = 0.93; renderMagnet(false); });
+  magnetBtn.addEventListener("pointerup", function(){
+    mag.press = 1.06; renderMagnet(true);
+    setTimeout(function(){ mag.press = 1; renderMagnet(true); }, 160);
+  });
+  magnetBtn.addEventListener("click", function(){
+    mag.clicks++;
+    magnetCount.innerHTML = "已点击 <b>" + mag.clicks + "</b> 次，松手时它弹回去了吗？";
+  });
+
+  /* ---------- 6 一键总览 ---------- */
+  var ovStage = document.getElementById("overviewStage");
+  var ovToggle = document.getElementById("overviewToggle");
+  var ovStatus = document.getElementById("overviewStatus");
+  var ovData = [
+    { name: "春山", sub: "樱花绿道", g: "linear-gradient(140deg,#46c266,#17802c)",
+      body: ["春天的主场：花开满道，湖面有倒影。", "适合清晨出发的环线，沿途补水点充足。"], meta: ["42.6 km", "难度 ★★☆"] },
+    { name: "夏海", sub: "江堤夜骑", g: "linear-gradient(140deg,#2ea8a0,#14665f)",
+      body: ["夏夜的江风最凉快，尾灯连成一条线。", "避开正午暴晒，晚上八点后出发刚刚好。"], meta: ["28.3 km", "难度 ★☆☆"] },
+    { name: "秋林", sub: "红叶坡", g: "linear-gradient(140deg,#e59a45,#b85c1e)",
+      body: ["十月下旬红叶最盛，山顶有云海。", "爬升接近千米，下山记得加外套。"], meta: ["67.9 km", "难度 ★★★★"] },
+    { name: "冬雪", sub: "雪后林道", g: "linear-gradient(140deg,#6d97ba,#33526e)",
+      body: ["雪停后的松林，安静得能听见落雪。", "短途慢骑，背阴处小心薄冰。"], meta: ["19.5 km", "难度 ★☆☆"] },
+    { name: "夜路", sub: "平安夜骑行", g: "linear-gradient(140deg,#3d5a73,#1c2f42)",
+      body: ["平安夜的山路，松树上缠着暖黄灯串。", "尾灯亮着，往湖边小镇的方向去。"], meta: ["15.0 km", "难度 ★☆☆"] },
+    { name: "湖畔", sub: "环湖一圈", g: "linear-gradient(140deg,#57b06a,#1d6e46)",
+      body: ["环湖整圈，顺时针骑全程看水。", "终点有观景台，日落时分最出片。"], meta: ["35.2 km", "难度 ★★☆"] }
+  ];
+  var ovCards = ovData.map(function(d, i){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "ov-card";
+    b.style.background = d.g;
+    b.style.zIndex = String(10 + i);
+    b.setAttribute("aria-label", d.name + "，" + d.sub + "，点击放大");
+    b.innerHTML = '<span class="ov-in"><span class="ov-name">' + d.name +
+                  '</span><span class="ov-sub">' + d.sub + "</span></span>";
+    b.addEventListener("click", function(){
+      openFlip(b, { title: d.name + " · " + d.sub, gradient: d.g, meta: d.meta, body: d.body }, true);
+    });
+    ovStage.appendChild(b);
+    return b;
+  });
+  var ovGrid = false;
+  var stackPose = [
+    { dx: -26, dy: 10, rot: -7 }, { dx: 20, dy: -14, rot: 5 }, { dx: -12, dy: -6, rot: -3 },
+    { dx: 26, dy: 12, rot: 8 }, { dx: -4, dy: 4, rot: -1.5 }, { dx: 8, dy: -2, rot: 2.5 }
+  ];
+  function layoutOverview(){
+    var W = ovStage.clientWidth, H = ovStage.clientHeight;
+    var cw = 164, ch = 116;
+    if(!ovGrid){
+      ovCards.forEach(function(card, i){
+        var p = stackPose[i];
+        var s = W < 420 ? 0.92 : 1;
+        card.style.transform =
+          "translate(" + (W / 2 - cw / 2 + p.dx) + "px," + (H / 2 - ch / 2 + p.dy) + "px) rotate(" + p.rot + "deg) scale(" + s + ")";
+      });
+    } else {
+      var cols = W < 540 ? 2 : 3;
+      var rows = Math.ceil(ovCards.length / cols);
+      var gap = 14, pad = 16;
+      var cellW = (W - pad * 2 - gap * (cols - 1)) / cols;
+      var cellH = (H - pad * 2 - gap * (rows - 1)) / rows;
+      var s = Math.min(cellW / cw, cellH / ch);
+      ovCards.forEach(function(card, i){
+        var col = i % cols, row = Math.floor(i / cols);
+        var x = pad + col * (cellW + gap) + (cellW - cw * s) / 2;
+        var y = pad + row * (cellH + gap) + (cellH - ch * s) / 2;
+        card.style.transform = "translate(" + x + "px," + y + "px) rotate(0deg) scale(" + s + ")";
+      });
+    }
+  }
+  ovToggle.addEventListener("click", function(){
+    ovGrid = !ovGrid;
+    ovToggle.textContent = ovGrid ? "收起堆叠" : "总览";
+    ovToggle.setAttribute("aria-expanded", String(ovGrid));
+    ovStatus.textContent = ovGrid
+      ? "已平铺成网格，点任意一张卡片全屏放大。"
+      : "现在是堆叠状态，点「总览」平铺开。";
+    layoutOverview();
+  });
+  layoutOverview();
+  window.addEventListener("resize", layoutOverview);
+
+  /* ---------- 7 透视轮播 ---------- */
+  var carStage = document.getElementById("carouselStage");
+  var carViewport = document.getElementById("carViewport");
+  var carBgs = document.getElementById("carBgs");
+  var carDots = document.getElementById("carDots");
+  var carData = [
+    { season: "春 SPRING", name: "湖边绿道", desc: "樱花开满整条绿道，湖面倒影和花瓣一起飘。", km: "42.6 km · 爬升 180 m",
+      g: "linear-gradient(150deg,#46c266,#146c28)", bg: "linear-gradient(160deg,#dff3e2,#a9dcb4)" },
+    { season: "夏 SUMMER", name: "江堤夜骑", desc: "追着晚风沿江堤骑，尾灯连成一条发光的线。", km: "28.3 km · 爬升 60 m",
+      g: "linear-gradient(150deg,#2ea8a0,#0f5a54)", bg: "linear-gradient(160deg,#d8f2ef,#9fd8d2)" },
+    { season: "秋 AUTUMN", name: "红叶坡", desc: "爬过之字弯，山顶的红叶和云海一起等你。", km: "67.9 km · 爬升 920 m",
+      g: "linear-gradient(150deg,#e59a45,#a34e14)", bg: "linear-gradient(160deg,#fbe9d4,#f2c491)" },
+    { season: "冬 WINTER", name: "雪后林道", desc: "松林安静，轮胎压过新雪，沙沙作响。", km: "19.5 km · 爬升 120 m",
+      g: "linear-gradient(150deg,#6d97ba,#2c4a66)", bg: "linear-gradient(160deg,#e2ecf4,#b3c9dc)" },
+    { season: "夜 NIGHT", name: "平安夜 · 路有光", desc: "松树上缠着暖黄灯串，往湖边小镇去。", km: "15.0 km · 爬升 90 m",
+      g: "linear-gradient(150deg,#3d5a73,#16283a)", bg: "linear-gradient(160deg,#d5e0ea,#93a9bd)" }
+  ];
+  var carCards = [], carBgEls = [], dotBtns = [];
+  carData.forEach(function(d, i){
+    var bg = document.createElement("div");
+    bg.className = "car-bg";
+    bg.style.background = d.bg;
+    carBgs.appendChild(bg);
+    carBgEls.push(bg);
+
+    var card = document.createElement("div");
+    card.className = "car-card";
+    card.style.background = d.g;
+    card.innerHTML = '<div class="car-season">' + d.season + '</div><div class="car-name">' + d.name +
+      '</div><div class="car-desc">' + d.desc + '</div><div class="car-km">' + d.km + "</div>";
+    carViewport.appendChild(card);
+    carCards.push(card);
+
+    var dot = document.createElement("button");
+    dot.type = "button";
+    dot.setAttribute("aria-label", "第 " + (i + 1) + " 张：" + d.name);
+    dot.innerHTML = "<i></i>";
+    dot.addEventListener("click", function(){ goCar(i); });
+    carDots.appendChild(dot);
+    dotBtns.push(dot);
+  });
+  var carIndex = 0;
+  function carSpacing(){
+    return clamp(carStage.clientWidth * 0.44, 150, 250);
+  }
+  function renderCar(p){
+    var spacing = carSpacing();
+    carCards.forEach(function(card, i){
+      var off = i - p;
+      var abs = Math.abs(off);
+      card.style.transform =
+        "translateX(" + (off * spacing) + "px) rotateY(" + clamp(off * -38, -55, 55) + "deg) scale(" +
+        (1 - Math.min(abs, 2) * 0.13) + ")";
+      card.style.opacity = String(clamp(1 - abs * 0.38, 0, 1));
+      card.style.zIndex = String(20 - Math.round(abs));
+      card.style.pointerEvents = abs < 0.5 ? "auto" : "none";
+    });
+    carBgEls.forEach(function(bg, i){
+      bg.style.opacity = String(clamp(1 - Math.abs(i - p), 0, 1));
+    });
+    dotBtns.forEach(function(dot, i){
+      dot.classList.toggle("active", i === Math.round(p));
+    });
+  }
+  function goCar(i){
+    carIndex = clamp(i, 0, carData.length - 1);
+    renderCar(carIndex);
+  }
+  document.getElementById("carPrev").addEventListener("click", function(){ goCar(carIndex - 1); });
+  document.getElementById("carNext").addEventListener("click", function(){ goCar(carIndex + 1); });
+  var drag = null;
+  carStage.addEventListener("pointerdown", function(e){
+    if(e.target.closest(".car-controls")) return;
+    drag = { x: e.clientX, p: carIndex };
+    carStage.classList.add("dragging");
+    carStage.setPointerCapture(e.pointerId);
+  });
+  carStage.addEventListener("pointermove", function(e){
+    if(!drag) return;
+    var p = clamp(drag.p - (e.clientX - drag.x) / carSpacing(), 0, carData.length - 1);
+    renderCar(p);
+  });
+  function endDrag(e){
+    if(!drag) return;
+    var p = clamp(drag.p - (e.clientX - drag.x) / carSpacing(), 0, carData.length - 1);
+    drag = null;
+    carStage.classList.remove("dragging");
+    goCar(Math.round(p));
+  }
+  carStage.addEventListener("pointerup", endDrag);
+  carStage.addEventListener("pointercancel", endDrag);
+  renderCar(0);
+  window.addEventListener("resize", function(){ renderCar(carIndex); });
+  /* 焦点落入舞台内控件时浏览器可能横向滚动舞台，锁住 */
+  carStage.addEventListener("scroll", function(){
+    carStage.scrollLeft = 0; carStage.scrollTop = 0;
+  });
+
+  /* ---------- 8 玻璃停靠栏 ---------- */
+  var dock = document.getElementById("dock");
+  var dockLabel = document.getElementById("dockLabel");
+  var dockItems = [
+    { name: "首页", svg: '<path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9h11v-9"/>' },
+    { name: "文件", svg: '<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>' },
+    { name: "监控", svg: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M21 20H3"/>' },
+    { name: "相册", svg: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-4 3.5 3L17 13l3 3"/>' },
+    { name: "音乐", svg: '<path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/>' },
+    { name: "邮件", svg: '<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>' },
+    { name: "设置", svg: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>' }
+  ];
+  var dockBtns = dockItems.map(function(item, i){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "dock-item" + (i === 0 ? " active" : "");
+    b.setAttribute("aria-label", item.name);
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+                  'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + item.svg + "</svg>";
+    b.addEventListener("click", function(){
+      dockBtns.forEach(function(x){ x.classList.remove("active"); });
+      b.classList.add("active");
+      dockLabel.textContent = item.name;
+    });
+    dock.appendChild(b);
+    return b;
+  });
+  function dockMagnify(clientX){
+    dockBtns.forEach(function(b){
+      var r = b.getBoundingClientRect();
+      var center = r.left + r.width / 2;
+      var d = clientX - center;
+      var scale = 1 + 0.55 * Math.exp(-(d * d) / (2 * 52 * 52));
+      b.style.transform = "translateY(" + (-(scale - 1) * 30) + "px) scale(" + scale + ")";
+    });
+  }
+  function dockReset(){
+    dockBtns.forEach(function(b){ b.style.transform = ""; });
+  }
+  dock.addEventListener("pointermove", function(e){ dockMagnify(e.clientX); });
+  dock.addEventListener("pointerdown", function(e){ dockMagnify(e.clientX); });
+  dock.addEventListener("pointerleave", dockReset);
+  dock.addEventListener("pointerup", function(e){
+    if(e.pointerType !== "mouse") setTimeout(dockReset, 450);
+  });
+})();
+</script>
+</body>
+</html>
