@@ -398,6 +398,7 @@ $cosCfg = (isset($config['cos']) && is_array($config['cos'])) ? $config['cos'] :
 $r2Cfg = (isset($config['r2']) && is_array($config['r2'])) ? $config['r2'] : [];
 $vercelCfg = (isset($config['vercel']) && is_array($config['vercel'])) ? $config['vercel'] : [];
 define('ALL_BACKENDS', 'oss,cos,r2,vercel');
+define('APP_VERSION', '1.1.0');
 $appCfg = $config['app'];
 
 // 后端选择：默认取配置 [app] default_backend（设置界面可改），页面切换存于会话
@@ -428,7 +429,7 @@ define('LIST_MAX', 10000);
 $action = (string)($_GET['action'] ?? $_POST['action'] ?? '');
 
 // 写操作必须 POST + CSRF token
-$writeActions = ['setupAccount', 'logout', 'setBackend', 'save', 'delete', 'rename', 'upload', 'batchDelete', 'deleteFolder', 'signUrl', 'createFolder', 'getSettings', 'saveSettings', 'testConnection', 'changePassword'];
+$writeActions = ['setupAccount', 'logout', 'setBackend', 'save', 'delete', 'rename', 'upload', 'batchDelete', 'deleteFolder', 'signUrl', 'createFolder', 'getSettings', 'saveSettings', 'testConnection', 'changePassword', 'upgradeCheck', 'upgradeDo'];
 if (in_array($action, $writeActions, true)) {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
         sendJson(405, '该操作只允许 POST');
@@ -460,6 +461,8 @@ switch ($action) {
     case 'saveSettings': doSaveSettings(); break;
     case 'testConnection': doTestConnection(); break;
     case 'changePassword': doChangePassword(); break;
+    case 'upgradeCheck':   doUpgradeCheck();   break;
+    case 'upgradeDo':      doUpgradeDo();      break;
     default:           sendJson(400, '未知操作');
 }
 
@@ -2381,4 +2384,114 @@ function sendJson($code, $msg, $data = null) {
     if ($data !== null) $r['data'] = $data;
     echo json_encode($r, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
+}
+
+// ========== 在线升级 ==========
+// 清单地址写死不显示：Gitee 优先，jsDelivr / GitHub 兜底
+function upgradeManifestUrls() {
+    return [
+        'https://gitee.com/ldtv/tools/raw/main/oss/version.json',
+        'https://cdn.jsdelivr.net/gh/ldpc520/Tools@main/oss/version.json',
+        'https://raw.githubusercontent.com/ldpc520/Tools/main/oss/version.json',
+    ];
+}
+function upgradeHttpGet($url, $maxBytes) {
+    $ctx = stream_context_create(['http' => [
+        'timeout' => 25, 'follow_location' => 1, 'max_redirects' => 5,
+        'header' => "User-Agent: OSS-Editor-Updater\r\n",
+        'ignore_errors' => true,
+    ], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
+    $body = @file_get_contents($url, false, $ctx, 0, $maxBytes + 1);
+    if ($body === false || strlen($body) > $maxBytes) return null;
+    return $body;
+}
+function upgradeFetchManifest() {
+    foreach (upgradeManifestUrls() as $url) {
+        $body = upgradeHttpGet($url . '?t=' . time(), 65536);
+        if ($body === null) continue;
+        $m = json_decode($body, true);
+        if (is_array($m) && !empty($m['version'])) return $m;
+    }
+    return null;
+}
+function doUpgradeCheck() {
+    checkLogin();
+    $m = upgradeFetchManifest();
+    if ($m === null) sendJson(502, '更新清单拉取不到，请检查服务器外网或稍后再试');
+    $latest = (string)$m['version'];
+    sendJson(200, '检查完成', [
+        'current' => APP_VERSION,
+        'latest' => $latest,
+        'hasUpdate' => version_compare($latest, APP_VERSION, '>'),
+        'notes' => (string)($m['notes'] ?? ''),
+    ]);
+}
+function doUpgradeDo() {
+    checkLogin();
+    if (!class_exists('ZipArchive')) sendJson(500, '服务器 PHP 未开启 zip 扩展，无法在线升级');
+    $m = upgradeFetchManifest();
+    if ($m === null) sendJson(502, '更新清单拉取不到，请稍后再试');
+    $latest = (string)$m['version'];
+    if (!version_compare($latest, APP_VERSION, '>')) {
+        sendJson(200, '已是最新版本 v' . APP_VERSION);
+    }
+    // 升级包多源兜底：清单 url 优先，其次 gh-proxy / GitHub / Gitee 仓库包
+    $sources = array_filter([
+        (string)($m['url'] ?? ''),
+        'https://gh-proxy.com/https://github.com/ldpc520/Tools/archive/refs/heads/main.zip',
+        'https://github.com/ldpc520/Tools/archive/refs/heads/main.zip',
+        'https://gitee.com/ldtv/tools/repository/archive/main.zip',
+    ]);
+    $zipBody = null;
+    foreach ($sources as $url) {
+        $body = upgradeHttpGet($url, 30 * 1024 * 1024);
+        if ($body !== null && substr($body, 0, 2) === 'PK') { $zipBody = $body; break; }
+    }
+    if ($zipBody === null) sendJson(502, '升级包下载失败（各源均不可用），请稍后再试');
+    $tmpZip = tempnam(sys_get_temp_dir(), 'ossup');
+    file_put_contents($tmpZip, $zipBody);
+    $zip = new ZipArchive();
+    if ($zip->open($tmpZip) !== true) { @unlink($tmpZip); sendJson(500, '升级包不是有效的 zip'); }
+    $want = ['api.php', 'index.php', 'manager.php', 'logout.php'];
+    $found = [];
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $name = str_replace('\\', '/', (string)$zip->getNameIndex($i));
+        foreach ($want as $w) {
+            if ($name === 'oss/' . $w || substr($name, -strlen('/oss/' . $w)) === '/oss/' . $w) {
+                $found[$w] = $zip->getFromIndex($i);
+            }
+        }
+    }
+    $zip->close();
+    @unlink($tmpZip);
+    foreach ($want as $w) {
+        if (empty($found[$w]) || strpos($found[$w], '<?php') === false) {
+            sendJson(500, "升级包缺少或损坏：{$w}，已取消升级");
+        }
+    }
+    if (strpos($found['api.php'], "APP_VERSION', '" . $latest . "'") === false) {
+        sendJson(500, '升级包版本与清单不一致，已取消升级');
+    }
+    // 升级前备份旧文件到 data/backups/
+    $dir = __DIR__;
+    $bakDir = $dir . '/data/backups';
+    if (!is_dir($bakDir)) @mkdir($bakDir, 0755, true);
+    $bak = new ZipArchive();
+    $bakFile = $bakDir . '/before-upgrade-' . date('Ymd-His') . '.zip';
+    if ($bak->open($bakFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
+        foreach ($want as $w) {
+            if (is_file($dir . '/' . $w)) $bak->addFile($dir . '/' . $w, $w);
+        }
+        $bak->close();
+    }
+    // 覆盖 4 个 PHP（api.php 最后写，避免中途不一致）；不动 data/ 与配置
+    $order = ['index.php', 'manager.php', 'logout.php', 'api.php'];
+    foreach ($order as $w) {
+        $tmp = $dir . '/.' . $w . '.tmp';
+        if (file_put_contents($tmp, $found[$w]) === false || !rename($tmp, $dir . '/' . $w)) {
+            @unlink($tmp);
+            sendJson(500, "写入 {$w} 失败，请检查目录写权限（旧文件已备份到 data/backups/）");
+        }
+    }
+    sendJson(200, '已升级到 v' . $latest);
 }

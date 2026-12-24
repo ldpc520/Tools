@@ -647,6 +647,7 @@ if (!oss_is_logged_in($config)) {
                 </span>
             </span>
             <button class="btn btn-s" onclick="saveFile()">保存</button>
+            <button class="btn btn-o" onclick="refreshList()">刷新</button>
             <input type="file" id="uploadInput" multiple style="display:none;" onchange="uploadFiles(this.files); this.value='';">
             <input type="file" id="uploadDirInput" webkitdirectory style="display:none;" onchange="uploadFiles(this.files); this.value='';">
         </div>
@@ -678,7 +679,6 @@ if (!oss_is_logged_in($config)) {
                 <h3>文件列表</h3>
                 <span>
                     <button class="btn btn-d" id="batchDelBtn" style="display:none;" onclick="batchDelete()">批量删除</button>
-                    <button class="btn btn-o" onclick="refreshList()">刷新</button>
                 </span>
             </div>
             <div class="crumb" id="crumb" style="display:none;">
@@ -866,6 +866,18 @@ if (!oss_is_logged_in($config)) {
                 <div class="set-actions">
                     <button class="btn btn-o" id="changePwdBtn" onclick="changePassword()">保存账号与密码</button>
                     <span class="test-status" id="changePwdStatus"></span>
+                </div>
+                </div>
+            </div>
+
+            <div class="set-sec" data-sec="upgrade">
+                <button type="button" class="set-head" onclick="toggleSetSec('upgrade')">在线升级<span class="chev">▾</span></button>
+                <div class="set-body">
+                <p class="sub">当前版本 <b id="upCurVer">v1.1.0</b>。点「检查更新」从仓库拉取最新版本信息，有新版时可一键升级：自动下载升级包、校验、备份旧文件到 data/backups/ 后覆盖 4 个 PHP 文件，不动 data/config.ini 和你的数据。</p>
+                <div class="set-actions">
+                    <button class="btn btn-o" id="upCheckBtn" onclick="checkUpgrade()">检查更新</button>
+                    <button class="btn btn-p" id="upDoBtn" onclick="doUpgrade()" style="display:none;">立即升级</button>
+                    <span class="test-status" id="upStatus"></span>
                 </div>
                 </div>
             </div>
@@ -1731,6 +1743,52 @@ if (!oss_is_logged_in($config)) {
                     updBatchBtn(); refreshList();
                 }
             } catch (e) { toast(errMsg(e), 'r'); }
+        }
+        // ============ 在线升级 ============
+        async function checkUpgrade() {
+            const st = document.getElementById('upStatus');
+            const doBtn = document.getElementById('upDoBtn');
+            st.textContent = '正在检查…'; st.className = 'test-status';
+            try {
+                const fd = new FormData(); fd.append('action', 'upgradeCheck');
+                const r = await postApi(fd);
+                if (r.code !== 200) { st.textContent = r.message; st.className = 'test-status err'; return; }
+                document.getElementById('upCurVer').textContent = 'v' + r.data.current;
+                if (r.data.hasUpdate) {
+                    st.textContent = `发现新版本 v${r.data.latest}` + (r.data.notes ? '：' + r.data.notes : '');
+                    st.className = 'test-status ok';
+                    doBtn.style.display = '';
+                    doBtn.textContent = '立即升级到 v' + r.data.latest;
+                } else {
+                    st.textContent = '已是最新版本 v' + r.data.current;
+                    st.className = 'test-status ok';
+                    doBtn.style.display = 'none';
+                }
+            } catch (e) { st.textContent = '检查失败：' + errMsg(e); st.className = 'test-status err'; }
+        }
+        async function doUpgrade() {
+            if (!confirm('确定在线升级？升级前会自动备份旧文件，配置和数据不受影响。')) return;
+            const st = document.getElementById('upStatus');
+            const doBtn = document.getElementById('upDoBtn');
+            doBtn.disabled = true;
+            st.textContent = '正在下载并升级，请勿关闭页面…'; st.className = 'test-status';
+            try {
+                const fd = new FormData(); fd.append('action', 'upgradeDo');
+                const r = await postApi(fd);
+                if (r.code === 200) {
+                    st.textContent = r.message + '，3 秒后刷新页面…';
+                    st.className = 'test-status ok';
+                    toast(r.message, 'g');
+                    setTimeout(() => location.reload(), 3000);
+                } else {
+                    st.textContent = r.message; st.className = 'test-status err';
+                    doBtn.disabled = false;
+                }
+            } catch (e) {
+                st.textContent = '升级请求失败：' + errMsg(e) + '（如已升级成功，刷新页面即可）';
+                st.className = 'test-status err';
+                doBtn.disabled = false;
+            }
         }
         // 批量上传：多文件/整个文件夹（保留相对路径），3 并发，进度面板，冲突集中确认
         async function uploadFiles(fileList) {
