@@ -386,7 +386,7 @@ if (!oss_is_logged_in($config)) {
         }
         .fitem:hover { background:var(--row-hover); color:var(--tx1); }
         .fitem.on { background:var(--row-on); color:var(--ac); }
-        .fitem .fi { font-size:15px; flex-shrink:0; }
+        .fitem .fi { font-size:15px; flex-shrink:0; display:inline-flex; align-items:center; }
         .fitem .fn { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
         .fitem .fs { font-size:10px; color:var(--tx2); opacity:.6; margin-left:auto; flex-shrink:0; }
         .fitem .fm { font-size:10px; color:var(--tx2); opacity:.5; flex-shrink:0; display:none; }
@@ -872,7 +872,7 @@ if (!oss_is_logged_in($config)) {
             <div class="set-sec" data-sec="upgrade">
                 <button type="button" class="set-head" onclick="toggleSetSec('upgrade')">在线升级<span class="chev">▾</span></button>
                 <div class="set-body">
-                <p class="sub">当前版本 <b id="upCurVer">v1.1.3</b>。点「检查更新」从仓库拉取最新版本信息，有新版时可一键升级：自动下载升级包、校验、备份旧文件到 data/backups/ 后覆盖 4 个 PHP 文件，不动 data/config.ini 和你的数据。</p>
+                <p class="sub">当前版本 <b id="upCurVer">v1.1.4</b>。点「检查更新」从仓库拉取最新版本信息，有新版时可一键升级：自动下载升级包、校验、备份旧文件到 data/backups/ 后覆盖 4 个 PHP 文件，不动 data/config.ini 和你的数据。</p>
                 <div class="set-actions">
                     <button class="btn btn-o" id="upCheckBtn" onclick="checkUpgrade()">检查更新</button>
                     <button class="btn btn-p" id="upDoBtn" onclick="doUpgrade()" style="display:none;">立即升级</button>
@@ -1689,7 +1689,7 @@ if (!oss_is_logged_in($config)) {
                     const checked = selected.has(full) ? ' checked' : '';
                     return `<div class="fitem folder" data-folder="${attr(name)}" title="进入文件夹 ${attr(full)}">
                         <input type="checkbox" class="fcheck" data-name="${attr(full)}"${checked} title="勾选后可批量删除（含文件夹内全部文件）">
-                        <span class="fi">📁</span>
+                        <span class="fi">${folderIcon()}</span>
                         <span class="fn">${attr(name)}/</span>
                     </div>`;
                 }).join('')
@@ -2181,16 +2181,40 @@ if (!oss_is_logged_in($config)) {
             const p = n => (n < 10 ? '0' + n : n);
             return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
         }
+        // 宝塔面板式文件图标：黄色文件夹 / 白色文档+折角+底部类型色标
+        function folderIcon() {
+            return '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">'
+                + '<path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h5l2 2.5h10A1.5 1.5 0 0 1 22 8v.5H2z" fill="#f7c948"/>'
+                + '<path d="M2 8.5h20l-1.6 9.2A2 2 0 0 1 18.4 19.5H5.6a2 2 0 0 1-2-1.8z" fill="#ffd95e"/>'
+                + '<path d="M2 8.5h20l-.4 2.3H2.4z" fill="#f0b429" opacity=".55"/></svg>';
+        }
         function fileIcon(n) {
-            const m = {
-                txt:'📝',md:'📘',json:'📋',xml:'📰',csv:'📊',
-                html:'🌐',css:'🎨',js:'📜',php:'🐘',py:'🐍',
-                log:'📃',yml:'⚙️',yaml:'⚙️',ini:'⚙️',cfg:'⚙️',
-                sql:'🗄️',sh:'💻',bat:'💻',png:'🖼️',jpg:'🖼️',
-                jpeg:'🖼️',gif:'🖼️',svg:'🖼️',webp:'🖼️',bmp:'🖼️',ico:'🖼️',avif:'🖼️',pdf:'📕',
+            const e = (n.split('.').pop() || '').toLowerCase();
+            const colors = {
+                html:'#e9622c',htm:'#e9622c',css:'#2b7cd3',js:'#e8b400',ts:'#3178c6',
+                php:'#777bb4',py:'#3a9e4f',java:'#c74634',go:'#00a7c7',rs:'#b65c2e',
+                json:'#c98a00',xml:'#e67e22',yml:'#cb3837',yaml:'#cb3837',ini:'#7f8c8d',
+                cfg:'#7f8c8d',conf:'#7f8c8d',md:'#2b7cd3',txt:'#95a5a6',log:'#95a5a6',
+                sql:'#336791',sh:'#4eaa25',bat:'#4eaa25',csv:'#1e9e62',pdf:'#d32f2f',
+                zip:'#b7791f',rar:'#b7791f',gz:'#b7791f','7z':'#b7791f',tar:'#b7791f',
+                mp3:'#8e44ad',mp4:'#c0392b',mov:'#c0392b',apk:'#3ddc84',exe:'#5d6d7e'
             };
-            const e = n.split('.').pop().toLowerCase();
-            return m[e] || '📄';
+            const imgs = ['png','jpg','jpeg','gif','svg','webp','bmp','ico','avif'];
+            const doc = '<path d="M6 2.5h7L18 7.5v13a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 20.5v-16A1.5 1.5 0 0 1 6.5 3z" fill="#fff" stroke="#b9c6cd"/>'
+                + '<path d="M13 2.5v5h5z" fill="#e8eef1"/>';
+            if (imgs.includes(e)) {
+                return '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">' + doc
+                    + '<circle cx="9" cy="10" r="1.6" fill="#f7c948"/>'
+                    + '<path d="M6 19l4.2-5 2.8 3.2L15.5 14 18 17.5V19z" fill="#20a53a"/></svg>';
+            }
+            const label = (e && e.length <= 4 && e !== n.toLowerCase()) ? e.toUpperCase() : '';
+            const color = colors[e] || '#90a4ae';
+            return '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">' + doc
+                + (label
+                    ? '<rect x="3.5" y="14.5" width="13" height="5.5" rx="1.2" fill="' + color + '"/>'
+                      + '<text x="10" y="18.6" font-size="4.6" font-weight="700" fill="#fff" text-anchor="middle" font-family="Arial,sans-serif">' + label + '</text>'
+                    : '<path d="M8 10h7M8 13h7M8 16h4.5" stroke="#b0bec5" stroke-width="1.4" stroke-linecap="round"/>')
+                + '</svg>';
         }
         function attr(s) {
             return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
