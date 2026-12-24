@@ -2396,6 +2396,20 @@ function upgradeManifestUrls() {
     ];
 }
 function upgradeHttpGet($url, $maxBytes) {
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS => 5, CURLOPT_TIMEOUT => 60, CURLOPT_CONNECTTIMEOUT => 15,
+            CURLOPT_USERAGENT => 'OSS-Editor-Updater',
+            CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
+        ]);
+        $body = curl_exec($ch);
+        $code = intval(curl_getinfo($ch, CURLINFO_RESPONSE_CODE));
+        curl_close($ch);
+        if ($body !== false && $code >= 200 && $code < 400 && strlen($body) <= $maxBytes) return $body;
+        return null;
+    }
     $ctx = stream_context_create(['http' => [
         'timeout' => 25, 'follow_location' => 1, 'max_redirects' => 5,
         'header' => "User-Agent: OSS-Editor-Updater\r\n",
