@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>按钮特效演示 · 按钮六式</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --rose:#ED765F; --rose-deep:#d65a44; --ink:#1F3D55;
+  --ink-2:#274a66; --ink-3:#31597a; --paper:#fdf6f2;
+  --muted:#b9c9d6; --line:rgba(255,255,255,.14);
+  --red:#e5484d; --green:#2f9e6e;
+}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:#fff; background:
+    radial-gradient(900px 500px at 85% -10%, rgba(237,118,95,.28), transparent 60%),
+    radial-gradient(700px 500px at -10% 30%, rgba(104,174,198,.18), transparent 60%),
+    var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button{font:inherit;cursor:pointer;min-height:36px;-webkit-tap-highlight-color:transparent}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--rose);outline-offset:3px}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 56px}
+
+/* ---------- header ---------- */
+header{padding:18px 2px 8px}
+.eyebrow{font-size:12px;letter-spacing:.22em;color:var(--rose);font-weight:700;margin:0 0 10px}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.15;margin:0 0 12px;font-weight:800}
+h1 .accent{color:var(--rose)}
+.lede{color:var(--muted);font-size:15px;line-height:1.75;margin:0;max-width:640px}
+.head-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
+.palette{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.swatch{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);
+  border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 6px;background:rgba(255,255,255,.04)}
+.swatch i{width:16px;height:16px;border-radius:50%;display:block;border:1px solid rgba(255,255,255,.35)}
+
+/* base button per rules: white bg, main-color border+text, ~6px radius, hover invert */
+.btn{
+  background:#fff;color:var(--rose-deep);border:1.5px solid var(--rose);border-radius:6px;
+  padding:9px 18px;font-size:14px;font-weight:600;line-height:1.2;
+  transition:background .25s,color .25s,transform .2s,opacity .25s;
+}
+.btn:hover{background:var(--rose);color:#fff}
+.btn:active{transform:scale(.96)}
+
+/* ---------- grid / cards ---------- */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{
+  background:linear-gradient(160deg,var(--ink-2),#223f57);
+  border:1px solid var(--line);border-radius:16px;padding:20px 20px 18px;
+  display:flex;flex-direction:column;gap:12px;min-width:0;
+  animation:rise .45s both;
+}
+.card:nth-child(2){animation-delay:.06s}.card:nth-child(3){animation-delay:.12s}
+.card:nth-child(4){animation-delay:.18s}.card:nth-child(5){animation-delay:.24s}
+.card:nth-child(6){animation-delay:.3s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.card-head{display:flex;align-items:baseline;gap:12px}
+.num{font-family:Georgia,"Times New Roman",serif;font-size:30px;color:var(--rose);line-height:1;font-style:italic}
+.card h2{margin:0;font-size:19px;font-weight:700}
+.card h2 small{color:var(--muted);font-size:12px;font-weight:500;margin-left:8px;letter-spacing:.04em}
+.scene{margin:0;color:var(--muted);font-size:13.5px;line-height:1.7}
+.scene b{color:#ffd9d0;font-weight:600}
+.stage{
+  background:rgba(15,32,46,.55);border:1px dashed rgba(255,255,255,.18);border-radius:12px;
+  min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;padding:20px 14px;position:relative;overflow:hidden;text-align:center;
+}
+.hint{font-size:12.5px;color:var(--muted);margin:0;line-height:1.6}
+.tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto}
+.tag{font-size:11.5px;color:#dce8f1;background:rgba(255,255,255,.07);
+  border:1px solid var(--line);border-radius:999px;padding:4px 10px;line-height:1.5}
+.tag b{color:var(--rose);font-weight:700;margin-right:4px}
+
+/* ---------- 1 morph ---------- */
+.morph-row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.morph{
+  position:relative;height:46px;min-width:118px;padding:0 20px;border-radius:6px;
+  background:#fff;color:var(--rose-deep);border:1.5px solid var(--rose);
+  font-size:14.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  transition:width .35s cubic-bezier(.4,0,.2,1),border-radius .35s,background .3s,color .3s,border-color .3s,transform .15s;
+  overflow:hidden;white-space:nowrap;
+}
+.morph:hover{background:var(--rose);color:#fff}
+.morph:active{transform:scale(.94)}
+.morph .spin{position:absolute;width:20px;height:20px;border-radius:50%;opacity:0;
+  border:2.5px solid rgba(237,118,95,.3);border-top-color:var(--rose);transition:opacity .2s}
+.morph .label{transition:opacity .18s,transform .18s;display:inline-flex;align-items:center;gap:6px}
+.morph.loading{width:46px!important;min-width:46px;padding:0;border-radius:50%;pointer-events:none;background:#fff}
+.morph.loading .label{opacity:0;transform:scale(.6)}
+.morph.loading .spin{opacity:1;animation:rot .7s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.morph.success{background:var(--green);border-color:var(--green);color:#fff;pointer-events:none}
+.morph.fail{background:#fff;border-color:var(--red);color:var(--red)}
+.morph.fail:hover{background:var(--red);color:#fff}
+.morph svg{width:16px;height:16px;flex:none}
+
+/* ---------- 2 like ---------- */
+.like-wrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px}
+.like-btn{
+  width:72px;height:72px;border-radius:50%;border:1.5px solid var(--line);
+  background:rgba(255,255,255,.06);display:grid;place-items:center;position:relative;
+  transition:background .25s,border-color .25s;
+}
+.like-btn svg{width:34px;height:34px;fill:none;stroke:#cfe0ec;stroke-width:1.8;transition:fill .25s,stroke .25s}
+.like-btn.liked{background:rgba(237,118,95,.16);border-color:var(--rose)}
+.like-btn.liked svg{fill:var(--rose);stroke:var(--rose)}
+.like-btn.pop svg{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(1)}30%{transform:scale(.72)}60%{transform:scale(1.22)}100%{transform:scale(1)}}
+.particle{position:absolute;left:50%;top:36px;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:2}
+.like-count{font-size:15px;font-weight:700}
+.like-count span{color:var(--rose);font-variant-numeric:tabular-nums}
+
+/* ---------- 3 jelly ---------- */
+.room{width:min(300px,86%);border-radius:12px;overflow:hidden;border:1px solid var(--line);
+  transition:filter .45s;position:relative;background:#16293a}
+.room svg{display:block;width:100%;height:auto}
+.room .glow{transition:opacity .45s}
+.room.off{filter:brightness(.42) saturate(.6)}
+.room.off .glow{opacity:0}
+.jelly-row{display:flex;align-items:center;gap:14px}
+.jelly-label{font-size:14px;font-weight:600;min-width:86px;text-align:left}
+.jelly-label small{display:block;color:var(--muted);font-size:11.5px;font-weight:400;margin-top:2px}
+.switch{
+  width:68px;height:38px;border-radius:999px;border:1.5px solid rgba(255,255,255,.3);
+  background:rgba(255,255,255,.1);position:relative;padding:0;flex:none;
+  transition:background .3s,border-color .3s;
+}
+.switch .knob{
+  position:absolute;top:3px;left:3px;width:29px;height:29px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);
+}
+.switch[aria-checked="true"]{background:var(--rose);border-color:var(--rose)}
+.switch .knob.go-on{animation:jellyOn .5s cubic-bezier(.3,1.4,.4,1) forwards}
+.switch .knob.go-off{animation:jellyOff .5s cubic-bezier(.3,1.4,.4,1) forwards}
+@keyframes jellyOn{
+  0%{transform:translateX(0) scaleX(1)}
+  35%{transform:translateX(16px) scaleX(1.55) scaleY(.82)}
+  65%{transform:translateX(31px) scaleX(.82) scaleY(1.12)}
+  85%{transform:translateX(29px) scaleX(1.08)}
+  100%{transform:translateX(30px) scaleX(1)}
+}
+@keyframes jellyOff{
+  0%{transform:translateX(30px) scaleX(1)}
+  35%{transform:translateX(14px) scaleX(1.55) scaleY(.82)}
+  65%{transform:translateX(-1px) scaleX(.82) scaleY(1.12)}
+  85%{transform:translateX(1px) scaleX(1.08)}
+  100%{transform:translateX(0) scaleX(1)}
+}
+
+/* ---------- 4 hold ---------- */
+.hold-btn{
+  position:relative;height:48px;padding:0 26px;border-radius:6px;overflow:hidden;
+  background:#fff;color:var(--red);border:1.5px solid var(--red);
+  font-size:15px;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none;
+  transition:transform .15s,background .3s,color .3s,border-color .3s;
+}
+.hold-btn .fill{position:absolute;inset:0;background:var(--red);transform-origin:left;
+  transform:scaleX(0);opacity:.92}
+.hold-btn .hold-label{position:relative;z-index:1;transition:color .2s}
+.hold-btn.holding{transform:scale(.97)}
+.hold-btn.holding .hold-label{color:#fff}
+.hold-btn.done{background:#3a4652;border-color:#3a4652;color:#aebac4;pointer-events:none}
+.hold-btn.done .fill{display:none}
+.reset-link{background:none;border:none;color:var(--rose);font-size:13px;font-weight:600;
+  padding:8px 12px;text-decoration:underline;text-underline-offset:3px}
+.reset-link[hidden]{display:none}
+
+/* ---------- 5 magnetic ---------- */
+.magnet-stage{cursor:default}
+.magnet-btn{
+  height:52px;padding:0 30px;border-radius:999px;font-size:15.5px;font-weight:700;
+  background:var(--rose);color:#fff;border:1.5px solid var(--rose);
+  box-shadow:0 10px 26px rgba(237,118,95,.35);will-change:transform;
+}
+.magnet-btn.qbounce{animation:qb .5s cubic-bezier(.2,1.8,.4,1)}
+@keyframes qb{0%{scale:.92}45%{scale:1.07}75%{scale:.98}100%{scale:1}}
+
+/* ---------- 6 speed dial ---------- */
+.dial-stage{min-height:292px}
+.dial-result{position:absolute;left:16px;top:16px;font-size:13.5px;color:var(--muted);margin:0;text-align:left}
+.dial-result b{color:#ffd9d0}
+.dial{position:absolute;right:16px;bottom:16px}
+.dial-main{
+  width:56px;height:56px;border-radius:50%;border:none;background:var(--rose);color:#fff;
+  font-size:28px;line-height:1;display:grid;place-items:center;z-index:2;
+  box-shadow:0 10px 24px rgba(237,118,95,.4);
+  transition:transform .35s cubic-bezier(.3,1.5,.4,1),background .25s;
+}
+.dial-main:active{transform:scale(.92)}
+.dial.open .dial-main{transform:rotate(135deg);background:#fff;color:var(--rose-deep)}
+.dial-items{position:absolute;right:0;bottom:68px;width:max-content;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:9px}
+.dial-item{
+  display:inline-flex;align-items:center;gap:9px;height:40px;padding:0 16px 0 8px;white-space:nowrap;
+  border-radius:999px;background:#fff;color:var(--ink);border:1px solid var(--line);
+  font-size:13.5px;font-weight:600;opacity:0;visibility:hidden;transform:translateY(14px) scale(.85);
+  pointer-events:none;transition:opacity .3s,transform .35s cubic-bezier(.3,1.5,.4,1),background .2s,visibility 0s .35s;
+}
+.dial-item i{width:28px;height:28px;border-radius:50%;background:rgba(237,118,95,.15);
+  display:grid;place-items:center;font-style:normal;color:var(--rose-deep)}
+.dial-item i svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dial-item:hover{background:#ffe9e3}
+.dial.open .dial-item{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .3s,transform .35s cubic-bezier(.3,1.5,.4,1),background .2s,visibility 0s}
+.dial.open .dial-item:nth-child(1){transition-delay:.02s}
+.dial.open .dial-item:nth-child(2){transition-delay:.09s}
+.dial.open .dial-item:nth-child(3){transition-delay:.16s}
+.dial.open .dial-item:nth-child(4){transition-delay:.23s}
+
+footer{margin-top:30px;color:var(--muted);font-size:12.5px;line-height:1.8;text-align:center}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="head-row">
+      <div>
+        <p class="eyebrow">AGENTS.md · UI 风格与界面</p>
+        <h1>按钮交互动效<span class="accent">六式</span></h1>
+        <p class="lede">六种按钮特效全部可以实际点击试玩。核心不是好看，是操作反馈连贯：每式都先定触发方式、动效过程和最终状态，再动手。</p>
+      </div>
+      <button class="btn" id="copyBtn" type="button">复制六式提示词</button>
+    </div>
+    <div class="palette" aria-label="本次配色">
+      <span class="swatch"><i style="background:#ED765F"></i>蔷薇 #ED765F · 主强调</span>
+      <span class="swatch"><i style="background:#1F3D55"></i>湛蓝 #1F3D55 · 深色基底</span>
+      <span class="swatch">素雅双色配色库 · 第 1 组</span>
+    </div>
+  </header>
+
+  <main class="grid">
+
+    <!-- 1 形变提交 -->
+    <section class="card">
+      <div class="card-head"><span class="num">1</span><h2>形变提交<small>MORPH</small></h2></div>
+      <p class="scene">适用：<b>提交 / 保存 / 上传</b>。工具页默认用这式，替代「转圈 + toast」两段式，全程同一个按钮完成反馈。</p>
+      <div class="stage">
+        <div class="morph-row">
+          <button class="morph" id="morphOk" type="button"><span class="spin"></span><span class="label">保存成功</span></button>
+          <button class="morph" id="morphFail" type="button"><span class="spin"></span><span class="label">模拟失败</span></button>
+        </div>
+        <p class="hint" id="morphHint">点任意一个试试：按压 → 收缩成加载圈 → 变对勾或红叉，不弹窗。</p>
+      </div>
+      <div class="tags">
+        <span class="tag"><b>触发</b>点击</span>
+        <span class="tag"><b>过程</b>按压微缩 → 收缩加载</span>
+        <span class="tag"><b>终态</b>对勾「已保存」/ 红叉「失败，重试」</span>
+      </div>
+    </section>
+
+    <!-- 2 粒子点赞 -->
+    <section class="card">
+      <div class="card-head"><span class="num">2</span><h2>粒子点赞<small>LIKE BURST</small></h2></div>
+      <p class="scene">适用：<b>点赞 / 收藏</b>。展示、社交场景优先，工具页点缀可用；计数与状态同步增减。</p>
+      <div class="stage">
+        <div class="like-wrap" id="likeWrap">
+          <button class="like-btn" id="likeBtn" type="button" aria-pressed="false" aria-label="点赞">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8z"/></svg>
+          </button>
+          <div class="like-count"><span id="likeCount">128</span> 人喜欢</div>
+        </div>
+        <p class="hint" id="likeHint">点爱心点赞，再点一次取消。</p>
+      </div>
+      <div class="tags">
+        <span class="tag"><b>触发</b>点击图标</span>
+        <span class="tag"><b>过程</b>压缩 → 弹起 + 粒子散开</span>
+        <span class="tag"><b>终态</b>填充高亮 / 取消恢复，计数同步</span>
+      </div>
+    </section>
+
+    <!-- 3 果冻开关 -->
+    <section class="card">
+      <div class="card-head"><span class="num">3</span><h2>果冻开关<small>JELLY TOGGLE</small></h2></div>
+      <p class="scene">适用：<b>开关类控件</b>，面板设置开关默认用这式。圆点先拉伸到位再回弹，状态同步影响关联区域。</p>
+      <div class="stage">
+        <div class="room" id="room" aria-hidden="true">
+          <svg viewBox="0 0 300 130">
+            <rect width="300" height="130" fill="#2c4d68"/>
+            <rect y="96" width="300" height="34" fill="#1d3549"/>
+            <rect x="24" y="22" width="64" height="58" rx="4" fill="#8fb8cf"/>
+            <rect x="24" y="22" width="64" height="58" rx="4" fill="#f7e3a1" class="glow" opacity=".55"/>
+            <path d="M56 22v58M24 51h64" stroke="#2c4d68" stroke-width="4"/>
+            <rect x="196" y="70" width="78" height="28" rx="7" fill="#ED765F"/>
+            <rect x="188" y="56" width="26" height="42" rx="7" fill="#d65a44"/>
+            <line x1="150" y1="0" x2="150" y2="30" stroke="#cfe0ec" stroke-width="3"/>
+            <path d="M132 48 L150 28 L168 48 Z" fill="#f2b04e"/>
+            <circle cx="150" cy="52" r="7" fill="#ffe9a8"/>
+            <circle cx="150" cy="56" r="34" fill="#ffd97a" class="glow" opacity=".35"/>
+          </svg>
+        </div>
+        <div class="jelly-row">
+          <button class="switch" id="jellySwitch" type="button" role="switch" aria-checked="true" aria-label="房间灯光开关">
+            <span class="knob go-on" id="jellyKnob"></span>
+          </button>
+          <div class="jelly-label" id="jellyLabel">灯光开<small>房间亮度 100%</small></div>
+        </div>
+      </div>
+      <div class="tags">
+        <span class="tag"><b>触发</b>点按开关</span>
+        <span class="tag"><b>过程</b>圆点拉伸 → 到位回弹</span>
+        <span class="tag"><b>终态</b>预览区亮度同步变化</span>
+      </div>
+    </section>
+
+    <!-- 4 长按确认 -->
+    <section class="card">
+      <div class="card-head"><span class="num">4</span><h2>长按确认<small>HOLD TO CONFIRM</small></h2></div>
+      <p class="scene">适用：<b>删除 / 清空 / 重置</b>等危险操作。替代二次确认弹窗，防误触；删除类保持红边红字白底。</p>
+      <div class="stage">
+        <button class="hold-btn" id="holdBtn" type="button" aria-label="长按删除，按住约一秒执行">
+          <span class="fill" id="holdFill"></span>
+          <span class="hold-label" id="holdLabel">长按删除</span>
+        </button>
+        <p class="hint" id="holdHint">按住约 1 秒，进度填满才执行；中途松手立即取消。键盘聚焦后按住空格也可以。</p>
+        <button class="reset-link" id="holdReset" type="button" hidden>重置演示，再删一次</button>
+      </div>
+      <div class="tags">
+        <span class="tag"><b>触发</b>长按约 1 秒（鼠标 / 触屏 / 键盘）</span>
+        <span class="tag"><b>过程</b>红色进度填充，松手回退</span>
+        <span class="tag"><b>终态</b>按满「已删除」/ 松手取消恢复</span>
+      </div>
+    </section>
+
+    <!-- 5 磁吸按钮 -->
+    <section class="card">
+      <div class="card-head"><span class="num">5</span><h2>磁吸按钮<small>MAGNETIC</small></h2></div>
+      <p class="scene">适用：<b>电脑端展示页主操作</b>。移动端静态降级，工具页慎用，避免干扰操作。</p>
+      <div class="stage magnet-stage" id="magnetStage">
+        <button class="magnet-btn" id="magnetBtn" type="button">开始体验</button>
+        <p class="hint" id="magnetHint">把鼠标慢慢靠近按钮，它会主动靠拢；按下微缩，松手 Q 弹。</p>
+      </div>
+      <div class="tags">
+        <span class="tag"><b>触发</b>鼠标靠近（仅电脑端）</span>
+        <span class="tag"><b>过程</b>向光标轻微偏移，离开弹性复位</span>
+        <span class="tag"><b>终态</b>按下微缩，松手 Q 弹回弹</span>
+      </div>
+    </section>
+
+    <!-- 6 展开式按钮 -->
+    <section class="card">
+      <div class="card-head"><span class="num">6</span><h2>展开式按钮<small>SPEED DIAL</small></h2></div>
+      <p class="scene">适用：<b>功能多又不想堆满页面</b>时。平时只留一个入口，展开项错峰浮现，点空白处收起。</p>
+      <div class="stage dial-stage" id="dialStage">
+        <p class="dial-result" id="dialResult">点右下角 <b>+</b> 展开常用功能</p>
+        <div class="dial" id="dial">
+          <div class="dial-items">
+            <button class="dial-item" type="button" data-name="新建"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>新建</button>
+            <button class="dial-item" type="button" data-name="上传"><i><svg viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6M5 21h14"/></svg></i>上传</button>
+            <button class="dial-item" type="button" data-name="分享"><i><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.6"/><circle cx="17" cy="5.5" r="2.6"/><circle cx="17" cy="18.5" r="2.6"/><path d="M8.3 10.8l6.4-4M8.3 13.2l6.4 4"/></svg></i>分享</button>
+            <button class="dial-item" type="button" data-name="设置"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></i>设置</button>
+          </div>
+          <button class="dial-main" id="dialMain" type="button" aria-expanded="false" aria-label="展开常用功能">+</button>
+        </div>
+      </div>
+      <div class="tags">
+        <span class="tag"><b>触发</b>点击入口</span>
+        <span class="tag"><b>过程</b>功能项错峰浮现</span>
+        <span class="tag"><b>终态</b>选中进入操作，点空白收起</span>
+      </div>
+    </section>
+  </main>
+
+  <footer>动效以 transform / opacity 为主，时长 200–400ms，尊重 prefers-reduced-motion；按钮白底、蔷薇描边与字、约 6px 圆角、悬停反转。</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var finePointer = window.matchMedia("(pointer: fine)").matches;
+
+/* ---------- 复制六式提示词 ---------- */
+var PROMPT = [
+"按钮交互动效六式（做按钮时按操作性质选，配色按项目用途自动选，动效默认风格1：只用 transform/opacity、200–400ms、尊重 prefers-reduced-motion；核心是操作反馈连贯，不只是好看）：",
+"1. 形变提交（Morph）：提交/保存/上传类按钮，点击先按压反馈，再收缩成加载状态，完成变成功对勾，失败变红叉可重试，全程同一按钮不弹窗；工具页默认用这式替代转圈+toast 两段式。",
+"2. 粒子点赞（Like Burst）：点赞/收藏类图标按钮，点击先压缩再弹起，带一圈粒子散开，计数同步增减；展示/社交场景优先，工具页点缀可用。",
+"3. 果冻开关（Jelly Toggle）：开关类控件，圆点先拉伸到位再回弹，不生硬滑动；状态变化可同步影响关联区域（如亮度/预览）；面板设置开关默认用这式。",
+"4. 长按确认（Hold to Confirm）：删除/清空/重置等危险操作，按住显示进度填充，中途松手取消，按满约 0.8–1.2 秒才执行；替代二次确认弹窗，防误触，删除类保持红边红字。",
+"5. 磁吸按钮（Magnetic）：鼠标靠近时按钮向光标轻微偏移，离开弹性复位；仅电脑端展示页主操作按钮，移动端降级、工具页慎用。",
+"6. 展开式按钮（Speed Dial）：平时只显示一个入口，点击展开多个常用功能，选中进入对应操作，点空白处收起；功能多又不想堆满页面时用，展开项错峰浮现。",
+"做按钮动效时先定三件事再动手：触发方式（点击/长按/悬停/开关）、动效过程（形变/粒子/进度/展开）、最终状态（成功/失败/取消各自长什么样），不只追求好看。",
+"按钮样式：白底、主色描边、主色字、约 6px 圆角，悬停反转主色底白字；大小自适应文字；删除类红边红字白底，悬停红底白字。"
+].join("\n");
+
+var copyBtn = document.getElementById("copyBtn");
+copyBtn.addEventListener("click", function(){
+  function done(){
+    var old = copyBtn.textContent;
+    copyBtn.textContent = "✓ 已复制";
+    setTimeout(function(){ copyBtn.textContent = old; }, 1600);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(PROMPT).then(done, function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = PROMPT; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); } catch(e){ copyBtn.textContent = "复制失败"; }
+    document.body.removeChild(ta);
+  }
+});
+
+/* ---------- 1 形变提交 ---------- */
+var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+var CROSS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+var morphHint = document.getElementById("morphHint");
+
+function morphRun(btn, willSucceed, idleLabel){
+  if (btn.classList.contains("loading") || btn.classList.contains("success")) return;
+  btn.classList.remove("fail");
+  btn.style.width = btn.offsetWidth + "px";
+  requestAnimationFrame(function(){ btn.classList.add("loading"); });
+  morphHint.textContent = "提交中…同一个按钮收缩成加载状态。";
+  setTimeout(function(){
+    btn.classList.remove("loading");
+    var label = btn.querySelector(".label");
+    if (willSucceed) {
+      btn.classList.add("success");
+      label.innerHTML = CHECK + "已保存";
+      btn.style.width = "118px";
+      morphHint.textContent = "成功：按钮原地变对勾「已保存」，稍后自动恢复，可再点。";
+      setTimeout(function(){
+        btn.classList.remove("success");
+        label.textContent = idleLabel;
+        btn.style.width = "";
+      }, 1800);
+    } else {
+      btn.classList.add("fail");
+      label.innerHTML = CROSS + "失败，重试";
+      btn.style.width = "132px";
+      morphHint.textContent = "失败：变红叉「失败，重试」，直接点它重试（这次会成功）。";
+      btn.dataset.retry = "1";
+    }
+  }, reduced ? 150 : 950);
+}
+var morphOk = document.getElementById("morphOk");
+var morphFail = document.getElementById("morphFail");
+morphOk.addEventListener("click", function(){ morphRun(morphOk, true, "保存成功"); });
+morphFail.addEventListener("click", function(){
+  var retry = morphFail.dataset.retry === "1";
+  if (retry) delete morphFail.dataset.retry;
+  morphRun(morphFail, retry, "模拟失败");
+});
+
+/* ---------- 2 粒子点赞 ---------- */
+var likeBtn = document.getElementById("likeBtn");
+var likeWrap = document.getElementById("likeWrap");
+var likeCount = document.getElementById("likeCount");
+var likeHint = document.getElementById("likeHint");
+var liked = false, count = 128;
+var COLORS = ["#ED765F","#F6AB00","#EA6097","#68AEC6","#8CB782","#ffd9d0"];
+likeBtn.addEventListener("click", function(){
+  liked = !liked;
+  count += liked ? 1 : -1;
+  likeCount.textContent = count;
+  likeBtn.classList.toggle("liked", liked);
+  likeBtn.setAttribute("aria-pressed", String(liked));
+  likeBtn.classList.remove("pop"); void likeBtn.offsetWidth; likeBtn.classList.add("pop");
+  likeHint.textContent = liked ? "已点赞，计数 +1。再点一次取消。" : "已取消点赞，计数恢复。";
+  if (liked && !reduced) burst();
+});
+function burst(){
+  for (var i = 0; i < 14; i++) {
+    var p = document.createElement("span");
+    p.className = "particle";
+    var size = 5 + Math.random() * 5;
+    p.style.width = size + "px"; p.style.height = size + "px";
+    p.style.background = COLORS[i % COLORS.length];
+    if (i % 3 === 0) p.style.borderRadius = "2px";
+    likeWrap.appendChild(p);
+    var ang = (Math.PI * 2 * i) / 14 + Math.random() * 0.4;
+    var dist = 52 + Math.random() * 38;
+    var x = Math.cos(ang) * dist, y = Math.sin(ang) * dist - 14;
+    var anim = p.animate([
+      { transform: "translate(-50%,-50%) scale(1)", opacity: 1 },
+      { transform: "translate(calc(-50% + " + x + "px), calc(-50% + " + y + "px)) scale(0.2)", opacity: 0 }
+    ], { duration: 620 + Math.random() * 220, easing: "cubic-bezier(.17,.84,.44,1)" });
+    (function(el, a){ a.onfinish = function(){ el.remove(); }; })(p, anim);
+  }
+}
+
+/* ---------- 3 果冻开关 ---------- */
+var sw = document.getElementById("jellySwitch");
+var knob = document.getElementById("jellyKnob");
+var room = document.getElementById("room");
+var jellyLabel = document.getElementById("jellyLabel");
+var lightOn = true;
+sw.addEventListener("click", function(){
+  lightOn = !lightOn;
+  sw.setAttribute("aria-checked", String(lightOn));
+  knob.classList.remove("go-on", "go-off"); void knob.offsetWidth;
+  knob.classList.add(lightOn ? "go-on" : "go-off");
+  room.classList.toggle("off", !lightOn);
+  jellyLabel.innerHTML = lightOn ? "灯光开<small>房间亮度 100%</small>" : "灯光关<small>房间亮度 42%</small>";
+});
+
+/* ---------- 4 长按确认 ---------- */
+var holdBtn = document.getElementById("holdBtn");
+var holdFill = document.getElementById("holdFill");
+var holdLabel = document.getElementById("holdLabel");
+var holdHint = document.getElementById("holdHint");
+var holdReset = document.getElementById("holdReset");
+var HOLD_MS = 1000, raf = null, startAt = 0, holding = false, deleted = false;
+
+function holdFrame(now){
+  var p = Math.min(1, (now - startAt) / HOLD_MS);
+  holdFill.style.transform = "scaleX(" + p + ")";
+  holdLabel.textContent = p >= 1 ? "已删除" : "按住别松… " + Math.round(p * 100) + "%";
+  if (p >= 1) { finishDelete(); return; }
+  raf = requestAnimationFrame(holdFrame);
+}
+function startHold(){
+  if (deleted || holding) return;
+  holding = true;
+  holdBtn.classList.add("holding");
+  holdHint.textContent = "正在填充进度，松手就取消…";
+  startAt = performance.now();
+  raf = requestAnimationFrame(holdFrame);
+}
+function cancelHold(){
+  if (!holding || deleted) return;
+  holding = false;
+  cancelAnimationFrame(raf);
+  holdBtn.classList.remove("holding");
+  holdFill.style.transition = "transform .25s ease";
+  holdFill.style.transform = "scaleX(0)";
+  setTimeout(function(){ holdFill.style.transition = ""; }, 260);
+  holdLabel.textContent = "长按删除";
+  holdHint.textContent = "已取消：中途松手，什么都没删。再按住满 1 秒试试。";
+}
+function finishDelete(){
+  holding = false; deleted = true;
+  cancelAnimationFrame(raf);
+  holdBtn.classList.remove("holding");
+  holdBtn.classList.add("done");
+  holdLabel.textContent = "✓ 已删除";
+  holdHint.textContent = "按满 1 秒才执行，没有弹窗。点下面重置可以再玩一次。";
+  holdReset.hidden = false;
+}
+holdBtn.addEventListener("pointerdown", function(e){ e.preventDefault(); holdBtn.setPointerCapture && e.pointerId !== undefined && holdBtn.setPointerCapture(e.pointerId); startHold(); });
+holdBtn.addEventListener("pointerup", cancelHold);
+holdBtn.addEventListener("pointercancel", cancelHold);
+holdBtn.addEventListener("lostpointercapture", cancelHold);
+holdBtn.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+holdBtn.addEventListener("keydown", function(e){
+  if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); startHold(); }
+});
+holdBtn.addEventListener("keyup", function(e){
+  if (e.key === " " || e.key === "Enter") { e.preventDefault(); cancelHold(); }
+});
+holdReset.addEventListener("click", function(){
+  deleted = false;
+  holdBtn.classList.remove("done");
+  holdFill.style.transform = "scaleX(0)";
+  holdLabel.textContent = "长按删除";
+  holdHint.textContent = "已重置。按住约 1 秒，进度填满才执行；中途松手立即取消。";
+  holdReset.hidden = true;
+});
+
+/* ---------- 5 磁吸按钮 ---------- */
+var magnetStage = document.getElementById("magnetStage");
+var magnetBtn = document.getElementById("magnetBtn");
+var magnetHint = document.getElementById("magnetHint");
+if (finePointer && !reduced) {
+  magnetStage.addEventListener("mousemove", function(e){
+    var r = magnetBtn.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var dx = e.clientX - cx, dy = e.clientY - cy;
+    var dist = Math.hypot(dx, dy);
+    var range = 170;
+    if (dist < range) {
+      var pull = (1 - dist / range) * 0.32;
+      magnetBtn.style.transition = "transform .18s ease-out";
+      magnetBtn.style.transform = "translate(" + dx * pull + "px," + dy * pull + "px)";
+    } else {
+      magnetBtn.style.transition = "transform .45s cubic-bezier(.2,1.6,.4,1)";
+      magnetBtn.style.transform = "translate(0,0)";
+    }
+  });
+  magnetStage.addEventListener("mouseleave", function(){
+    magnetBtn.style.transition = "transform .5s cubic-bezier(.2,1.8,.4,1)";
+    magnetBtn.style.transform = "translate(0,0)";
+  });
+} else {
+  magnetHint.textContent = "当前是触屏 / 减少动效环境，磁吸已静态降级；点按仍有 Q 弹反馈。";
+}
+magnetBtn.addEventListener("pointerdown", function(){ magnetBtn.style.scale = ".93"; });
+magnetBtn.addEventListener("pointerup", function(){
+  magnetBtn.style.scale = "";
+  magnetBtn.classList.remove("qbounce"); void magnetBtn.offsetWidth;
+  magnetBtn.classList.add("qbounce");
+  magnetHint.textContent = "松手 Q 弹回弹。这式只给电脑端展示页主按钮用。";
+});
+magnetBtn.addEventListener("pointerleave", function(){ magnetBtn.style.scale = ""; });
+
+/* ---------- 6 展开式按钮 ---------- */
+var dial = document.getElementById("dial");
+var dialMain = document.getElementById("dialMain");
+var dialResult = document.getElementById("dialResult");
+function setDial(open){
+  dial.classList.toggle("open", open);
+  dialMain.setAttribute("aria-expanded", String(open));
+  dialMain.setAttribute("aria-label", open ? "收起常用功能" : "展开常用功能");
+}
+dialMain.addEventListener("click", function(e){
+  e.stopPropagation();
+  var open = !dial.classList.contains("open");
+  setDial(open);
+  dialResult.innerHTML = open ? "选一个功能，或点空白处收起" : "点右下角 <b>+</b> 展开常用功能";
+});
+Array.prototype.forEach.call(dial.querySelectorAll(".dial-item"), function(item){
+  item.addEventListener("click", function(e){
+    e.stopPropagation();
+    dialResult.innerHTML = "已选择：<b>" + item.dataset.name + "</b>，进入对应操作（演示）";
+    setDial(false);
+  });
+});
+document.addEventListener("click", function(){
+  if (dial.classList.contains("open")) {
+    setDial(false);
+    dialResult.innerHTML = "已收起。点右下角 <b>+</b> 再展开";
+  }
+});
+document.addEventListener("keydown", function(e){
+  if (e.key === "Escape" && dial.classList.contains("open")) setDial(false);
+});
+})();
+</script>
+</body>
+</html>
