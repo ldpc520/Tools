@@ -249,28 +249,28 @@ if (!oss_is_logged_in($config)) {
     <style>
         /* ============ 主题变量 ============ */
         :root, [data-theme="dark"] {
-            --bg1:#0b1f1d; --bg2:#102825; --bg3:#17332f;
-            --tx1:#e6e7f0; --tx2:#8080a0;
-            --ac:#6FBA2C; --ac2:#57a01f;
-            --gr:#40c057; --rd:#ff6b6b; --yw:#ffd43b;
-            --bd:rgba(255,255,255,0.07);
-            --ln-bg:#102825; --ln-tx:rgba(255,255,255,0.18);
-            --row-hover:rgba(255,255,255,0.045);
-            --row-on:rgba(111,186,44,0.16);
+            --bg1:#172118; --bg2:#202b20; --bg3:#2b382b;
+            --tx1:#F2EFE7; --tx2:#b7c0af;
+            --ac:#8CB782; --ac2:#a9cca1; --ac-deep:#527f4b;
+            --gr:#8CB782; --rd:#ff8a80; --yw:#ffd43b;
+            --bd:rgba(242,239,231,0.11);
+            --ln-bg:#1b261c; --ln-tx:rgba(242,239,231,0.28);
+            --row-hover:rgba(140,183,130,0.10);
+            --row-on:rgba(140,183,130,0.22);
             --r:10px;
             --shadow:0 10px 30px rgba(0,0,0,0.35);
         }
         [data-theme="light"] {
-            --bg1:#eef0f5; --bg2:#ffffff; --bg3:#e6e9f0;
-            --tx1:#1f2233; --tx2:#6b7088;
-            --ac:#6FBA2C; --ac2:#57a01f;
-            --gr:#2f9e44; --rd:#e03131; --yw:#f08c00;
-            --bd:rgba(15,23,42,0.10);
-            --ln-bg:#f3f4f8; --ln-tx:rgba(15,23,42,0.30);
-            --row-hover:rgba(15,23,42,0.04);
-            --row-on:rgba(111,186,44,0.13);
+            --bg1:#F2EFE7; --bg2:#fffefa; --bg3:#e9e5d9;
+            --tx1:#2f3a2c; --tx2:#6e7768;
+            --ac:#8CB782; --ac2:#527f4b; --ac-deep:#466f40;
+            --gr:#527f4b; --rd:#d64545; --yw:#c47b12;
+            --bd:rgba(82,127,75,0.16);
+            --ln-bg:#ece8dc; --ln-tx:rgba(47,58,44,0.32);
+            --row-hover:rgba(140,183,130,0.13);
+            --row-on:rgba(140,183,130,0.26);
             --r:10px;
-            --shadow:0 10px 30px rgba(15,23,42,0.12);
+            --shadow:0 10px 30px rgba(63,84,58,0.13);
         }
 
         * { margin:0; padding:0; box-sizing:border-box; }
@@ -299,7 +299,7 @@ if (!oss_is_logged_in($config)) {
         .brand .bicon {
             width:32px; height:32px; background:linear-gradient(135deg,var(--ac),var(--ac2));
             border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:16px;
-            box-shadow:0 4px 12px rgba(32,165,58,.35);
+            box-shadow:0 4px 12px rgba(140,183,130,.38);
         }
         .brand span:last-child { letter-spacing:.5px; }
 
@@ -310,9 +310,9 @@ if (!oss_is_logged_in($config)) {
             box-sizing:border-box; line-height:1; font-family:inherit;
         }
         #themebtn { width:30px; padding:0; }
-        /* 宝塔绿按钮：白底、绿边、绿字、圆角；删除类红边红字 */
+        /* 荷叶绿按钮：浅底、绿边、深绿字、圆角；删除类红边红字 */
         .btn-p, .btn-s, .btn-o { background:#fff; border:1px solid var(--ac); color:var(--ac); border-radius:9px; }
-        .btn-p:hover, .btn-s:hover, .btn-o:hover { background:rgba(32,165,58,.08); border-color:var(--ac2); color:var(--ac2); }
+        .btn-p:hover, .btn-s:hover, .btn-o:hover { background:rgba(140,183,130,.16); border-color:var(--ac2); color:var(--ac2); }
         .btn-d { background:#fff; border:1px solid var(--rd); color:var(--rd); border-radius:9px; }
         .btn-d:hover { background:rgba(255,107,107,.08); border-color:var(--rd); }
         .btn:disabled { opacity:.4; cursor:not-allowed; transform:none!important; box-shadow:none!important; }
@@ -338,7 +338,7 @@ if (!oss_is_logged_in($config)) {
             border-radius:9px; height:30px; padding:0 15px; font-size:13px; font-weight:600;
             cursor:pointer; flex-shrink:0; box-sizing:border-box; font-family:inherit;
         }
-        .crumb button:hover { background:rgba(32,165,58,.08); border-color:var(--ac2); color:var(--ac2); }
+        .crumb button:hover { background:rgba(140,183,130,.16); border-color:var(--ac2); color:var(--ac2); }
         .fitem.folder .fn { color:var(--tx1); font-weight:600; }
 
         /* 后端切换下拉框 */
@@ -449,7 +449,7 @@ if (!oss_is_logged_in($config)) {
         }
         .toast.g { background:rgba(64,192,87,.92); }
         .toast.r { background:rgba(255,107,107,.92); }
-        .toast.b { background:rgba(32,165,58,.92); }
+        .toast.b { background:rgba(82,127,75,.94); }
         @keyframes tin { from{opacity:0;transform:translateY(16px);} to{opacity:1;transform:translateY(0);} }
 
         /* 右键菜单 */
@@ -617,36 +617,36 @@ if (!oss_is_logged_in($config)) {
         #upPanel .up-fill{height:100%;width:0;background:var(--ac);border-radius:99px;transition:width .3s}
         #upPanel .up-info{font-size:12px;color:var(--tx2);margin-top:8px;word-break:break-all}
         #dropMask{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;
-          background:rgba(32,165,58,.12);border:3px dashed var(--ac);color:var(--ac);
+          background:rgba(140,183,130,.14);border:3px dashed var(--ac);color:var(--ac2);
           font-size:20px;font-weight:700;pointer-events:none}
         #dropMask.show{display:flex}
         @media(prefers-reduced-motion:reduce){
           *,*::before,*::after{animation:none !important;transition:none !important}
         }
 
-        /* ===== UI 重构 v1.2.1：春叶绿 #6FBA2C 清新配色 ===== */
-        .topbar { background:linear-gradient(90deg,#eaf7dc,#f6fbee 60%,#ffffff); border-bottom:1px solid #d8ecc4; box-shadow:0 2px 12px rgba(111,186,44,.14); }
-        [data-theme="dark"] .topbar { background:linear-gradient(90deg,#1d2b16,#24351b 60%,#1a2614); border-bottom-color:rgba(111,186,44,.25); }
-        .topbar .brand span { color:#3d6b14; }
-        [data-theme="dark"] .topbar .brand span { color:#cdeeb0; }
-        .sidebar { background:linear-gradient(180deg,#f4faec,#eef7e2); border-right:1px solid #d8ecc4; transition:margin-left .35s cubic-bezier(.4,0,.2,1); }
-        [data-theme="dark"] .sidebar { background:linear-gradient(180deg,#1a2614,#16200f); border-right-color:rgba(111,186,44,.2); }
-        .sidebar .sb-head h3 { color:#3d6b14; letter-spacing:2px; }
-        [data-theme="dark"] .sidebar .sb-head h3 { color:#cdeeb0; }
-        .sidebar #search { background:#fff !important; border-color:#cfe6b4 !important; color:#2c3a1e !important; }
-        [data-theme="dark"] .sidebar #search { background:rgba(255,255,255,.07) !important; border-color:rgba(111,186,44,.3) !important; color:#e6f5d8 !important; }
+        /* ===== UI 配色 v1.2.2：荷叶绿 #8CB782 + 珍珠灰 #F2EFE7 素雅配色 ===== */
+        .topbar { background:linear-gradient(90deg,#F2EFE7,#eef3e7 58%,#e2ecda); border-bottom:1px solid #d5dfca; box-shadow:0 2px 12px rgba(95,143,87,.14); }
+        [data-theme="dark"] .topbar { background:linear-gradient(90deg,#202b20,#273627 58%,#1d291e); border-bottom-color:rgba(140,183,130,.28); }
+        .topbar .brand span { color:#3f633a; }
+        [data-theme="dark"] .topbar .brand span { color:#F2EFE7; }
+        .sidebar { background:linear-gradient(180deg,#f8f6ef,#edf3e7); border-right:1px solid #d5dfca; transition:margin-left .35s cubic-bezier(.4,0,.2,1); }
+        [data-theme="dark"] .sidebar { background:linear-gradient(180deg,#202b20,#192419); border-right-color:rgba(140,183,130,.22); }
+        .sidebar .sb-head h3 { color:#466f40; letter-spacing:2px; }
+        [data-theme="dark"] .sidebar .sb-head h3 { color:#cfe2c6; }
+        .sidebar #search { background:#fffefa !important; border-color:#c9dcc0 !important; color:#2f3a2c !important; }
+        [data-theme="dark"] .sidebar #search { background:rgba(242,239,231,.07) !important; border-color:rgba(140,183,130,.34) !important; color:#F2EFE7 !important; }
         .fitem { position:relative; overflow:hidden; border-radius:10px; }
         .fitem::before { content:''; position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .25s;
-            background:radial-gradient(180px circle at var(--mx,50%) var(--my,50%), rgba(111,186,44,.22), transparent 65%); }
+            background:radial-gradient(180px circle at var(--mx,50%) var(--my,50%), rgba(140,183,130,.24), transparent 65%); }
         .fitem:hover::before { opacity:1; }
-        .fitem:hover { background:rgba(111,186,44,.10); }
-        .fitem.on { background:rgba(111,186,44,.18); box-shadow:inset 3px 0 0 #6FBA2C; color:#3d6b14; }
-        [data-theme="dark"] .fitem.on { color:#b8e986; }
+        .fitem:hover { background:rgba(140,183,130,.13); }
+        .fitem.on { background:rgba(140,183,130,.26); box-shadow:inset 3px 0 0 #8CB782; color:#3f633a; }
+        [data-theme="dark"] .fitem.on { color:#dcebd4; }
         body.sb-collapsed .sidebar { margin-left:-280px; }
         /* 形变提交：保存按钮 */
         #saveBtn { position:relative; overflow:hidden; transition:all .3s cubic-bezier(.4,0,.2,1); min-width:64px; }
         #saveBtn.morph-loading { min-width:40px; border-radius:99px; pointer-events:none; }
-        #saveBtn.morph-ok { background:#6FBA2C !important; color:#fff !important; border-color:#6FBA2C !important; }
+        #saveBtn.morph-ok { background:#527f4b !important; color:#F2EFE7 !important; border-color:#527f4b !important; }
         #saveBtn.morph-err { background:#e03131 !important; color:#fff !important; border-color:#e03131 !important; }
         .spin { display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; vertical-align:-2px; }
         @keyframes spin { to { transform:rotate(360deg); } }
@@ -658,14 +658,35 @@ if (!oss_is_logged_in($config)) {
             background:var(--bg3); border:1px solid var(--bd); position:relative; cursor:pointer; vertical-align:middle; transition:background .25s; flex-shrink:0; }
         .set-sec input[type=checkbox]::after, .modal input[type=checkbox]::after { content:''; position:absolute; top:2px; left:2px; width:18px; height:18px;
             border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.25); transition:left .35s cubic-bezier(.34,1.8,.4,1), width .2s; }
-        .set-sec input[type=checkbox]:checked, .modal input[type=checkbox]:checked { background:#6FBA2C; }
+        .set-sec input[type=checkbox]:checked, .modal input[type=checkbox]:checked { background:#8CB782; border-color:#6fa365; }
         .set-sec input[type=checkbox]:checked::after, .modal input[type=checkbox]:checked::after { left:20px; }
         .set-sec input[type=checkbox]:active::after, .modal input[type=checkbox]:active::after { width:24px; }
         /* Popover 上传菜单 */
-        .dropdown { border-radius:12px; box-shadow:0 12px 32px rgba(0,61,55,.25); transform-origin:top left; }
+        .dropdown { border-radius:12px; box-shadow:0 12px 32px rgba(47,58,44,.18); transform-origin:top left; }
         /* Toast/Message 圆角化 */
         .toast { border-radius:12px !important; box-shadow:0 10px 28px rgba(0,0,0,.22); }
         @media (prefers-reduced-motion: reduce) { .sidebar, #saveBtn { transition:none; } .spin { animation:none; } }
+        /* 荷叶绿作强调、珍珠灰作底色；文字按钮使用同色系深一档，保证可读性 */
+        ::selection { background:rgba(140,183,130,.38); color:var(--tx1); }
+        .brand .bicon { background:linear-gradient(135deg,#8CB782,#5f8f57); color:#F2EFE7; }
+        .btn-p, .btn-s, .btn-o, .crumb button { background:#fffefa; border-color:#8CB782; color:#527f4b; }
+        .btn-p:hover, .btn-s:hover, .btn-o:hover, .crumb button:hover { background:rgba(140,183,130,.16); border-color:#6fa365; color:#466f40; }
+        .btn-d { background:#fffefa; }
+        [data-theme="dark"] .btn-p, [data-theme="dark"] .btn-s, [data-theme="dark"] .btn-o, [data-theme="dark"] .crumb button {
+            background:rgba(242,239,231,.07); border-color:rgba(140,183,130,.72); color:#b9d8af;
+        }
+        [data-theme="dark"] .btn-p:hover, [data-theme="dark"] .btn-s:hover, [data-theme="dark"] .btn-o:hover, [data-theme="dark"] .crumb button:hover {
+            background:rgba(140,183,130,.18); border-color:#8CB782; color:#F2EFE7;
+        }
+        [data-theme="dark"] .btn-d { background:rgba(242,239,231,.07); }
+        .link-wrap { background:rgba(140,183,130,.13); border-color:rgba(140,183,130,.75); }
+        .link-wrap #link, .e-toolbar .cur b { color:var(--ac2); }
+        .fitem.on .fn { color:inherit; }
+        .set-sec { background:rgba(242,239,231,.55); }
+        [data-theme="dark"] .set-sec { background:rgba(242,239,231,.035); }
+        .set-field input:focus, .set-field select:focus { box-shadow:0 0 0 3px rgba(140,183,130,.18); }
+        #upPanel .up-fill { background:linear-gradient(90deg,#8CB782,#5f8f57); }
+        .toast.g { background:rgba(82,127,75,.94); }
     </style>
 </head>
 <body>
@@ -915,7 +936,7 @@ if (!oss_is_logged_in($config)) {
             <div class="set-sec" data-sec="upgrade">
                 <button type="button" class="set-head" onclick="toggleSetSec('upgrade')">在线升级<span class="chev">▾</span></button>
                 <div class="set-body">
-                <p class="sub">当前版本 <b id="upCurVer">v1.2.1</b>。点「检查更新」从仓库拉取最新版本信息，有新版时可一键升级：自动下载升级包、校验、备份旧文件到 data/backups/ 后覆盖 4 个 PHP 文件，不动 data/config.ini 和你的数据。</p>
+                <p class="sub">当前版本 <b id="upCurVer">v1.2.2</b>。点「检查更新」从仓库拉取最新版本信息，有新版时可一键升级：自动下载升级包、校验、备份旧文件到 data/backups/ 后覆盖 4 个 PHP 文件，不动 data/config.ini 和你的数据。</p>
                 <div class="set-actions">
                     <button class="btn btn-o" id="upCheckBtn" onclick="checkUpgrade()">检查更新</button>
                     <button class="btn btn-p" id="upDoBtn" onclick="doUpgrade()" style="display:none;">立即升级</button>
@@ -1324,7 +1345,7 @@ if (!oss_is_logged_in($config)) {
             span.textContent = msg;
             const btn = document.createElement('button');
             btn.textContent = '重试';
-            btn.style.cssText = 'margin-left:12px;height:30px;padding:0 15px;background:#fff;color:#20a53a;border:1px solid #20a53a;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600;box-sizing:border-box';
+            btn.style.cssText = 'margin-left:12px;height:30px;padding:0 15px;background:#fffefa;color:#527f4b;border:1px solid #8CB782;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600;box-sizing:border-box';
             btn.onclick = () => { redirectGuardReset(); location.reload(); };
             const btn2 = document.createElement('button');
             btn2.textContent = '去登录页';
@@ -2284,7 +2305,7 @@ if (!oss_is_logged_in($config)) {
             if (imgs.includes(e)) {
                 return '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">' + doc
                     + '<circle cx="9" cy="10" r="1.6" fill="#f7c948"/>'
-                    + '<path d="M6 19l4.2-5 2.8 3.2L15.5 14 18 17.5V19z" fill="#20a53a"/></svg>';
+                    + '<path d="M6 19l4.2-5 2.8 3.2L15.5 14 18 17.5V19z" fill="#527f4b"/></svg>';
             }
             const label = (e && e.length <= 4 && e !== n.toLowerCase()) ? e.toUpperCase() : '';
             const color = colors[e] || '#90a4ae';

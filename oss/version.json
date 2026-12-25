@@ -1,5 +1,5 @@
 {
-  "version": "1.2.1",
+  "version": "1.2.2",
   "url": "https://gh-proxy.com/https://github.com/ldpc520/Tools/archive/refs/heads/main.zip",
-  "notes": "UI 配色改为春叶绿清新风，修复侧栏收起按钮无反应与文件夹名看不清"
+  "notes": "UI 配色改为荷叶绿 + 珍珠灰素雅风，深浅主题与登录页同步适配"
 }

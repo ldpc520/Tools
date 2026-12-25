@@ -258,62 +258,62 @@ $isSetup = ($accountState === 'setup');
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-            background: #f2f5f7;
+            background: radial-gradient(circle at 20% 15%, rgba(140,183,130,.24), transparent 34%), linear-gradient(145deg,#F2EFE7,#e8efe0);
             min-height: 100vh;
             display: flex; align-items: center; justify-content: center;
-            padding: 24px 16px; color: #303133;
+            padding: 24px 16px; color: #2f3a2c;
         }
         .card {
             width: 400px; max-width: 100%;
-            background: #fff; border: 1px solid #e4e7ed; border-radius: 8px;
-            box-shadow: 0 2px 12px rgba(0,0,0,.06);
+            background: #fffefa; border: 1px solid #ddd8ca; border-radius: 14px;
+            box-shadow: 0 18px 45px rgba(63,84,58,.16);
             padding: 40px 40px 28px;
         }
         .logo { text-align: center; margin-bottom: 28px; }
         .logo-box {
             width: 64px; height: 64px; margin: 0 auto 16px;
-            background: #6FBA2C; border-radius: 14px;
+            background: linear-gradient(135deg,#8CB782,#5f8f57); border-radius: 14px; box-shadow:0 10px 24px rgba(95,143,87,.28);
             display: flex; align-items: center; justify-content: center;
         }
-        .logo-box svg { width: 36px; height: 36px; fill: #fff; }
-        .logo h1 { font-size: 22px; font-weight: 600; color: #303133; letter-spacing: 1px; }
-        .logo p { font-size: 13px; color: #909399; margin-top: 6px; }
+        .logo-box svg { width: 36px; height: 36px; fill: #F2EFE7; }
+        .logo h1 { font-size: 22px; font-weight: 600; color: #2f3a2c; letter-spacing: 1px; }
+        .logo p { font-size: 13px; color: #7a8172; margin-top: 6px; }
         .note {
-            background: #f0f9f2; border: 1px solid #c8e6cf; color: #3d7a4a;
+            background: #eef4e8; border: 1px solid #cbdfc1; color: #527f4b;
             border-radius: 6px; padding: 10px 12px;
             font-size: 13px; line-height: 1.7; margin-bottom: 20px;
         }
         .field { position: relative; margin-bottom: 18px; }
         .field .icon {
             position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
-            width: 18px; height: 18px; fill: #c0c4cc; pointer-events: none;
+            width: 18px; height: 18px; fill: #a8b09f; pointer-events: none;
             transition: fill .2s;
         }
         .field input {
             width: 100%; height: 42px; padding: 0 14px 0 42px;
-            border: 1px solid #dcdfe6; border-radius: 6px;
-            font-size: 14px; color: #303133; outline: none; background: #fff;
+            border: 1px solid #d8d2c4; border-radius: 8px;
+            font-size: 14px; color: #2f3a2c; outline: none; background: #fffefa;
             transition: border-color .2s, box-shadow .2s;
         }
-        .field input::placeholder { color: #c0c4cc; }
+        .field input::placeholder { color: #a8b09f; }
         .field input:focus {
-            border-color: #6FBA2C;
-            box-shadow: 0 0 0 3px rgba(32,165,58,.12);
+            border-color: #8CB782;
+            box-shadow: 0 0 0 3px rgba(140,183,130,.22);
         }
-        .field:focus-within .icon { fill: #6FBA2C; }
+        .field:focus-within .icon { fill: #527f4b; }
         .btn {
-            width: 100%; height: 42px; border: 1px solid #6FBA2C; border-radius: 8px;
-            background: #fff; color: #6FBA2C;
+            width: 100%; height: 42px; border: 1px solid #8CB782; border-radius: 8px;
+            background: #fffefa; color: #527f4b;
             font-size: 15px; font-weight: 600; letter-spacing: 2px; cursor: pointer;
             transition: background .2s;
             display: flex; align-items: center; justify-content: center;
         }
-        .btn:hover { background: rgba(32,165,58,.08); }
-        .btn:active { background: rgba(32,165,58,.14); }
+        .btn:hover { background: rgba(140,183,130,.16); border-color:#6fa365; color:#466f40; }
+        .btn:active { background: rgba(140,183,130,.24); }
         .btn:disabled { opacity: .55; cursor: not-allowed; }
         .btn .spin {
             display: none; width: 18px; height: 18px;
-            border: 2px solid rgba(32,165,58,.3); border-top-color: #6FBA2C;
+            border: 2px solid rgba(140,183,130,.35); border-top-color: #527f4b;
             border-radius: 50%; animation: spin .7s linear infinite;
         }
         .btn.loading .spin { display: block; }
@@ -321,11 +321,11 @@ $isSetup = ($accountState === 'setup');
         @keyframes spin { to { transform: rotate(360deg); } }
         .msg { text-align: center; min-height: 22px; margin-top: 12px; font-size: 13px; }
         .msg.error { color: #f56c6c; }
-        .msg.ok { color: #6FBA2C; }
+        .msg.ok { color: #527f4b; }
         .footer {
             text-align: center; margin-top: 22px; padding-top: 18px;
-            border-top: 1px solid #ebeef5;
-            color: #c0c4cc; font-size: 12px; line-height: 1.8;
+            border-top: 1px solid #e3ded0;
+            color: #9aa392; font-size: 12px; line-height: 1.8;
         }
         @media (max-width: 480px) {
             .card { padding: 32px 24px 24px; }
