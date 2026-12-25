@@ -272,7 +272,7 @@ $isSetup = ($accountState === 'setup');
         .logo { text-align: center; margin-bottom: 28px; }
         .logo-box {
             width: 64px; height: 64px; margin: 0 auto 16px;
-            background: #20a53a; border-radius: 14px;
+            background: #6FBA2C; border-radius: 14px;
             display: flex; align-items: center; justify-content: center;
         }
         .logo-box svg { width: 36px; height: 36px; fill: #fff; }
@@ -297,13 +297,13 @@ $isSetup = ($accountState === 'setup');
         }
         .field input::placeholder { color: #c0c4cc; }
         .field input:focus {
-            border-color: #20a53a;
+            border-color: #6FBA2C;
             box-shadow: 0 0 0 3px rgba(32,165,58,.12);
         }
-        .field:focus-within .icon { fill: #20a53a; }
+        .field:focus-within .icon { fill: #6FBA2C; }
         .btn {
-            width: 100%; height: 42px; border: 1px solid #20a53a; border-radius: 8px;
-            background: #fff; color: #20a53a;
+            width: 100%; height: 42px; border: 1px solid #6FBA2C; border-radius: 8px;
+            background: #fff; color: #6FBA2C;
             font-size: 15px; font-weight: 600; letter-spacing: 2px; cursor: pointer;
             transition: background .2s;
             display: flex; align-items: center; justify-content: center;
@@ -313,7 +313,7 @@ $isSetup = ($accountState === 'setup');
         .btn:disabled { opacity: .55; cursor: not-allowed; }
         .btn .spin {
             display: none; width: 18px; height: 18px;
-            border: 2px solid rgba(32,165,58,.3); border-top-color: #20a53a;
+            border: 2px solid rgba(32,165,58,.3); border-top-color: #6FBA2C;
             border-radius: 50%; animation: spin .7s linear infinite;
         }
         .btn.loading .spin { display: block; }
@@ -321,7 +321,7 @@ $isSetup = ($accountState === 'setup');
         @keyframes spin { to { transform: rotate(360deg); } }
         .msg { text-align: center; min-height: 22px; margin-top: 12px; font-size: 13px; }
         .msg.error { color: #f56c6c; }
-        .msg.ok { color: #20a53a; }
+        .msg.ok { color: #6FBA2C; }
         .footer {
             text-align: center; margin-top: 22px; padding-top: 18px;
             border-top: 1px solid #ebeef5;

@@ -398,7 +398,7 @@ $cosCfg = (isset($config['cos']) && is_array($config['cos'])) ? $config['cos'] :
 $r2Cfg = (isset($config['r2']) && is_array($config['r2'])) ? $config['r2'] : [];
 $vercelCfg = (isset($config['vercel']) && is_array($config['vercel'])) ? $config['vercel'] : [];
 define('ALL_BACKENDS', 'oss,cos,r2,vercel');
-define('APP_VERSION', '1.1.4');
+define('APP_VERSION', '1.2.0');
 $appCfg = $config['app'];
 
 // 后端选择：默认取配置 [app] default_backend（设置界面可改），页面切换存于会话
@@ -2449,36 +2449,42 @@ function doUpgradeDo() {
     if (!version_compare($latest, APP_VERSION, '>')) {
         sendJson(200, '已是最新版本 v' . APP_VERSION);
     }
-    // 升级包多源兜底：清单 url 优先，其次 gh-proxy / GitHub / Gitee 仓库包
-    // 优先级：Gitee 优先，其次清单 url / gh-proxy / GitHub
-    $sources = array_filter([
-        'https://gitee.com/ldtv/tools/repository/archive/main.zip',
-        (string)($m['url'] ?? ''),
-        'https://gh-proxy.com/https://github.com/ldpc520/Tools/archive/refs/heads/main.zip',
-        'https://github.com/ldpc520/Tools/archive/refs/heads/main.zip',
-    ]);
-    $zipBody = null;
-    foreach ($sources as $url) {
-        $body = upgradeHttpGet($url, 30 * 1024 * 1024);
-        if ($body !== null && substr($body, 0, 2) === 'PK') { $zipBody = $body; break; }
-    }
-    if ($zipBody === null) sendJson(502, '升级包下载失败（各源均不可用），请稍后再试');
-    $tmpZip = tempnam(sys_get_temp_dir(), 'ossup');
-    file_put_contents($tmpZip, $zipBody);
-    $zip = new ZipArchive();
-    if ($zip->open($tmpZip) !== true) { @unlink($tmpZip); sendJson(500, '升级包不是有效的 zip'); }
     $want = ['api.php', 'index.php', 'manager.php', 'logout.php'];
     $found = [];
-    for ($i = 0; $i < $zip->numFiles; $i++) {
-        $name = str_replace('\\', '/', (string)$zip->getNameIndex($i));
-        foreach ($want as $w) {
-            if ($name === 'oss/' . $w || substr($name, -strlen('/oss/' . $w)) === '/oss/' . $w) {
-                $found[$w] = $zip->getFromIndex($i);
+    // Gitee 优先：逐个拉 raw 原文件（仓库 archive 未登录时返回 HTML、不是 zip，不能用）
+    foreach ($want as $w) {
+        $body = upgradeHttpGet('https://gitee.com/ldtv/tools/raw/main/oss/' . $w . '?t=' . time(), 5 * 1024 * 1024);
+        if ($body !== null && strpos($body, '<?php') !== false) $found[$w] = $body;
+    }
+    if (count($found) !== count($want) || strpos($found['api.php'] ?? '', "APP_VERSION', '" . $latest . "'") === false) {
+        // Gitee raw 不全或版本对不上时，兜底走 zip 多源：gh-proxy / GitHub / 清单 url
+        $found = [];
+        $sources = array_filter([
+            'https://gh-proxy.com/https://github.com/ldpc520/Tools/archive/refs/heads/main.zip',
+            'https://github.com/ldpc520/Tools/archive/refs/heads/main.zip',
+            (string)($m['url'] ?? ''),
+        ]);
+        $zipBody = null;
+        foreach ($sources as $url) {
+            $body = upgradeHttpGet($url, 30 * 1024 * 1024);
+            if ($body !== null && substr($body, 0, 2) === 'PK') { $zipBody = $body; break; }
+        }
+        if ($zipBody === null) sendJson(502, '升级包下载失败（各源均不可用），请稍后再试');
+        $tmpZip = tempnam(sys_get_temp_dir(), 'ossup');
+        file_put_contents($tmpZip, $zipBody);
+        $zip = new ZipArchive();
+        if ($zip->open($tmpZip) !== true) { @unlink($tmpZip); sendJson(500, '升级包不是有效的 zip'); }
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = str_replace('\\', '/', (string)$zip->getNameIndex($i));
+            foreach ($want as $w) {
+                if ($name === 'oss/' . $w || substr($name, -strlen('/oss/' . $w)) === '/oss/' . $w) {
+                    $found[$w] = $zip->getFromIndex($i);
+                }
             }
         }
+        $zip->close();
+        @unlink($tmpZip);
     }
-    $zip->close();
-    @unlink($tmpZip);
     foreach ($want as $w) {
         if (empty($found[$w]) || strpos($found[$w], '<?php') === false) {
             sendJson(500, "升级包缺少或损坏：{$w}，已取消升级");

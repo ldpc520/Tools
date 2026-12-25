@@ -249,26 +249,26 @@ if (!oss_is_logged_in($config)) {
     <style>
         /* ============ 主题变量 ============ */
         :root, [data-theme="dark"] {
-            --bg1:#13141f; --bg2:#1a1c2e; --bg3:#22243a;
+            --bg1:#0b1f1d; --bg2:#102825; --bg3:#17332f;
             --tx1:#e6e7f0; --tx2:#8080a0;
-            --ac:#20a53a; --ac2:#178a2e;
+            --ac:#6FBA2C; --ac2:#57a01f;
             --gr:#40c057; --rd:#ff6b6b; --yw:#ffd43b;
             --bd:rgba(255,255,255,0.07);
-            --ln-bg:#1a1c2e; --ln-tx:rgba(255,255,255,0.18);
+            --ln-bg:#102825; --ln-tx:rgba(255,255,255,0.18);
             --row-hover:rgba(255,255,255,0.045);
-            --row-on:rgba(32,165,58,0.14);
+            --row-on:rgba(111,186,44,0.16);
             --r:10px;
             --shadow:0 10px 30px rgba(0,0,0,0.35);
         }
         [data-theme="light"] {
             --bg1:#eef0f5; --bg2:#ffffff; --bg3:#e6e9f0;
             --tx1:#1f2233; --tx2:#6b7088;
-            --ac:#20a53a; --ac2:#178a2e;
+            --ac:#6FBA2C; --ac2:#57a01f;
             --gr:#2f9e44; --rd:#e03131; --yw:#f08c00;
             --bd:rgba(15,23,42,0.10);
             --ln-bg:#f3f4f8; --ln-tx:rgba(15,23,42,0.30);
             --row-hover:rgba(15,23,42,0.04);
-            --row-on:rgba(32,165,58,0.12);
+            --row-on:rgba(111,186,44,0.13);
             --r:10px;
             --shadow:0 10px 30px rgba(15,23,42,0.12);
         }
@@ -623,6 +623,51 @@ if (!oss_is_logged_in($config)) {
         @media(prefers-reduced-motion:reduce){
           *,*::before,*::after{animation:none !important;transition:none !important}
         }
+
+        /* ===== UI 重构 v1.2.0：星灰绿+春叶绿，特效库自动选用 ===== */
+        .topbar { background:linear-gradient(90deg,#003D37,#00594f 55%,#0a6b4f); border-bottom:none; box-shadow:0 2px 14px rgba(0,61,55,.35); }
+        .topbar .brand, .topbar .brand * { color:#fff !important; }
+        .topbar .btn-o { background:rgba(255,255,255,.08); color:#eafff2; border-color:rgba(255,255,255,.35); }
+        .topbar .btn-o:hover { background:#6FBA2C; color:#fff; border-color:#6FBA2C; }
+        .topbar .btn-d { background:rgba(255,255,255,.08); color:#ffd9d9; border-color:rgba(255,120,120,.5); }
+        .topbar .sel { background:rgba(255,255,255,.10); color:#fff; border-color:rgba(255,255,255,.35); }
+        .sidebar { background:linear-gradient(180deg,#003D37,#0a2e2a); border-right:none; color:#eafff2; transition:margin-left .35s cubic-bezier(.4,0,.2,1); }
+        .sidebar .sb-head h3 { color:#fff; letter-spacing:2px; }
+        .sidebar #search { background:rgba(255,255,255,.10) !important; border-color:rgba(255,255,255,.22) !important; color:#fff !important; }
+        .sidebar #search::placeholder { color:rgba(255,255,255,.55); }
+        .fitem { position:relative; overflow:hidden; border-radius:10px; color:#dff5e6; }
+        .fitem::before { content:''; position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .25s;
+            background:radial-gradient(180px circle at var(--mx,50%) var(--my,50%), rgba(111,186,44,.28), transparent 65%); }
+        .fitem:hover::before { opacity:1; }
+        .fitem:hover { background:rgba(255,255,255,.07); }
+        .fitem.on { background:rgba(111,186,44,.22); box-shadow:inset 3px 0 0 #6FBA2C; }
+        .fitem .fmeta, .sidebar .crumb, .sidebar .crumb * { color:rgba(234,255,242,.65) !important; }
+        .crumb button { background:rgba(255,255,255,.10); color:#fff; border:1px solid rgba(255,255,255,.3); border-radius:7px; }
+        body.sb-collapsed .sidebar { margin-left:-280px; }
+        #sbCollapse { background:rgba(255,255,255,.08); color:#fff; border:1px solid rgba(255,255,255,.35); }
+        /* 形变提交：保存按钮 */
+        #saveBtn { position:relative; overflow:hidden; transition:all .3s cubic-bezier(.4,0,.2,1); min-width:64px; }
+        #saveBtn.morph-loading { min-width:40px; border-radius:99px; pointer-events:none; }
+        #saveBtn.morph-ok { background:#6FBA2C !important; color:#fff !important; border-color:#6FBA2C !important; }
+        #saveBtn.morph-err { background:#e03131 !important; color:#fff !important; border-color:#e03131 !important; }
+        .spin { display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; vertical-align:-2px; }
+        @keyframes spin { to { transform:rotate(360deg); } }
+        /* 长按确认：批量删除进度填充 */
+        #batchDelBtn { position:relative; overflow:hidden; }
+        #batchDelBtn .hold-fill { position:absolute; inset:0; width:0; background:rgba(224,49,49,.35); pointer-events:none; }
+        /* 果冻开关：设置里的复选框 */
+        .set-sec input[type=checkbox], .modal input[type=checkbox] { appearance:none; width:42px; height:24px; border-radius:99px;
+            background:var(--bg3); border:1px solid var(--bd); position:relative; cursor:pointer; vertical-align:middle; transition:background .25s; flex-shrink:0; }
+        .set-sec input[type=checkbox]::after, .modal input[type=checkbox]::after { content:''; position:absolute; top:2px; left:2px; width:18px; height:18px;
+            border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.25); transition:left .35s cubic-bezier(.34,1.8,.4,1), width .2s; }
+        .set-sec input[type=checkbox]:checked, .modal input[type=checkbox]:checked { background:#6FBA2C; }
+        .set-sec input[type=checkbox]:checked::after, .modal input[type=checkbox]:checked::after { left:20px; }
+        .set-sec input[type=checkbox]:active::after, .modal input[type=checkbox]:active::after { width:24px; }
+        /* Popover 上传菜单 */
+        .dropdown { border-radius:12px; box-shadow:0 12px 32px rgba(0,61,55,.25); transform-origin:top left; }
+        /* Toast/Message 圆角化 */
+        .toast { border-radius:12px !important; box-shadow:0 10px 28px rgba(0,0,0,.22); }
+        @media (prefers-reduced-motion: reduce) { .sidebar, #saveBtn { transition:none; } .spin { animation:none; } }
     </style>
 </head>
 <body>
@@ -639,6 +684,7 @@ if (!oss_is_logged_in($config)) {
                     <span class="ctx-item" onclick="hideNewMenu(); newFolder()">新建文件夹</span>
                 </span>
             </span>
+            <button class="btn btn-o" id="sbCollapse" onclick="toggleSidebar()" title="收起/展开文件列表">☰</button>
             <span class="menu-wrap">
                 <button class="btn btn-o" onclick="toggleUpMenu(event)">上传 ▾</button>
                 <span class="dropdown" id="upMenu">
@@ -646,7 +692,7 @@ if (!oss_is_logged_in($config)) {
                     <span class="ctx-item" onclick="hideUpMenu(); document.getElementById('uploadDirInput').click()">上传文件夹（保留目录结构）</span>
                 </span>
             </span>
-            <button class="btn btn-s" onclick="saveFile()">保存</button>
+            <button class="btn btn-s" id="saveBtn" onclick="saveFile()">保存</button>
             <input type="file" id="uploadInput" multiple style="display:none;" onchange="uploadFiles(this.files); this.value='';">
             <input type="file" id="uploadDirInput" webkitdirectory style="display:none;" onchange="uploadFiles(this.files); this.value='';">
         </div>
@@ -872,7 +918,7 @@ if (!oss_is_logged_in($config)) {
             <div class="set-sec" data-sec="upgrade">
                 <button type="button" class="set-head" onclick="toggleSetSec('upgrade')">在线升级<span class="chev">▾</span></button>
                 <div class="set-body">
-                <p class="sub">当前版本 <b id="upCurVer">v1.1.4</b>。点「检查更新」从仓库拉取最新版本信息，有新版时可一键升级：自动下载升级包、校验、备份旧文件到 data/backups/ 后覆盖 4 个 PHP 文件，不动 data/config.ini 和你的数据。</p>
+                <p class="sub">当前版本 <b id="upCurVer">v1.2.0</b>。点「检查更新」从仓库拉取最新版本信息，有新版时可一键升级：自动下载升级包、校验、备份旧文件到 data/backups/ 后覆盖 4 个 PHP 文件，不动 data/config.ini 和你的数据。</p>
                 <div class="set-actions">
                     <button class="btn btn-o" id="upCheckBtn" onclick="checkUpgrade()">检查更新</button>
                     <button class="btn btn-p" id="upDoBtn" onclick="doUpgrade()" style="display:none;">立即升级</button>
@@ -1401,11 +1447,47 @@ if (!oss_is_logged_in($config)) {
         function draftKey(name) { return 'oss_draft_' + curBackend + '_' + name; }
 
         // ============ 保存文件 ============
+        // ===== UI 重构：形变提交 / 长按确认 / 卡片聚光灯 / 侧栏收起 =====
+        function morphSave(st) {
+            const b = document.getElementById('saveBtn'); if (!b) return;
+            b.classList.remove('morph-loading','morph-ok','morph-err');
+            if (st === 'loading') { b.classList.add('morph-loading'); b.innerHTML = '<span class="spin"></span>'; }
+            else if (st === 'ok') { b.classList.add('morph-ok'); b.textContent = '✓ 已保存';
+                setTimeout(() => { b.classList.remove('morph-ok'); b.textContent = '保存'; }, 1600); }
+            else if (st === 'err') { b.classList.add('morph-err'); b.textContent = '✕ 失败';
+                setTimeout(() => { b.classList.remove('morph-err'); b.textContent = '保存'; }, 1800); }
+        }
+        document.addEventListener('pointermove', e => {
+            const it = e.target.closest && e.target.closest('.fitem'); if (!it) return;
+            const r = it.getBoundingClientRect();
+            it.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+            it.style.setProperty('--my', (e.clientY - r.top) + 'px');
+        });
+        function toggleSidebar() { document.body.classList.toggle('sb-collapsed'); }
+        // 长按确认：批量删除按住 1 秒执行，松手取消（替代二次确认弹窗）
+        (function(){
+            const btn = document.getElementById('batchDelBtn'); if (!btn) return;
+            btn.removeAttribute('onclick');
+            btn.title = '按住 1 秒确认批量删除，松手取消';
+            let timer = null, raf = null, t0 = 0;
+            const fill = document.createElement('span'); fill.className = 'hold-fill'; btn.appendChild(fill);
+            const cancel = () => { clearTimeout(timer); cancelAnimationFrame(raf); fill.style.width = '0'; };
+            btn.addEventListener('pointerdown', e => {
+                e.preventDefault(); t0 = performance.now();
+                const step = () => { const p = Math.min((performance.now()-t0)/1000, 1);
+                    fill.style.width = (p*100)+'%'; if (p < 1) raf = requestAnimationFrame(step); };
+                step();
+                timer = setTimeout(() => { cancel(); batchDelete(true); }, 1000);
+            });
+            ['pointerup','pointerleave','pointercancel'].forEach(ev => btn.addEventListener(ev, cancel));
+        })();
+
         async function saveFile(force) {
             if (viewMode === 'image') { toast('图片预览中，不能保存为文本', 'r'); return; }
             if (!curFile) { toast('请先加载或新建文件', 'r'); return; }
             const content = ed.value;
             setStatus('loading', '保存中...');
+            morphSave('loading');
             try {
                 const fd = new FormData();
                 fd.append('action', 'save');
@@ -1424,13 +1506,13 @@ if (!oss_is_logged_in($config)) {
                     if (normalizeEol(ed.value) !== origin) setStatus('dirty', '未保存');
                     else setStatus('ok', '已保存');
                     updStats(); updateLink();
-                    toast(`已保存: ${curFile}`, 'g');
+                    morphSave('ok');
                     refreshList();
                 } else if (r.code === 409) {
                     setStatus('err', '保存冲突');
                     if (confirm(r.message + '\n确定覆盖吗？')) saveFile(true);
                 } else {
-                    setStatus('err', '保存失败'); toast(r.message, 'r');
+                    setStatus('err', '保存失败'); morphSave('err'); toast(r.message, 'r');
                 }
             } catch (e) { setStatus('err', errMsg(e)); toast(errMsg(e), 'r'); }
         }
@@ -1716,7 +1798,7 @@ if (!oss_is_logged_in($config)) {
             b.style.display = selected.size ? '' : 'none';
             b.textContent = `批量删除(${selected.size})`;
         }
-        async function batchDelete() {
+        async function batchDelete(holdConfirmed) {
             if (!selected.size) return;
             const folderItems = [...selected].filter(n => n.endsWith('/'));
             let extra = '';
@@ -1724,7 +1806,7 @@ if (!oss_is_logged_in($config)) {
                 const cnt = folderItems.reduce((sum, f) => sum + folderStats(f).files, 0);
                 extra = `\n其中 ${folderItems.length} 个文件夹将递归删除其内全部文件（约 ${cnt} 个文件）！`;
             }
-            if (!confirm(`确定删除选中的 ${selected.size} 项吗？${extra}\n此操作不可撤销！`)) return;
+            if (!holdConfirmed && !confirm(`确定删除选中的 ${selected.size} 项吗？文件夹将递归删除其中全部文件，此操作不可恢复！`)) return;
             if (curFile && folderItems.some(f => curFile.startsWith(f)) && !confirmDiscard()) return;
             try {
                 const fd = new FormData();

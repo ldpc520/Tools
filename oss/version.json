@@ -1,5 +1,5 @@
 {
-  "version": "1.1.4",
-  "url": "https://gitee.com/ldtv/tools/repository/archive/main.zip",
-  "notes": "文件列表图标改为宝塔面板样式（黄色文件夹、白色文档+类型色标）"
+  "version": "1.2.0",
+  "url": "https://gh-proxy.com/https://github.com/ldpc520/Tools/archive/refs/heads/main.zip",
+  "notes": "UI 重构：星灰绿+春叶绿配色、形变提交保存、长按确认批量删除、果冻开关、文件列表聚光灯、侧栏可收起；在线升级 Gitee raw 优先"
 }
