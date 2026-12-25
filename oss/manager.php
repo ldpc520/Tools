@@ -542,7 +542,7 @@ if (!oss_is_logged_in($config)) {
         .preview-actions { display:flex; gap:8px; flex-wrap:wrap; margin-left:auto; }
 
         /* ============ 响应式 ============ */
-        #sbToggle { display:none; }
+        #sbToggle { display:inline-flex; padding:0 10px; }
         #sbBackdrop { display:none; }
         @media (max-width:768px) {
             .topbar { padding:8px 10px; gap:6px; }
@@ -624,27 +624,25 @@ if (!oss_is_logged_in($config)) {
           *,*::before,*::after{animation:none !important;transition:none !important}
         }
 
-        /* ===== UI 重构 v1.2.0：星灰绿+春叶绿，特效库自动选用 ===== */
-        .topbar { background:linear-gradient(90deg,#003D37,#00594f 55%,#0a6b4f); border-bottom:none; box-shadow:0 2px 14px rgba(0,61,55,.35); }
-        .topbar .brand, .topbar .brand * { color:#fff !important; }
-        .topbar .btn-o { background:rgba(255,255,255,.08); color:#eafff2; border-color:rgba(255,255,255,.35); }
-        .topbar .btn-o:hover { background:#6FBA2C; color:#fff; border-color:#6FBA2C; }
-        .topbar .btn-d { background:rgba(255,255,255,.08); color:#ffd9d9; border-color:rgba(255,120,120,.5); }
-        .topbar .sel { background:rgba(255,255,255,.10); color:#fff; border-color:rgba(255,255,255,.35); }
-        .sidebar { background:linear-gradient(180deg,#003D37,#0a2e2a); border-right:none; color:#eafff2; transition:margin-left .35s cubic-bezier(.4,0,.2,1); }
-        .sidebar .sb-head h3 { color:#fff; letter-spacing:2px; }
-        .sidebar #search { background:rgba(255,255,255,.10) !important; border-color:rgba(255,255,255,.22) !important; color:#fff !important; }
-        .sidebar #search::placeholder { color:rgba(255,255,255,.55); }
-        .fitem { position:relative; overflow:hidden; border-radius:10px; color:#dff5e6; }
+        /* ===== UI 重构 v1.2.1：春叶绿 #6FBA2C 清新配色 ===== */
+        .topbar { background:linear-gradient(90deg,#eaf7dc,#f6fbee 60%,#ffffff); border-bottom:1px solid #d8ecc4; box-shadow:0 2px 12px rgba(111,186,44,.14); }
+        [data-theme="dark"] .topbar { background:linear-gradient(90deg,#1d2b16,#24351b 60%,#1a2614); border-bottom-color:rgba(111,186,44,.25); }
+        .topbar .brand span { color:#3d6b14; }
+        [data-theme="dark"] .topbar .brand span { color:#cdeeb0; }
+        .sidebar { background:linear-gradient(180deg,#f4faec,#eef7e2); border-right:1px solid #d8ecc4; transition:margin-left .35s cubic-bezier(.4,0,.2,1); }
+        [data-theme="dark"] .sidebar { background:linear-gradient(180deg,#1a2614,#16200f); border-right-color:rgba(111,186,44,.2); }
+        .sidebar .sb-head h3 { color:#3d6b14; letter-spacing:2px; }
+        [data-theme="dark"] .sidebar .sb-head h3 { color:#cdeeb0; }
+        .sidebar #search { background:#fff !important; border-color:#cfe6b4 !important; color:#2c3a1e !important; }
+        [data-theme="dark"] .sidebar #search { background:rgba(255,255,255,.07) !important; border-color:rgba(111,186,44,.3) !important; color:#e6f5d8 !important; }
+        .fitem { position:relative; overflow:hidden; border-radius:10px; }
         .fitem::before { content:''; position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .25s;
-            background:radial-gradient(180px circle at var(--mx,50%) var(--my,50%), rgba(111,186,44,.28), transparent 65%); }
+            background:radial-gradient(180px circle at var(--mx,50%) var(--my,50%), rgba(111,186,44,.22), transparent 65%); }
         .fitem:hover::before { opacity:1; }
-        .fitem:hover { background:rgba(255,255,255,.07); }
-        .fitem.on { background:rgba(111,186,44,.22); box-shadow:inset 3px 0 0 #6FBA2C; }
-        .fitem .fmeta, .sidebar .crumb, .sidebar .crumb * { color:rgba(234,255,242,.65) !important; }
-        .crumb button { background:rgba(255,255,255,.10); color:#fff; border:1px solid rgba(255,255,255,.3); border-radius:7px; }
+        .fitem:hover { background:rgba(111,186,44,.10); }
+        .fitem.on { background:rgba(111,186,44,.18); box-shadow:inset 3px 0 0 #6FBA2C; color:#3d6b14; }
+        [data-theme="dark"] .fitem.on { color:#b8e986; }
         body.sb-collapsed .sidebar { margin-left:-280px; }
-        #sbCollapse { background:rgba(255,255,255,.08); color:#fff; border:1px solid rgba(255,255,255,.35); }
         /* 形变提交：保存按钮 */
         #saveBtn { position:relative; overflow:hidden; transition:all .3s cubic-bezier(.4,0,.2,1); min-width:64px; }
         #saveBtn.morph-loading { min-width:40px; border-radius:99px; pointer-events:none; }
@@ -684,7 +682,6 @@ if (!oss_is_logged_in($config)) {
                     <span class="ctx-item" onclick="hideNewMenu(); newFolder()">新建文件夹</span>
                 </span>
             </span>
-            <button class="btn btn-o" id="sbCollapse" onclick="toggleSidebar()" title="收起/展开文件列表">☰</button>
             <span class="menu-wrap">
                 <button class="btn btn-o" onclick="toggleUpMenu(event)">上传 ▾</button>
                 <span class="dropdown" id="upMenu">
@@ -918,7 +915,7 @@ if (!oss_is_logged_in($config)) {
             <div class="set-sec" data-sec="upgrade">
                 <button type="button" class="set-head" onclick="toggleSetSec('upgrade')">在线升级<span class="chev">▾</span></button>
                 <div class="set-body">
-                <p class="sub">当前版本 <b id="upCurVer">v1.2.0</b>。点「检查更新」从仓库拉取最新版本信息，有新版时可一键升级：自动下载升级包、校验、备份旧文件到 data/backups/ 后覆盖 4 个 PHP 文件，不动 data/config.ini 和你的数据。</p>
+                <p class="sub">当前版本 <b id="upCurVer">v1.2.1</b>。点「检查更新」从仓库拉取最新版本信息，有新版时可一键升级：自动下载升级包、校验、备份旧文件到 data/backups/ 后覆盖 4 个 PHP 文件，不动 data/config.ini 和你的数据。</p>
                 <div class="set-actions">
                     <button class="btn btn-o" id="upCheckBtn" onclick="checkUpgrade()">检查更新</button>
                     <button class="btn btn-p" id="upDoBtn" onclick="doUpgrade()" style="display:none;">立即升级</button>
@@ -1463,7 +1460,6 @@ if (!oss_is_logged_in($config)) {
             it.style.setProperty('--mx', (e.clientX - r.left) + 'px');
             it.style.setProperty('--my', (e.clientY - r.top) + 'px');
         });
-        function toggleSidebar() { document.body.classList.toggle('sb-collapsed'); }
         // 长按确认：批量删除按住 1 秒执行，松手取消（替代二次确认弹窗）
         (function(){
             const btn = document.getElementById('batchDelBtn'); if (!btn) return;
@@ -2064,6 +2060,7 @@ if (!oss_is_logged_in($config)) {
         function ctxPreview() { const n = ctxTarget; hideCtx(); if (isImageFile(n)) openPreview(n); else toast('该文件不是图片', 'r'); }
 
         function toggleSidebar() {
+            if (window.innerWidth > 768) { document.body.classList.toggle('sb-collapsed'); return; }
             const sb = document.getElementById('sb');
             const open = sb.classList.toggle('show');
             document.getElementById('sbBackdrop').classList.toggle('show', open);
