@@ -242,7 +242,8 @@ a.proj:hover{transform:translateY(-4px);border-color:var(--line-2)}
 .proj .p-state{font-size:13px;letter-spacing:.12em}
 .proj .p-state.go{color:var(--amber-soft)}
 .proj .p-state.soon{color:var(--ink-3)}
-.proj.soon{opacity:.72}
+.proj.soon{opacity:.72;cursor:default}
+a.proj.soon:hover{transform:none;border-color:var(--line)}
 .proj.soon .p-icon{background:rgba(245,239,224,.06);border-color:var(--line)}
 
 /* ---------- 页脚 ---------- */
@@ -606,27 +607,37 @@ footer p{color:var(--ink-3);font-size:13.5px;margin-top:12px}
   <div class="km-tag reveal"><span class="sign">KM 07</span><span class="rule"></span><span class="en">Projects</span></div>
   <h2 class="reveal">个人<span class="hl">项目</span></h2>
   <p class="lead reveal">写代码的那一面。能打开的直接点，还在路上的就标「建设中」——不放死链。</p>
+  <!-- ★★★ 个人项目地址在这里改 ★★★
+       只需要把下面每张卡片 href="" 的引号里填上地址即可，例如 href="https://example.com"
+       href 留空 = 自动显示「建设中」且不可点击；填了地址 = 自动变成可点击，底部自动显示「前往×× ↗」
+       其他什么都不用改（不用改 class、标签和底部文字，页面会自动处理）
+       新增项目：复制一整张卡片（从 <a class="proj ..."> 到 </a>），改名称、简介和 href 即可
+  -->
   <div class="proj-grid">
+    <!-- ↓ 个人博客地址填在下一行 href="" 里（已填好，可直接改成你的新地址） -->
     <a class="proj spot reveal" href="https://blog.527200.xyz" target="_blank" rel="noopener">
       <span class="p-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#F6AB00" stroke-width="2.6" stroke-linecap="round"><path d="M12 6h20l6 6v30H12Z"/><path d="M18 18h14M18 26h14M18 34h8"/></svg></span>
       <h3>个人博客</h3><p>骑行手记的长文版，还有折腾服务器和工具的记录。</p>
-      <span class="p-state go">前往博客 ↗</span>
+      <span class="p-state go">前往个人博客 ↗</span>
     </a>
-    <div class="proj soon reveal d1" aria-disabled="true">
+    <!-- ↓ 文件管理地址填在下一行 href="" 里，填好保存刷新即可自动变成可点击 -->
+    <a class="proj soon reveal d1" href="" target="_blank" rel="noopener" aria-disabled="true">
       <span class="p-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#B9B198" stroke-width="2.6" stroke-linecap="round"><path d="M6 14a4 4 0 0 1 4-4h10l4 6h14a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4Z"/></svg></span>
       <h3>文件管理</h3><p>自用的文件小站，正在重新整理，好了再放出来。</p>
       <span class="p-state soon">建设中 · 敬请期待</span>
-    </div>
-    <div class="proj soon reveal d2" aria-disabled="true">
+    </a>
+    <!-- ↓ 个人网盘地址填在下一行 href="" 里，填好保存刷新即可自动变成可点击 -->
+    <a class="proj soon reveal d2" href="" target="_blank" rel="noopener" aria-disabled="true">
       <span class="p-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#B9B198" stroke-width="2.6" stroke-linecap="round"><path d="M14 38a9 9 0 0 1-1-17.9A13 13 0 0 1 38.6 24 8 8 0 0 1 36 38Z"/></svg></span>
       <h3>个人网盘</h3><p>照片和备份的落脚处，迁移中，暂时不对外开放。</p>
       <span class="p-state soon">建设中 · 敬请期待</span>
-    </div>
-    <div class="proj soon reveal d3" aria-disabled="true">
+    </a>
+    <!-- ↓ 网址导航地址填在下一行 href="" 里，填好保存刷新即可自动变成可点击 -->
+    <a class="proj soon reveal d3" href="" target="_blank" rel="noopener" aria-disabled="true">
       <span class="p-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#B9B198" stroke-width="2.6" stroke-linecap="round"><circle cx="24" cy="24" r="17"/><path d="M31 17l-4 10-10 4 4-10Z"/></svg></span>
       <h3>网址导航</h3><p>风语轮迹导航站，常用站点一页直达，升级中。</p>
       <span class="p-state soon">建设中 · 敬请期待</span>
-    </div>
+    </a>
   </div>
 </section>
 </main>
@@ -749,6 +760,32 @@ if(hoverable&&!reduced&&magnet){
     setTimeout(function(){magnet.style.transition="";},580);
   });
 }
+
+/* 个人项目：只填 href，状态自动切换（填写说明见个人项目区的 HTML 注释） */
+document.querySelectorAll(".proj").forEach(function(card){
+  var href=(card.getAttribute("href")||"").trim();
+  var state=card.querySelector(".p-state");
+  var title=card.querySelector("h3");
+  var icon=card.querySelector(".p-icon svg");
+  if(!href||href==="#"){
+    /* 地址留空：建设中、不可点击 */
+    card.classList.add("soon");
+    card.classList.remove("spot");
+    card.setAttribute("aria-disabled","true");
+    card.setAttribute("tabindex","-1");
+    if(state){state.className="p-state soon";state.textContent="建设中 · 敬请期待";}
+    if(icon)icon.setAttribute("stroke","#B9B198");
+    card.addEventListener("click",function(e){e.preventDefault();});
+  }else{
+    /* 填了地址：可点击，底部自动显示「前往×× ↗」 */
+    card.classList.remove("soon");
+    card.classList.add("spot");
+    card.removeAttribute("aria-disabled");
+    card.removeAttribute("tabindex");
+    if(state){state.className="p-state go";state.textContent="前往"+(title?title.textContent.trim():"")+" ↗";}
+    if(icon)icon.setAttribute("stroke","#F6AB00");
+  }
+});
 
 /* 卡片追光 */
 if(hoverable){
