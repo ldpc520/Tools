@@ -443,8 +443,8 @@
             <input type="range" id="radius" min="0" max="50" value="18" aria-label="圆角大小百分比">
           </div>
           <div>
-            <div class="label">内边距<span class="hint">图标四周留白</span><span class="val" id="padVal">14%</span></div>
-            <input type="range" id="padding" min="0" max="45" value="14" aria-label="内边距百分比">
+            <div class="label">内边距<span class="hint">0 = 图标铺满，调大才留边框/留白</span><span class="val" id="padVal">0%</span></div>
+            <input type="range" id="padding" min="0" max="45" value="0" aria-label="内边距百分比">
           </div>
         </div>
       </div>
@@ -568,7 +568,7 @@
     srcW: 0, srcH: 0, srcBytes: 0, srcExt: "",
     fmt: "png", bg: "rounded", fill: "solid", fit: "contain",
     color: "#20a53a", gradA: "#2eb84c", gradB: "#12805c",
-    radiusPct: 18, padPct: 14, size: 128, quality: 92
+    radiusPct: 18, padPct: 0, size: 128, quality: 92
   };
   var ICO_SIZES = [16,24,32,48,64,128,256];
   var PRESETS = [16,32,48,64,128,180,192,256,512];
@@ -1214,10 +1214,10 @@
     $("gradA").value="#2eb84c"; $("gradAHex").value="#2EB84C";
     $("gradB").value="#12805c"; $("gradBHex").value="#12805C";
     paintGradBar();
-    [["radius","radiusVal",18,"%"],["padding","padVal",14,"%"],["quality","qualityVal",92,""]].forEach(function(t){
+    [["radius","radiusVal",18,"%"],["padding","padVal",0,"%"],["quality","qualityVal",92,""]].forEach(function(t){
       var el=$(t[0]); el.value=t[2]; paintRange(el); $(t[1]).textContent=t[2]+t[3];
     });
-    state.radiusPct=18; state.padPct=14;
+    state.radiusPct=18; state.padPct=0;
     syncVisibility();
     setSize(128);
     activateTab("format");
