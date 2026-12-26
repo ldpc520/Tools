@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>品牌规范演示</title>
+<style>
+  :root{
+    --primary:#737699;            /* 螺甸紫 */
+    --primary-deep:#5b5e7d;
+    --bg:#E2E2E4;                 /* 芡实白 */
+    --card:#ffffff;
+    --ink:#2b2c38;
+    --muted:#6d6e7d;
+    --hairline:#cfcfd6;
+    --tint:#ececf1;
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --primary:#9a9dc0;
+      --primary-deep:#b7b9d4;
+      --bg:#1d1e26;
+      --card:#262732;
+      --ink:#ececf2;
+      --muted:#a6a7b8;
+      --hairline:#3a3b4a;
+      --tint:#303140;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:26px 18px 40px}
+
+  /* ---------- 头部 ---------- */
+  header h1{margin:0;font-size:clamp(24px,4.5vw,34px);font-weight:700;letter-spacing:-.01em}
+  header h1 .accent{color:var(--primary)}
+  header p{margin:8px 0 0;color:var(--muted);font-size:15px;max-width:42em}
+
+  /* ---------- TAB（流体高亮） ---------- */
+  .tabs{
+    position:relative;display:flex;flex-wrap:wrap;gap:6px;
+    margin:22px 0 18px;padding:6px;
+    background:var(--card);border:1px solid var(--hairline);border-radius:14px;
+  }
+  .tab-highlight{
+    position:absolute;left:0;top:0;width:0;height:0;border-radius:9px;
+    background:var(--primary);z-index:0;pointer-events:none;
+    transition:transform .32s cubic-bezier(.65,.05,.25,1),width .32s cubic-bezier(.65,.05,.25,1),height .32s cubic-bezier(.65,.05,.25,1);
+  }
+  .tab{
+    position:relative;z-index:1;flex:1 1 auto;min-height:42px;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:8px 14px;border:0;background:transparent;cursor:pointer;
+    font:inherit;font-size:15px;font-weight:600;color:var(--ink);
+    border-radius:9px;white-space:nowrap;
+    /* 文字变色与高亮滑动同速同步，避免高亮未到先白字 */
+    transition:color .32s cubic-bezier(.65,.05,.25,1);
+    -webkit-tap-highlight-color:transparent;
+  }
+  .tab .dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+  .tab.is-lit{color:#fff}
+  .tab:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+  /* ---------- 面板布局 ---------- */
+  .panel{display:none}
+  .panel.active{display:block;animation:panelIn .35s ease both}
+  @keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){
+    .panel.active{animation:none}
+    .tab-highlight{transition:none}
+  }
+  .panel-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;align-items:start}
+  @media (max-width:820px){ .panel-grid{grid-template-columns:minmax(0,1fr)} }
+
+  .preview-frame{
+    border:1px solid var(--hairline);border-radius:18px;overflow:hidden;
+    box-shadow:0 10px 30px rgba(43,44,56,.10);
+  }
+  .preview-label{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    padding:9px 14px;background:var(--card);border-bottom:1px solid var(--hairline);
+    font-size:12.5px;color:var(--muted);
+  }
+  .preview-label b{color:var(--ink);font-size:13px}
+
+  .info{
+    background:var(--card);border:1px solid var(--hairline);border-radius:18px;
+    padding:20px;
+  }
+  .info .style-line{margin:0;font-size:19px;font-weight:700;line-height:1.4}
+  .info h3{margin:20px 0 8px;font-size:13px;font-weight:700;color:var(--primary);letter-spacing:.04em}
+  .info h3:first-of-type{margin-top:16px}
+  .fit-tags{display:flex;flex-wrap:wrap;gap:7px}
+  .fit-tags span{
+    padding:4px 11px;border-radius:999px;background:var(--tint);
+    font-size:13.5px;font-weight:600;
+  }
+  .spec-rows{margin:0;display:grid;gap:6px;font-size:14px}
+  .spec-rows div{display:flex;gap:10px}
+  .spec-rows dt{flex:none;width:3.2em;color:var(--muted)}
+  .spec-rows dd{margin:0;min-width:0;overflow-wrap:anywhere}
+
+  .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+  .chip{
+    display:flex;align-items:center;gap:9px;min-height:42px;text-align:left;
+    padding:6px 10px;border:1px solid var(--hairline);border-radius:10px;
+    background:var(--card);color:var(--ink);cursor:pointer;font:inherit;
+    transition:border-color .2s ease,background .2s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .chip:hover{border-color:var(--primary)}
+  .chip .sw{width:22px;height:22px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+  .chip .cn{display:block;font-size:11.5px;color:var(--muted);line-height:1.25;overflow-wrap:anywhere}
+  .chip .ch{display:block;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25}
+
+  .cmd{
+    margin:0;padding:11px 13px;border-radius:10px;background:var(--tint);
+    font-size:13.5px;line-height:1.6;overflow-wrap:anywhere;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  .btn-shell{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    min-height:40px;margin-top:12px;padding:8px 20px;
+    background:#fff;color:#5b5e7d;border:1.5px solid #737699;border-radius:6px;
+    font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;
+    transition:background .2s ease,color .2s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn-shell:hover,.btn-shell:active{background:#737699;color:#fff}
+  .btn-shell:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+  /* ---------- 底部提醒 ---------- */
+  .reminder{
+    margin-top:22px;padding:16px 20px;border-radius:var(--radius);
+    background:var(--card);border:1px solid var(--hairline);
+    border-left:4px solid var(--primary);
+    font-size:14.5px;
+  }
+  .reminder b{color:var(--primary-deep)}
+  .reminder p{margin:0}
+  .reminder p+p{margin-top:6px}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:50;
+    padding:10px 18px;border-radius:999px;background:#2b2c38;color:#fff;
+    font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);
+    transition:opacity .25s ease,transform .25s ease;max-width:92vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ============================================================
+     迷你界面预览 —— 每套只用该品牌 token
+     ============================================================ */
+  .pv{font-size:14px}
+  .pv *{box-sizing:border-box}
+  .pv-top{display:flex;align-items:center;gap:16px;padding:11px 18px}
+  .pv-top .brand{display:inline-flex;align-items:center;gap:7px;font-weight:700;flex:none}
+  .pv-top nav{display:flex;gap:15px;font-size:13px;flex-wrap:wrap}
+  .pv-top .spacer{flex:1}
+  .pv-body{padding:26px 22px 24px}
+  .pv h4{margin:0;line-height:1.22}
+  .pv .sub{margin:9px 0 0;font-size:14px}
+  .pv .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:17px}
+  .pv-btn{
+    display:inline-flex;align-items:center;justify-content:center;min-height:36px;
+    padding:7px 16px;font-size:13.5px;font-weight:600;border:1px solid transparent;cursor:default;
+  }
+  .pv-card{margin-top:22px;padding:6px 16px}
+  .pv-row{display:flex;align-items:center;gap:10px;padding:11px 0;font-size:13.5px}
+  .pv-row .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+  .pv-row .meta{flex:none;font-size:12.5px}
+  .sdot{width:8px;height:8px;border-radius:50%;flex:none}
+
+  /* ----- Linear ----- */
+  .pv-linear{background:#010102;color:#f7f8f8;font-family:"Linear Text",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  .pv-linear .pv-top{background:#0f1011;border-bottom:1px solid #23252a}
+  .pv-linear .brand{font-family:"Linear Display",-apple-system,sans-serif;font-size:14.5px;letter-spacing:-.01em}
+  .pv-linear .logo-dot{width:14px;height:14px;border-radius:50%;background:#5e6ad2}
+  .pv-linear nav{color:#d0d6e0}
+  .pv-linear h4{font-family:"Linear Display",-apple-system,"PingFang SC",sans-serif;font-size:29px;font-weight:600;letter-spacing:-.022em}
+  .pv-linear .eyebrow{margin:0 0 10px;font-size:11.5px;letter-spacing:.14em;color:#d0d6e0}
+  .pv-linear .sub{color:#d0d6e0}
+  .pv-linear .btn-primary{background:#5e6ad2;color:#fff;border-radius:8px}
+  .pv-linear .btn-ghost{background:transparent;color:#f7f8f8;border-color:#23252a;border-radius:8px}
+  .pv-linear .pv-card{background:#141516;border:1px solid #23252a;border-radius:12px}
+  .pv-linear .pv-row+.pv-row{border-top:1px solid #23252a}
+  .pv-linear .meta{color:#d0d6e0;font-variant-numeric:tabular-nums}
+  .pv-linear .tag{flex:none;padding:1px 8px;border:1px solid #23252a;border-radius:999px;font-size:11.5px;color:#d0d6e0}
+
+  /* ----- Notion ----- */
+  .pv-notion{background:#ffffff;color:#0a1530;font-family:"Notion Sans",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  .pv-notion .pv-top{border-bottom:1px solid #e5e3df}
+  .pv-notion .logo-n{width:22px;height:22px;border-radius:5px;background:#0a1530;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+  .pv-notion nav{color:rgba(10,21,48,.78)}
+  .pv-notion h4{font-size:28px;font-weight:600;letter-spacing:-.015em}
+  .pv-notion .sub{color:rgba(10,21,48,.62)}
+  .pv-notion .btn-primary{background:#5645d4;color:#fff;border-radius:8px}
+  .pv-notion .link{color:#0075de;font-weight:600;font-size:13.5px;align-self:center}
+  .pv-notion .tints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+  .pv-notion .tint{border-radius:12px;padding:14px;min-height:86px}
+  .pv-notion .tint b{display:block;font-size:14px;margin-bottom:4px}
+  .pv-notion .tint span{font-size:12.5px;color:rgba(10,21,48,.66)}
+  .pv-notion .tint-peach{background:#ffe8d4}
+  .pv-notion .tint-mint{background:#d9f3e1}
+  .pv-notion .tint-lavender{background:#e6e0f5}
+  .pv-notion .pv-card{background:#f6f5f4;border-radius:12px}
+  .pv-notion .pv-row+.pv-row{border-top:1px solid #e5e3df}
+  .pv-notion .doc-ic{width:16px;height:16px;border-radius:4px;flex:none}
+  .pv-notion .meta{color:rgba(10,21,48,.5)}
+
+  /* ----- Apple ----- */
+  .pv-apple{background:#f5f5f7;color:#1d1d1f;font-family:"SF Pro Text",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  .pv-apple .pv-top{justify-content:center;gap:22px;padding:10px 14px;font-size:12px;color:#1d1d1f;background:rgba(245,245,247,.85)}
+  .pv-apple .pv-body{text-align:center;padding-top:34px}
+  .pv-apple h4{font-family:"SF Pro Display",-apple-system,"PingFang SC",sans-serif;font-size:clamp(30px,6vw,40px);font-weight:600;letter-spacing:-.02em}
+  .pv-apple .sub{font-size:17px;font-weight:300;color:#1d1d1f}
+  .pv-apple .btns{justify-content:center;align-items:center}
+  .pv-apple .btn-pill{background:#0071e3;color:#fff;border-radius:999px;padding:8px 22px;font-weight:400}
+  .pv-apple .link{color:#0066cc;font-size:14px}
+  .pv-apple .tile{margin-top:26px;background:#272729;color:#f5f5f7;border-radius:18px;padding:24px 20px;text-align:center}
+  .pv-apple .tile b{font-family:"SF Pro Display",-apple-system,sans-serif;font-size:21px;font-weight:600;letter-spacing:-.01em}
+  .pv-apple .tile p{margin:6px 0 0;font-size:14px;font-weight:300;color:rgba(245,245,247,.78)}
+  .pv-apple .pv-card{background:#fff;border:1px solid #e0e0e0;border-radius:18px;text-align:left}
+  .pv-apple .pv-row+.pv-row{border-top:1px solid #e0e0e0}
+  .pv-apple .meta{color:rgba(29,29,31,.6)}
+
+  /* ----- Stripe ----- */
+  .pv-stripe{background:#f6f9fc;color:#0d253d;font-family:"sohne-var",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  .pv-stripe .ribbon{height:5px;background:linear-gradient(90deg,#533afd,#f96bee 55%,#ea2261)}
+  .pv-stripe .pv-top{padding-top:14px}
+  .pv-stripe .brand{font-size:19px;font-weight:700;letter-spacing:-.03em;color:#0d253d}
+  .pv-stripe nav{color:#0d253d;font-weight:500}
+  .pv-stripe h4{font-size:clamp(27px,5.4vw,36px);font-weight:300;letter-spacing:-.025em;line-height:1.15}
+  .pv-stripe .sub{color:#64748d;font-size:15px}
+  .pv-stripe .btn-pill{background:#533afd;color:#fff;border-radius:999px;padding:8px 20px}
+  .pv-stripe .btn-outline{background:transparent;color:#533afd;border-color:#533afd;border-radius:999px;padding:8px 20px}
+  .pv-stripe .pv-card{background:#fff;border:1px solid #e3e8ee;border-radius:12px;box-shadow:0 12px 32px rgba(13,37,61,.08);padding-top:14px;padding-bottom:8px}
+  .pv-stripe .pv-card .cap{font-size:12.5px;color:#64748d}
+  .pv-stripe .pv-card .amount{font-size:27px;font-weight:300;letter-spacing:-.02em;margin:2px 0 6px}
+  .pv-stripe .pv-row{border-top:1px solid #e3e8ee}
+  .pv-stripe .meta{color:#64748d;font-variant-numeric:tabular-nums}
+
+  /* ----- Vercel ----- */
+  .pv-vercel{background:#fafafa;color:#171717;font-family:Geist,Inter,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  .pv-vercel .pv-top{background:#fff;border-bottom:1px solid #ebebeb}
+  .pv-vercel .tri{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:16px solid #171717}
+  .pv-vercel nav{color:#4d4d4d}
+  .pv-vercel h4{font-size:clamp(28px,5.6vw,38px);font-weight:600;letter-spacing:-.045em}
+  .pv-vercel .sub{color:#4d4d4d;font-size:15px}
+  .pv-vercel .btn-black{background:#171717;color:#fff;border-radius:6px;padding:8px 18px}
+  .pv-vercel .btn-white{background:#fff;color:#171717;border-color:#ebebeb;border-radius:6px;padding:8px 18px}
+  .pv-vercel .pv-card{background:#fff;border:1px solid #ebebeb;border-radius:12px}
+  .pv-vercel .pv-row+.pv-row{border-top:1px solid #ebebeb}
+  .pv-vercel .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+  .pv-vercel .meta{color:#888888}
+
+  /* ----- Airbnb ----- */
+  .pv-airbnb{background:#ffffff;color:#222222;font-family:"Airbnb Cereal VF",Circular,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  .pv-airbnb .pv-top{padding-top:14px}
+  .pv-airbnb .brand{font-size:21px;font-weight:800;letter-spacing:-.04em;color:#ff385c}
+  .pv-airbnb nav{color:#222222;font-weight:500}
+  .pv-airbnb .btn-primary{background:#ff385c;color:#fff;border-radius:8px}
+  .pv-airbnb .search{
+    display:flex;align-items:center;gap:0;margin:4px 22px 0;padding:6px 6px 6px 20px;
+    border:1px solid #dddddd;border-radius:999px;box-shadow:0 3px 12px rgba(0,0,0,.09);
+    font-size:13px;
+  }
+  .pv-airbnb .search .seg{flex:1;min-width:0}
+  .pv-airbnb .search .seg+.seg{border-left:1px solid #dddddd;padding-left:16px}
+  .pv-airbnb .search b{display:block;font-size:12px}
+  .pv-airbnb .search span{color:#6a6a6a;font-size:12.5px}
+  .pv-airbnb .search .go{
+    flex:none;width:38px;height:38px;border-radius:50%;background:#ff385c;
+    display:inline-flex;align-items:center;justify-content:center;margin-left:10px;
+  }
+  .pv-airbnb h4{font-size:24px;font-weight:700;letter-spacing:-.015em}
+  .pv-airbnb .sub{color:#6a6a6a}
+  .pv-airbnb .stays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+  .pv-airbnb .stay{border-radius:20px;overflow:hidden;background:#f7f7f7;border:1px solid #dddddd}
+  .pv-airbnb .stay .thumb{height:74px}
+  .pv-airbnb .stay .cap{padding:11px 13px 13px}
+  .pv-airbnb .stay b{display:block;font-size:13.5px}
+  .pv-airbnb .stay span{display:block;font-size:12.5px;color:#6a6a6a;margin-top:2px}
+  .pv-airbnb .stay .price{color:#222222;font-size:13px;margin-top:6px}
+  .pv-airbnb .stay .price b{display:inline;font-size:13.5px}
+  .pv-airbnb .pv-card{background:#f7f7f7;border-radius:20px}
+  .pv-airbnb .pv-row+.pv-row{border-top:1px solid #dddddd}
+  .pv-airbnb .meta{color:#6a6a6a}
+  .pv-airbnb .luxe{color:#460479;font-weight:700}
+
+  @media (max-width:560px){
+    .wrap{padding:20px 12px 34px}
+    .tab{flex:1 1 30%;font-size:14px;padding:8px 6px}
+    .pv-body{padding:22px 16px 20px}
+    .pv-top{gap:11px;padding:10px 14px}
+    .pv-top nav{display:none}
+    .pv-apple .pv-top nav{display:flex;gap:14px}
+    .pv-notion .tints{grid-template-columns:minmax(0,1fr)}
+    .pv-notion .tint{min-height:0}
+    .pv-airbnb .stays{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .pv-airbnb .stay:last-child{display:none}
+    .pv-airbnb .search{margin:4px 14px 0;padding-left:16px}
+    .pv-airbnb .search .seg:nth-child(3){display:none}
+    .info{padding:17px 15px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>6 套品牌规范，<span class="accent">长这样</span></h1>
+    <p>点上面的品牌切换，每套都用它 DESIGN.md 里的真实色值、字体层级和圆角渲染了一个迷你界面。看中哪套，复制下面的口令发给我，我就按那套规范动手。</p>
+  </header>
+
+  <div class="tabs" id="tabs" role="tablist" aria-label="品牌规范">
+    <div class="tab-highlight" id="tabHighlight"></div>
+    <button class="tab" role="tab" data-panel="linear" aria-selected="true"><span class="dot" style="background:#5e6ad2"></span>Linear</button>
+    <button class="tab" role="tab" data-panel="notion" aria-selected="false"><span class="dot" style="background:#5645d4"></span>Notion</button>
+    <button class="tab" role="tab" data-panel="apple" aria-selected="false"><span class="dot" style="background:#0066cc"></span>Apple</button>
+    <button class="tab" role="tab" data-panel="stripe" aria-selected="false"><span class="dot" style="background:#533afd"></span>Stripe</button>
+    <button class="tab" role="tab" data-panel="vercel" aria-selected="false"><span class="dot" style="background:#171717"></span>Vercel</button>
+    <button class="tab" role="tab" data-panel="airbnb" aria-selected="false"><span class="dot" style="background:#ff385c"></span>Airbnb</button>
+  </div>
+
+  <!-- ================= Linear ================= -->
+  <section class="panel active" id="panel-linear">
+    <div class="panel-grid">
+      <div class="preview-frame">
+        <div class="preview-label"><b>Linear 迷你界面</b><span>深色画布 · 发丝线分隔</span></div>
+        <div class="pv pv-linear">
+          <div class="pv-top">
+            <span class="brand"><span class="logo-dot"></span>Linear</span>
+            <nav><span>产品</span><span>定价</span><span>更新日志</span></nav>
+            <span class="spacer"></span>
+            <span class="pv-btn btn-primary" style="min-height:32px;padding:5px 13px">开始使用</span>
+          </div>
+          <div class="pv-body">
+            <p class="eyebrow">ISSUE TRACKING</p>
+            <h4>为高速团队而建的工具</h4>
+            <p class="sub">精密、克制、快。信息密度高，但每一根线都只出现在该出现的地方。</p>
+            <div class="btns">
+              <span class="pv-btn btn-primary">新建 Issue</span>
+              <span class="pv-btn btn-ghost">查看路线图</span>
+            </div>
+            <div class="pv-card">
+              <div class="pv-row"><span class="sdot" style="background:#27a644"></span><span class="grow">侧栏高亮跟随 hover</span><span class="tag">前端</span><span class="meta">ENG-128</span></div>
+              <div class="pv-row"><span class="sdot" style="background:#5e6ad2"></span><span class="grow">测活健康度进度条</span><span class="tag">后台</span><span class="meta">ENG-131</span></div>
+              <div class="pv-row"><span class="sdot" style="background:#d0d6e0"></span><span class="grow">备份时间轴</span><span class="tag">系统</span><span class="meta">ENG-140</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="info">
+        <p class="style-line">精密克制的深色工具风</p>
+        <h3>适合你的项目</h3>
+        <div class="fit-tags"><span>导航站后台</span><span>OSS明文版</span><span>php-server 工具面板</span></div>
+        <h3>字体与圆角</h3>
+        <dl class="spec-rows">
+          <div><dt>字体</dt><dd>Linear Display / Linear Text，标题 600、负字距</dd></div>
+          <div><dt>圆角</dt><dd>卡片 12px · 按钮 8px</dd></div>
+        </dl>
+        <h3>关键色值（点按复制）</h3>
+        <div class="chips">
+          <button class="chip" data-copy="#5e6ad2"><span class="sw" style="background:#5e6ad2"></span><span><span class="cn">primary</span><span class="ch">#5e6ad2</span></span></button>
+          <button class="chip" data-copy="#010102"><span class="sw" style="background:#010102"></span><span><span class="cn">canvas</span><span class="ch">#010102</span></span></button>
+          <button class="chip" data-copy="#0f1011"><span class="sw" style="background:#0f1011"></span><span><span class="cn">surface-1</span><span class="ch">#0f1011</span></span></button>
+          <button class="chip" data-copy="#141516"><span class="sw" style="background:#141516"></span><span><span class="cn">card</span><span class="ch">#141516</span></span></button>
+          <button class="chip" data-copy="#f7f8f8"><span class="sw" style="background:#f7f8f8"></span><span><span class="cn">ink</span><span class="ch">#f7f8f8</span></span></button>
+          <button class="chip" data-copy="#d0d6e0"><span class="sw" style="background:#d0d6e0"></span><span><span class="cn">ink-muted</span><span class="ch">#d0d6e0</span></span></button>
+          <button class="chip" data-copy="#23252a"><span class="sw" style="background:#23252a"></span><span><span class="cn">hairline</span><span class="ch">#23252a</span></span></button>
+          <button class="chip" data-copy="#27a644"><span class="sw" style="background:#27a644"></span><span><span class="cn">success</span><span class="ch">#27a644</span></span></button>
+        </div>
+        <h3>口令</h3>
+        <p class="cmd">按 Linear 品牌规范的风格来改，规范在 design-md/linear/DESIGN.md</p>
+        <button class="btn-shell" data-copy="按 Linear 品牌规范的风格来改，规范在 design-md/linear/DESIGN.md">复制口令</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Notion ================= -->
+  <section class="panel" id="panel-notion">
+    <div class="panel-grid">
+      <div class="preview-frame">
+        <div class="preview-label"><b>Notion 迷你界面</b><span>白底文档 · 粉彩卡片</span></div>
+        <div class="pv pv-notion">
+          <div class="pv-top">
+            <span class="brand"><span class="logo-n">N</span>Notion</span>
+            <nav><span>产品</span><span>方案</span><span>定价</span></nav>
+            <span class="spacer"></span>
+            <span class="pv-btn btn-primary" style="min-height:32px;padding:5px 13px">免费试用</span>
+          </div>
+          <div class="pv-body">
+            <h4>把文档、知识库和项目放在一处</h4>
+            <p class="sub">清爽的白底、柔和的粉彩色块，像一本排版讲究的笔记本。</p>
+            <div class="btns">
+              <span class="pv-btn btn-primary">开始写作</span>
+              <span class="link">了解更多 →</span>
+            </div>
+            <div class="tints">
+              <div class="tint tint-peach"><b>项目笔记</b><span>把想法先记下来，再慢慢长成计划。</span></div>
+              <div class="tint tint-mint"><b>知识库</b><span>规范、清单、口令，分类收好。</span></div>
+              <div class="tint tint-lavender"><b>周计划</b><span>一周的事，一页看清。</span></div>
+            </div>
+            <div class="pv-card">
+              <div class="pv-row"><span class="doc-ic" style="background:#ffe8d4"></span><span class="grow">SugarBlog 改版记录</span><span class="meta">今天</span></div>
+              <div class="pv-row"><span class="doc-ic" style="background:#d9f3e1"></span><span class="grow">导航站后台六步清单</span><span class="meta">昨天</span></div>
+              <div class="pv-row"><span class="doc-ic" style="background:#e6e0f5"></span><span class="grow">特效库口令汇总</span><span class="meta">周一</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="info">
+        <p class="style-line">清爽文档风、粉彩卡片底</p>
+        <h3>适合你的项目</h3>
+        <div class="fit-tags"><span>SugarBlog</span><span>文档笔记页</span></div>
+        <h3>字体与圆角</h3>
+        <dl class="spec-rows">
+          <div><dt>字体</dt><dd>Notion Sans，标题 600</dd></div>
+          <div><dt>圆角</dt><dd>卡片 12px · 按钮 8px</dd></div>
+        </dl>
+        <h3>关键色值（点按复制）</h3>
+        <div class="chips">
+          <button class="chip" data-copy="#5645d4"><span class="sw" style="background:#5645d4"></span><span><span class="cn">primary</span><span class="ch">#5645d4</span></span></button>
+          <button class="chip" data-copy="#0a1530"><span class="sw" style="background:#0a1530"></span><span><span class="cn">brand-navy</span><span class="ch">#0a1530</span></span></button>
+          <button class="chip" data-copy="#0075de"><span class="sw" style="background:#0075de"></span><span><span class="cn">link-blue</span><span class="ch">#0075de</span></span></button>
+          <button class="chip" data-copy="#ffe8d4"><span class="sw" style="background:#ffe8d4"></span><span><span class="cn">card-tint-peach</span><span class="ch">#ffe8d4</span></span></button>
+          <button class="chip" data-copy="#d9f3e1"><span class="sw" style="background:#d9f3e1"></span><span><span class="cn">card-tint-mint</span><span class="ch">#d9f3e1</span></span></button>
+          <button class="chip" data-copy="#e6e0f5"><span class="sw" style="background:#e6e0f5"></span><span><span class="cn">card-tint-lavender</span><span class="ch">#e6e0f5</span></span></button>
+          <button class="chip" data-copy="#ffffff"><span class="sw" style="background:#ffffff"></span><span><span class="cn">canvas</span><span class="ch">#ffffff</span></span></button>
+          <button class="chip" data-copy="#f6f5f4"><span class="sw" style="background:#f6f5f4"></span><span><span class="cn">surface</span><span class="ch">#f6f5f4</span></span></button>
+          <button class="chip" data-copy="#e5e3df"><span class="sw" style="background:#e5e3df"></span><span><span class="cn">hairline</span><span class="ch">#e5e3df</span></span></button>
+        </div>
+        <h3>口令</h3>
+        <p class="cmd">按 Notion 品牌规范的风格来改，规范在 design-md/notion/DESIGN.md</p>
+        <button class="btn-shell" data-copy="按 Notion 品牌规范的风格来改，规范在 design-md/notion/DESIGN.md">复制口令</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Apple ================= -->
+  <section class="panel" id="panel-apple">
+    <div class="panel-grid">
+      <div class="preview-frame">
+        <div class="preview-label"><b>Apple 迷你界面</b><span>居中 hero · 大留白</span></div>
+        <div class="pv pv-apple">
+          <div class="pv-top">
+            <nav><span>Store</span><span>Mac</span><span>iPad</span><span>iPhone</span><span>Watch</span></nav>
+          </div>
+          <div class="pv-body">
+            <h4>轻，强，刚刚好。</h4>
+            <p class="sub">大标题居中，正文细字重，剩下的全是留白。</p>
+            <div class="btns">
+              <span class="pv-btn btn-pill">购买</span>
+              <span class="link">进一步了解 &gt;</span>
+            </div>
+            <div class="tile">
+              <b>Pro 级性能</b>
+              <p>深色瓷砖块和浅色画布交替，一屏只讲一件事。</p>
+            </div>
+            <div class="pv-card">
+              <div class="pv-row"><span class="grow">芯片</span><span class="meta">新一代架构</span></div>
+              <div class="pv-row"><span class="grow">显示屏</span><span class="meta">高亮度 · 广色域</span></div>
+              <div class="pv-row"><span class="grow">电池</span><span class="meta">全天续航</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="info">
+        <p class="style-line">大图编辑式展示、留白大</p>
+        <h3>适合你的项目</h3>
+        <div class="fit-tags"><span>风语轮迹个人主页</span><span>展示页</span></div>
+        <h3>字体与圆角</h3>
+        <dl class="spec-rows">
+          <div><dt>字体</dt><dd>SF Pro Display / Text，大标题 600、正文 300–400</dd></div>
+          <div><dt>圆角</dt><dd>卡片 18px · 按钮 pill 全圆，hero 居中</dd></div>
+        </dl>
+        <h3>关键色值（点按复制）</h3>
+        <div class="chips">
+          <button class="chip" data-copy="#0066cc"><span class="sw" style="background:#0066cc"></span><span><span class="cn">primary</span><span class="ch">#0066cc</span></span></button>
+          <button class="chip" data-copy="#0071e3"><span class="sw" style="background:#0071e3"></span><span><span class="cn">primary-focus</span><span class="ch">#0071e3</span></span></button>
+          <button class="chip" data-copy="#1d1d1f"><span class="sw" style="background:#1d1d1f"></span><span><span class="cn">ink</span><span class="ch">#1d1d1f</span></span></button>
+          <button class="chip" data-copy="#f5f5f7"><span class="sw" style="background:#f5f5f7"></span><span><span class="cn">canvas-parchment</span><span class="ch">#f5f5f7</span></span></button>
+          <button class="chip" data-copy="#272729"><span class="sw" style="background:#272729"></span><span><span class="cn">surface-tile-1</span><span class="ch">#272729</span></span></button>
+          <button class="chip" data-copy="#e0e0e0"><span class="sw" style="background:#e0e0e0"></span><span><span class="cn">hairline</span><span class="ch">#e0e0e0</span></span></button>
+        </div>
+        <h3>口令</h3>
+        <p class="cmd">按 Apple 品牌规范的风格来改，规范在 design-md/apple/DESIGN.md</p>
+        <button class="btn-shell" data-copy="按 Apple 品牌规范的风格来改，规范在 design-md/apple/DESIGN.md">复制口令</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Stripe ================= -->
+  <section class="panel" id="panel-stripe">
+    <div class="panel-grid">
+      <div class="preview-frame">
+        <div class="preview-label"><b>Stripe 迷你界面</b><span>细字重标题 · 渐变点缀</span></div>
+        <div class="pv pv-stripe">
+          <div class="ribbon"></div>
+          <div class="pv-top">
+            <span class="brand">stripe</span>
+            <nav><span>产品</span><span>解决方案</span><span>开发者</span></nav>
+            <span class="spacer"></span>
+            <span class="pv-btn btn-pill" style="min-height:32px;padding:5px 15px">立即开始</span>
+          </div>
+          <div class="pv-body">
+            <h4>为互联网构建支付基础设施</h4>
+            <p class="sub">标题用 300 细字重撑起气场，靛蓝主色配红宝石与品红的渐变光带。</p>
+            <div class="btns">
+              <span class="pv-btn btn-pill">开始收款</span>
+              <span class="pv-btn btn-outline">联系销售</span>
+            </div>
+            <div class="pv-card">
+              <div class="cap">今日收款</div>
+              <div class="amount">¥ 128,430.00</div>
+              <div class="pv-row"><span class="sdot" style="background:#533afd"></span><span class="grow">订阅续费</span><span class="meta">+¥ 86,200</span></div>
+              <div class="pv-row"><span class="sdot" style="background:#ea2261"></span><span class="grow">一次性付款</span><span class="meta">+¥ 31,540</span></div>
+              <div class="pv-row"><span class="sdot" style="background:#f96bee"></span><span class="grow">发票结算</span><span class="meta">+¥ 10,690</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="info">
+        <p class="style-line">SaaS 官网风</p>
+        <h3>适合你的项目</h3>
+        <div class="fit-tags"><span>落地页</span><span>产品介绍页</span></div>
+        <h3>字体与圆角</h3>
+        <dl class="spec-rows">
+          <div><dt>字体</dt><dd>sohne-var，标题 300 细字重、负字距</dd></div>
+          <div><dt>圆角</dt><dd>卡片 12px · 按钮 pill</dd></div>
+        </dl>
+        <h3>关键色值（点按复制）</h3>
+        <div class="chips">
+          <button class="chip" data-copy="#533afd"><span class="sw" style="background:#533afd"></span><span><span class="cn">primary</span><span class="ch">#533afd</span></span></button>
+          <button class="chip" data-copy="#4434d4"><span class="sw" style="background:#4434d4"></span><span><span class="cn">primary-deep</span><span class="ch">#4434d4</span></span></button>
+          <button class="chip" data-copy="#0d253d"><span class="sw" style="background:#0d253d"></span><span><span class="cn">ink</span><span class="ch">#0d253d</span></span></button>
+          <button class="chip" data-copy="#64748d"><span class="sw" style="background:#64748d"></span><span><span class="cn">ink-mute</span><span class="ch">#64748d</span></span></button>
+          <button class="chip" data-copy="#f6f9fc"><span class="sw" style="background:#f6f9fc"></span><span><span class="cn">canvas-soft</span><span class="ch">#f6f9fc</span></span></button>
+          <button class="chip" data-copy="#ea2261"><span class="sw" style="background:#ea2261"></span><span><span class="cn">ruby</span><span class="ch">#ea2261</span></span></button>
+          <button class="chip" data-copy="#f96bee"><span class="sw" style="background:#f96bee"></span><span><span class="cn">magenta</span><span class="ch">#f96bee</span></span></button>
+          <button class="chip" data-copy="#e3e8ee"><span class="sw" style="background:#e3e8ee"></span><span><span class="cn">hairline</span><span class="ch">#e3e8ee</span></span></button>
+        </div>
+        <h3>口令</h3>
+        <p class="cmd">按 Stripe 品牌规范的风格来改，规范在 design-md/stripe/DESIGN.md</p>
+        <button class="btn-shell" data-copy="按 Stripe 品牌规范的风格来改，规范在 design-md/stripe/DESIGN.md">复制口令</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Vercel ================= -->
+  <section class="panel" id="panel-vercel">
+    <div class="panel-grid">
+      <div class="preview-frame">
+        <div class="preview-label"><b>Vercel 迷你界面</b><span>黑白极简 · 强负字距</span></div>
+        <div class="pv pv-vercel">
+          <div class="pv-top">
+            <span class="brand"><span class="tri"></span></span>
+            <nav><span>产品</span><span>定价</span><span>文档</span></nav>
+            <span class="spacer"></span>
+            <span class="pv-btn btn-black" style="min-height:32px;padding:5px 14px">Deploy</span>
+          </div>
+          <div class="pv-body">
+            <h4>把想法部署上线</h4>
+            <p class="sub">黑、白、灰三档就够了。颜色只留给状态点，克制到极致。</p>
+            <div class="btns">
+              <span class="pv-btn btn-black">开始部署</span>
+              <span class="pv-btn btn-white">查看文档</span>
+            </div>
+            <div class="pv-card">
+              <div class="pv-row"><span class="sdot" style="background:#50e3c2"></span><span class="grow mono">blog.example.com</span><span class="meta">Ready</span></div>
+              <div class="pv-row"><span class="sdot" style="background:#7928ca"></span><span class="grow mono">tools.example.com</span><span class="meta">Building</span></div>
+              <div class="pv-row"><span class="sdot" style="background:#0070f3"></span><span class="grow mono">home.example.com</span><span class="meta">Queued</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="info">
+        <p class="style-line">极简黑白开发者工具风</p>
+        <h3>适合你的项目</h3>
+        <div class="fit-tags"><span>开发者工具</span><span>静态工具页</span></div>
+        <h3>字体与圆角</h3>
+        <dl class="spec-rows">
+          <div><dt>字体</dt><dd>Geist / Inter，标题 600、强负字距</dd></div>
+          <div><dt>圆角</dt><dd>卡片 12px · 按钮 6px</dd></div>
+        </dl>
+        <h3>关键色值（点按复制）</h3>
+        <div class="chips">
+          <button class="chip" data-copy="#171717"><span class="sw" style="background:#171717"></span><span><span class="cn">primary</span><span class="ch">#171717</span></span></button>
+          <button class="chip" data-copy="#4d4d4d"><span class="sw" style="background:#4d4d4d"></span><span><span class="cn">body</span><span class="ch">#4d4d4d</span></span></button>
+          <button class="chip" data-copy="#888888"><span class="sw" style="background:#888888"></span><span><span class="cn">mute</span><span class="ch">#888888</span></span></button>
+          <button class="chip" data-copy="#ebebeb"><span class="sw" style="background:#ebebeb"></span><span><span class="cn">hairline</span><span class="ch">#ebebeb</span></span></button>
+          <button class="chip" data-copy="#fafafa"><span class="sw" style="background:#fafafa"></span><span><span class="cn">canvas-soft</span><span class="ch">#fafafa</span></span></button>
+          <button class="chip" data-copy="#0070f3"><span class="sw" style="background:#0070f3"></span><span><span class="cn">link</span><span class="ch">#0070f3</span></span></button>
+          <button class="chip" data-copy="#7928ca"><span class="sw" style="background:#7928ca"></span><span><span class="cn">violet</span><span class="ch">#7928ca</span></span></button>
+          <button class="chip" data-copy="#50e3c2"><span class="sw" style="background:#50e3c2"></span><span><span class="cn">cyan</span><span class="ch">#50e3c2</span></span></button>
+        </div>
+        <h3>口令</h3>
+        <p class="cmd">按 Vercel 品牌规范的风格来改，规范在 design-md/vercel/DESIGN.md</p>
+        <button class="btn-shell" data-copy="按 Vercel 品牌规范的风格来改，规范在 design-md/vercel/DESIGN.md">复制口令</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Airbnb ================= -->
+  <section class="panel" id="panel-airbnb">
+    <div class="panel-grid">
+      <div class="preview-frame">
+        <div class="preview-label"><b>Airbnb 迷你界面</b><span>暖色主色 · 大圆角卡片</span></div>
+        <div class="pv pv-airbnb">
+          <div class="pv-top">
+            <span class="brand">airbnb</span>
+            <nav><span>住宿</span><span>体验</span></nav>
+            <span class="spacer"></span>
+            <span class="pv-btn btn-primary" style="min-height:34px;padding:6px 14px">成为房东</span>
+          </div>
+          <div class="search">
+            <div class="seg"><b>目的地</b><span>想去哪儿？</span></div>
+            <div class="seg"><b>入住</b><span>添加日期</span></div>
+            <div class="seg"><b>退房</b><span>添加日期</span></div>
+            <span class="go" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+            </span>
+          </div>
+          <div class="pv-body">
+            <h4>住进有生活气息的地方</h4>
+            <p class="sub">珊瑚红点睛、20px 大圆角，卡片像照片墙一样亲切。</p>
+            <div class="stays">
+              <div class="stay">
+                <div class="thumb" style="background:linear-gradient(135deg,#ff385c,#e00b41)"></div>
+                <div class="cap"><b>湖畔小屋</b><span>整套房源 · 湖景</span><span class="price"><b>¥486</b> / 晚</span></div>
+              </div>
+              <div class="stay">
+                <div class="thumb" style="background:linear-gradient(135deg,#460479,#ff385c)"></div>
+                <div class="cap"><b>山间民宿</b><span class="luxe">Luxe 精选</span><span class="price"><b>¥920</b> / 晚</span></div>
+              </div>
+              <div class="stay">
+                <div class="thumb" style="background:linear-gradient(135deg,#f7f7f7,#dddddd)"></div>
+                <div class="cap"><b>老城公寓</b><span>独立房间 · 市中心</span><span class="price"><b>¥268</b> / 晚</span></div>
+              </div>
+            </div>
+            <div class="pv-card">
+              <div class="pv-row"><span class="sdot" style="background:#ff385c"></span><span class="grow">热门目的地 · 大理</span><span class="meta">2,300+ 房源</span></div>
+              <div class="pv-row"><span class="sdot" style="background:#460479"></span><span class="grow">热门目的地 · 厦门</span><span class="meta">1,800+ 房源</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="info">
+        <p class="style-line">暖色大圆角卡片、生活气息</p>
+        <h3>适合你的项目</h3>
+        <div class="fit-tags"><span>导航卡片</span><span>生活 / 骑行类页面</span></div>
+        <h3>字体与圆角</h3>
+        <dl class="spec-rows">
+          <div><dt>字体</dt><dd>Airbnb Cereal VF / Circular，标题 700</dd></div>
+          <div><dt>圆角</dt><dd>卡片 20px · 按钮 8px</dd></div>
+        </dl>
+        <h3>关键色值（点按复制）</h3>
+        <div class="chips">
+          <button class="chip" data-copy="#ff385c"><span class="sw" style="background:#ff385c"></span><span><span class="cn">primary</span><span class="ch">#ff385c</span></span></button>
+          <button class="chip" data-copy="#e00b41"><span class="sw" style="background:#e00b41"></span><span><span class="cn">primary-active</span><span class="ch">#e00b41</span></span></button>
+          <button class="chip" data-copy="#222222"><span class="sw" style="background:#222222"></span><span><span class="cn">ink</span><span class="ch">#222222</span></span></button>
+          <button class="chip" data-copy="#6a6a6a"><span class="sw" style="background:#6a6a6a"></span><span><span class="cn">muted</span><span class="ch">#6a6a6a</span></span></button>
+          <button class="chip" data-copy="#f7f7f7"><span class="sw" style="background:#f7f7f7"></span><span><span class="cn">surface-soft</span><span class="ch">#f7f7f7</span></span></button>
+          <button class="chip" data-copy="#dddddd"><span class="sw" style="background:#dddddd"></span><span><span class="cn">hairline</span><span class="ch">#dddddd</span></span></button>
+          <button class="chip" data-copy="#460479"><span class="sw" style="background:#460479"></span><span><span class="cn">luxe</span><span class="ch">#460479</span></span></button>
+        </div>
+        <h3>口令</h3>
+        <p class="cmd">按 Airbnb 品牌规范的风格来改，规范在 design-md/airbnb/DESIGN.md</p>
+        <button class="btn-shell" data-copy="按 Airbnb 品牌规范的风格来改，规范在 design-md/airbnb/DESIGN.md">复制口令</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="reminder">
+    <p><b>用法提醒：</b>借的是配色逻辑和版式纪律，不要整套照搬某个品牌去做公开产品——换上自己的主色和名字，气质在，山寨感不在。</p>
+    <p>和你的长期规则冲突时，以长期规则为准。这 6 套管<b>静态视觉</b>（配色、字体、版式），特效库管<b>动效交互</b>，两边搭配着用。</p>
+  </div>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  var tabsBox = document.getElementById('tabs');
+  var highlight = document.getElementById('tabHighlight');
+  var tabs = Array.prototype.slice.call(tabsBox.querySelectorAll('.tab'));
+  var activeTab = tabs[0];
+  var litTab = null;
+
+  // 流体高亮：位置一律用 getBoundingClientRect 相对 TAB 容器计算
+  function moveHighlight(tab){
+    var box = tabsBox.getBoundingClientRect();
+    var r = tab.getBoundingClientRect();
+    highlight.style.width = r.width + 'px';
+    highlight.style.height = r.height + 'px';
+    highlight.style.transform =
+      'translate(' + (r.left - box.left) + 'px,' + (r.top - box.top) + 'px)';
+    if (litTab && litTab !== tab) litTab.classList.remove('is-lit');
+    tab.classList.add('is-lit');
+    litTab = tab;
+  }
+
+  function select(tab){
+    activeTab = tab;
+    tabs.forEach(function(t){
+      t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+      document.getElementById('panel-' + t.dataset.panel)
+        .classList.toggle('active', t === tab);
+    });
+    moveHighlight(tab);
+  }
+
+  tabs.forEach(function(tab){
+    tab.addEventListener('click', function(){ select(tab); });
+    tab.addEventListener('mouseenter', function(){ moveHighlight(tab); });
+    tab.addEventListener('focus', function(){ moveHighlight(tab); });
+  });
+  tabsBox.addEventListener('mouseleave', function(){ moveHighlight(activeTab); });
+  window.addEventListener('resize', function(){ moveHighlight(litTab || activeTab); });
+  window.addEventListener('load', function(){ moveHighlight(activeTab); });
+  requestAnimationFrame(function(){ moveHighlight(activeTab); });
+
+  // ---------- 复制 ----------
+  var toast = document.getElementById('toast');
+  var toastTimer = null;
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 1800);
+  }
+  function copyText(text, done){
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(true); }
+      catch (e) { done(false); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+  document.querySelectorAll('[data-copy]').forEach(function(el){
+    el.addEventListener('click', function(){
+      var text = el.getAttribute('data-copy');
+      copyText(text, function(ok){
+        if (!ok) { showToast('复制失败，请长按手动复制'); return; }
+        showToast(text.charAt(0) === '#' ? '已复制色值 ' + text : '口令已复制，发给我就行');
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
