@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>特效库总览 · 风语轮迹</title>
+<style>
+:root{--main:#737699;--bg:#E2E2E4;--ink:#2b2e3a;--card:#fff;--accent:#F6AB00}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,var(--bg),#f4f4f6);color:var(--ink)}
+.wrap{max-width:1080px;margin:0 auto;padding:36px 18px 56px}
+h1{margin:0 0 6px;font-size:30px;letter-spacing:.04em}h1 span{color:var(--main)}
+.sub{margin:0 0 22px;color:#5a5e6e;line-height:1.7}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tab{border:1px solid var(--main);background:#fff;color:var(--main);border-radius:6px;padding:7px 14px;cursor:pointer;font-size:14px;transition:all .25s}
+.tab.on,.tab:hover{background:var(--main);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 4px 18px rgba(43,46,58,.07);opacity:0;transform:translateY(14px);animation:up .45s forwards}
+@keyframes up{to{opacity:1;transform:none}}
+.card h2{margin:0 0 4px;font-size:18px}.tag{display:inline-block;font-size:12px;color:var(--main);border:1px solid var(--main);border-radius:20px;padding:1px 9px;margin-bottom:10px}
+.card p{margin:0 0 8px;font-size:14px;line-height:1.65;color:#454a5c}
+.file{font-size:12px;color:#8a8fa3;word-break:break-all}
+button.copy{margin-top:10px;border:1px solid var(--main);background:#fff;color:var(--main);border-radius:6px;padding:6px 12px;cursor:pointer;transition:all .25s;font-size:13px}
+button.copy:hover{background:var(--main);color:#fff}button.copy.ok{background:#20a53a;border-color:#20a53a;color:#fff}
+.hide{display:none}
+.note{margin-top:24px;font-size:13px;color:#5a5e6e;line-height:1.8;background:#fff;border-left:4px solid var(--accent);border-radius:8px;padding:14px 16px}
+@media(prefers-reduced-motion:reduce){.card{animation:none;opacity:1;transform:none}}
+</style></head><body><div class="wrap">
+<h1>特效库<span>总览</span></h1>
+<p class="sub">这几天入库的都收在一页了，老大，一共九张卡。以后开发不用翻记录：看适用场景，点「复制口令」，把口令发我就行；不点名我也会按场景自动选。演示文件名标在每张卡下面，和本页放同一文件夹时对照着打开看。</p>
+<div class="tabs" id="tabs"></div>
+<div class="grid" id="grid"></div>
+<div class="note">总原则：特效优先、宝塔规则靠后；配色按项目用途自动选，不锁死宝塔绿；一页重点效果只留一两种，不堆砌；交付时说明用了哪几式、为什么。</div>
+</div>
+<script>
+const DATA=[
+{c:"动效",n:"风格1 · 宝塔克制动效",d:"工具/面板/导航类默认。流体高亮、卡片追光、错落浮现、原位展开；只用 transform/opacity，200–400ms。",f:"网页动效演示.html",k:"这个页面用风格1宝塔克制动效"},
+{c:"动效",n:"风格2 · 灵动展示动效",d:"个人首页/展示类。流体高亮、追光、错落浮现、原位展开、磁吸、一键总览、透视轮播、玻璃停靠栏。",f:"网页动效演示.html",k:"这个页面用风格2灵动展示动效"},
+{c:"界面",n:"登录界面六式",d:"整页分屏、居中弹窗、侧边抽屉、按钮展开、卡墙让位、标签切换，按场景选。",f:"登录界面六式演示.html",k:"登录页用登录六式里适合的那式"},
+{c:"界面",n:"按钮交互动效六式",d:"形变提交（工具页默认）、粒子点赞、果冻开关（面板默认）、长按确认、磁吸、展开式。先定触发/过程/终态。",f:"按钮特效演示.html",k:"按钮用按钮六式，提交类用形变提交、危险操作用长按确认"},
+{c:"界面",n:"卡片动效六式",d:"聚光灯、3D倾斜、流光边框（只给重点卡）、悬停展开、多层视差、Bento联动。",f:"卡片特效演示.html",k:"卡片用卡片六式，一页只留一两种重点效果"},
+{c:"后台",n:"后台改造六步",d:"理顺左侧导航、精简顶部栏、重排总览、表格变图表、任务看板、时间轴。与宝塔规则冲突时以六步为准。",f:"后台改造演示（Space）",k:"后台按后台改造六步梳理"},
+{c:"后台",n:"提示组件五分",d:"轻量反馈 Toast、解释图标 Tooltip、重要确认 Modal、全局反馈 Message、展开操作 Popover，不笼统叫弹窗。",f:"提示组件演示（Space）",k:"提示按提示五分选，危险操作优先长按确认不用Modal"},
+{c:"配色",n:"情感配色库 · 8色",d:"春叶绿、洒蓝、胭脂红、星灰绿、火星橙、晶石紫、枫叶橙、霓虹粉，按氛围选主色。",f:"配色演示.html",k:"配色从情感配色库按项目氛围自动选"},
+{c:"配色",n:"素雅双色配色库 · 8组",d:"蔷薇+湛蓝、螺甸紫+芡实白、瓦松绿+凝脂、珊瑚红+奶霜白、秋波+浅米、蜜黄+月魄、荷叶绿+珍珠灰、松石+素灰。成对用，不跨组拼。",f:"配色演示.html",k:"配色从素雅双色配色库选一组，主色强调、辅色打底"}
+];
+const cats=["全部",...new Set(DATA.map(x=>x.c))];
+const tabs=document.getElementById('tabs'),grid=document.getElementById('grid');
+cats.forEach((c,i)=>{const b=document.createElement('button');b.className='tab'+(i?'':' on');b.textContent=c;
+b.onclick=()=>{document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));b.classList.add('on');
+document.querySelectorAll('.card').forEach(el=>el.classList.toggle('hide',c!=='全部'&&el.dataset.c!==c))};tabs.appendChild(b)});
+DATA.forEach((x,i)=>{const el=document.createElement('article');el.className='card';el.dataset.c=x.c;el.style.animationDelay=(i*80)+'ms';
+el.innerHTML=`<span class="tag">${x.c}</span><h2>${x.n}</h2><p>${x.d}</p><div class="file">演示：${x.f}</div>`;
+const b=document.createElement('button');b.className='copy';b.textContent='复制口令';
+b.onclick=async()=>{try{await navigator.clipboard.writeText(x.k);b.textContent='已复制 ✓';b.classList.add('ok')}
+catch(e){b.textContent=x.k}setTimeout(()=>{b.textContent='复制口令';b.classList.remove('ok')},1600)};
+el.appendChild(b);grid.appendChild(el)});
+</script></body></html>
