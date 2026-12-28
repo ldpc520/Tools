@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>技能管理</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:#f2f5f5;color:#263238}
+header{background:#576570;color:#fff;padding:28px 20px}header h1{margin:0 0 6px;font-size:24px}header p{margin:0;opacity:.85;font-size:14px}
+.wrap{max-width:1080px;margin:0 auto;padding:18px}
+.tabs{position:relative;display:flex;gap:6px;background:#fff;border:1px solid #dbe4e4;border-radius:10px;padding:6px;margin-bottom:16px}
+.glider{position:absolute;top:6px;left:6px;height:calc(100% - 12px);background:#6CA9AE;border-radius:7px;transition:transform .32s cubic-bezier(.34,1.4,.64,1),width .32s;z-index:0}
+.tab{position:relative;z-index:1;flex:1;border:0;background:none;padding:9px 4px;font-size:15px;cursor:pointer;color:#576570;border-radius:7px;transition:color .25s}
+.tab.on{color:#fff;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:#fff;border:1px solid #dbe4e4;border-radius:10px;padding:16px;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s,box-shadow .25s}
+.card.show{opacity:1;transform:none}.card:hover{box-shadow:0 6px 18px rgba(87,101,112,.16)}
+.card h3{margin:0;font-size:16px;color:#2f6f74;word-break:break-all}.sub{margin:2px 0 8px;color:#576570;font-size:13px;font-weight:600}
+.card p{margin:6px 0;font-size:14px;line-height:1.55}.meta{color:#607d8b;font-size:13px}
+.meta span{display:inline-block;min-width:38px;color:#6CA9AE;font-weight:600}
+.panel{display:none}.panel.on{display:block}
+footer{text-align:center;color:#90a4ae;font-size:13px;padding:22px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.tab{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.card{opacity:1;transform:none}}
+</style></head><body>
+<header><h1>技能管理</h1><p>小展的技能与工具清单 · 用途 / 调用方法 / 运行状态 / 最后更新 · 2026-12-28</p></header>
+<div class="wrap">
+<div class="tabs" id="tabs"><div class="glider" id="glider"></div>
+<button class="tab on" data-p="p1">自定义技能</button><button class="tab" data-p="p2">系统技能（常用）</button><button class="tab" data-p="p3">本地工具</button></div>
+<section class="panel on" id="p1"><div class="grid"><article class="card"><h3>wechat-article-reader</h3><p class="sub">微信公众号免登录阅读</p><p>发 mp.weixin.qq.com 链接即读全文转文本，不用登录不用 token</p><p class="meta"><span>调用</span>贴公众号链接，或说「读一下这篇微信文章」</p><p class="meta"><span>状态</span>可用 · 2026-12-28 实测读通</p><p class="meta"><span>更新</span>2026-12-28</p></article><article class="card"><h3>web_ui_visual_qa</h3><p class="sub">网页视觉验收</p><p>做/改网站、主题、桌面工具时保留功能、真跑代码、查视觉与点击、移动端手势、升级路径</p><p class="meta"><span>调用</span>做网页类项目时自动启用</p><p class="meta"><span>状态</span>可用</p><p class="meta"><span>更新</span>2026-12-28</p></article><article class="card"><h3>unslop</h3><p class="sub">去 AI 味写作</p><p>对外文本扫掉 AI 腔套路，保留原意和语气，像人写的</p><p class="meta"><span>调用</span>写 README/博客/公告/项目介绍时自动用</p><p class="meta"><span>状态</span>可用</p><p class="meta"><span>更新</span>2026-12-26</p></article><article class="card"><h3>find-skills</h3><p class="sub">找现成技能</p><p>遇到不会的事先搜技能生态，有现成的就不重复造</p><p class="meta"><span>调用</span>说「有没有做 X 的技能」或新领域任务自动触发</p><p class="meta"><span>状态</span>可用</p><p class="meta"><span>更新</span>2026-12-12</p></article></div></section>
+<section class="panel" id="p2"><div class="grid"><article class="card"><h3>documents</h3><p class="sub">文档处理</p><p>读写修订文档/PDF/表格/演示，结论绑来源</p><p class="meta"><span>调用</span>要做报告、表格、PPT 时</p><p class="meta"><span>状态</span>系统内置</p><p class="meta"><span>更新</span>—</p></article><article class="card"><h3>shopping / groceries / food_ordering</h3><p class="sub">购物·买菜·订餐</p><p>找商品比价下单、买菜、订外卖</p><p class="meta"><span>调用</span>说买什么/吃什么时</p><p class="meta"><span>状态</span>系统内置</p><p class="meta"><span>更新</span>—</p></article><article class="card"><h3>flight_booking / hotel_booking / trip_planning</h3><p class="sub">机票·酒店·行程</p><p>查票订房做行程，核对总价</p><p class="meta"><span>调用</span>说出行计划时</p><p class="meta"><span>状态</span>系统内置</p><p class="meta"><span>更新</span>—</p></article><article class="card"><h3>email_management / scheduling</h3><p class="sub">邮件·日程</p><p>找邮件起草发送、约时间排日程</p><p class="meta"><span>调用</span>说查邮件/约时间时</p><p class="meta"><span>状态</span>系统内置</p><p class="meta"><span>更新</span>—</p></article><article class="card"><h3>place_discovery / restaurant_reservations</h3><p class="sub">找地方·订餐厅</p><p>找餐厅景点比对、订位</p><p class="meta"><span>调用</span>说去哪吃/去哪玩时</p><p class="meta"><span>状态</span>系统内置</p><p class="meta"><span>更新</span>—</p></article><article class="card"><h3>media_library / image_search</h3><p class="sub">照片库·图片搜索</p><p>搜自己的照片、网上找图</p><p class="meta"><span>调用</span>要找照片或配图时</p><p class="meta"><span>状态</span>系统内置</p><p class="meta"><span>更新</span>—</p></article><article class="card"><h3>generate_podcast / spoken_audio</h3><p class="sub">播客·语音</p><p>生成播客节目、语音消息朗读</p><p class="meta"><span>调用</span>说做一期播客/发语音时</p><p class="meta"><span>状态</span>系统内置</p><p class="meta"><span>更新</span>—</p></article><article class="card"><h3>goals / tracking</h3><p class="sub">目标·事项跟踪</p><p>长期目标与具体承诺的进度管理</p><p class="meta"><span>调用</span>定目标、记待办时</p><p class="meta"><span>状态</span>系统内置</p><p class="meta"><span>更新</span>—</p></article></div></section>
+<section class="panel" id="p3"><div class="grid"><article class="card"><h3>wxread.py</h3><p class="sub">公众号阅读脚本</p><p>浏览器 UA + 双容器提取，零依赖</p><p class="meta"><span>调用</span>python3 ~/workspace/tools/wechat-reader/wxread.py <链接></p><p class="meta"><span>状态</span>可用</p><p class="meta"><span>更新</span>2026-12-28</p></article><article class="card"><h3>Crawl4AI</h3><p class="sub">单页抓取</p><p>公开网页转干净文本</p><p class="meta"><span>调用</span>~/workspace/tools/web-tools/crawl4ai_page.py <url></p><p class="meta"><span>状态</span>可用</p><p class="meta"><span>更新</span>2026-12-12</p></article><article class="card"><h3>Firecrawl</h3><p class="sub">整站抓取</p><p>整站爬取转 Markdown</p><p class="meta"><span>调用</span>CLI 已装，需 API Key</p><p class="meta"><span>状态</span>待配置 Key</p><p class="meta"><span>更新</span>2026-12-12</p></article><article class="card"><h3>Skills CLI</h3><p class="sub">技能安装器</p><p>从技能生态搜索安装</p><p class="meta"><span>调用</span>~/workspace/tools/node-tools/node_modules/.bin/skills</p><p class="meta"><span>状态</span>可用</p><p class="meta"><span>更新</span>2026-12-12</p></article><article class="card"><h3>GitHub / Gitee / R2 / 云盘</h3><p class="sub">同步通道</p><p>代码与交付物多地同步</p><p class="meta"><span>调用</span>项目交付时自动同步</p><p class="meta"><span>状态</span>可用</p><p class="meta"><span>更新</span>2026-12-27</p></article></div></section>
+</div><footer>风语轮迹 · 长期工作系统的一部分，新增技能同步更新此页</footer>
+<script>
+const tabs=[...document.querySelectorAll('.tab')],glider=document.getElementById('glider');
+function move(t){const box=document.getElementById('tabs').getBoundingClientRect(),r=t.getBoundingClientRect();
+glider.style.width=r.width+'px';glider.style.transform=`translateX(${r.left-box.left-6}px)`;}
+function reveal(p){p.querySelectorAll('.card').forEach((c,i)=>{c.classList.remove('show');
+setTimeout(()=>c.classList.add('show'),i*80);});}
+tabs.forEach(t=>t.onclick=()=>{tabs.forEach(x=>x.classList.remove('on'));t.classList.add('on');move(t);
+document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===t.dataset.p));
+reveal(document.getElementById(t.dataset.p));});
+move(tabs[0]);reveal(document.getElementById('p1'));
+addEventListener('resize',()=>move(document.querySelector('.tab.on')));
+</script></body></html>
