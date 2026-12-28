@@ -1,5 +1,5 @@
 {
-  "version": "1.2.3",
-  "url": "https://img.sdjy.eu.org/oss/oss-v1.2.3.zip",
-  "notes": "在线升级新增 R2 源并第一优先（清单与升级包），Gitee/jsDelivr/GitHub 兜底"
+  "version": "1.2.4",
+  "url": "https://img.sdjy.eu.org/Online-Update/oss/oss-v1.2.4.zip",
+  "notes": "在线升级文件迁移到 R2 的 Online-Update 文件夹统一存放"
 }

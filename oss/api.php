@@ -398,7 +398,7 @@ $cosCfg = (isset($config['cos']) && is_array($config['cos'])) ? $config['cos'] :
 $r2Cfg = (isset($config['r2']) && is_array($config['r2'])) ? $config['r2'] : [];
 $vercelCfg = (isset($config['vercel']) && is_array($config['vercel'])) ? $config['vercel'] : [];
 define('ALL_BACKENDS', 'oss,cos,r2,vercel');
-define('APP_VERSION', '1.2.3');
+define('APP_VERSION', '1.2.4');
 $appCfg = $config['app'];
 
 // 后端选择：默认取配置 [app] default_backend（设置界面可改），页面切换存于会话
@@ -2390,7 +2390,7 @@ function sendJson($code, $msg, $data = null) {
 // 清单地址写死不显示：R2 第一优先，Gitee / jsDelivr / GitHub 兜底
 function upgradeManifestUrls() {
     return [
-        'https://img.sdjy.eu.org/oss/version.json',
+        'https://img.sdjy.eu.org/Online-Update/oss/version.json',
         'https://gitee.com/ldtv/tools/raw/main/oss/version.json',
         'https://cdn.jsdelivr.net/gh/ldpc520/Tools@main/oss/version.json',
         'https://raw.githubusercontent.com/ldpc520/Tools/main/oss/version.json',
@@ -2456,7 +2456,7 @@ function doUpgradeDo() {
     if (true) {
         $sources = array_filter(array_unique([
             (string)($m['url'] ?? ''),
-            'https://img.sdjy.eu.org/oss/oss-v' . $latest . '.zip',
+            'https://img.sdjy.eu.org/Online-Update/oss/oss-v' . $latest . '.zip',
             'https://gh-proxy.com/https://github.com/ldpc520/Tools/archive/refs/heads/main.zip',
             'https://github.com/ldpc520/Tools/archive/refs/heads/main.zip',
         ]));
