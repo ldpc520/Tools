@@ -398,7 +398,7 @@ $cosCfg = (isset($config['cos']) && is_array($config['cos'])) ? $config['cos'] :
 $r2Cfg = (isset($config['r2']) && is_array($config['r2'])) ? $config['r2'] : [];
 $vercelCfg = (isset($config['vercel']) && is_array($config['vercel'])) ? $config['vercel'] : [];
 define('ALL_BACKENDS', 'oss,cos,r2,vercel');
-define('APP_VERSION', '1.2.2');
+define('APP_VERSION', '1.2.3');
 $appCfg = $config['app'];
 
 // 后端选择：默认取配置 [app] default_backend（设置界面可改），页面切换存于会话
@@ -2387,9 +2387,10 @@ function sendJson($code, $msg, $data = null) {
 }
 
 // ========== 在线升级 ==========
-// 清单地址写死不显示：Gitee 优先，jsDelivr / GitHub 兜底
+// 清单地址写死不显示：R2 第一优先，Gitee / jsDelivr / GitHub 兜底
 function upgradeManifestUrls() {
     return [
+        'https://img.sdjy.eu.org/oss/version.json',
         'https://gitee.com/ldtv/tools/raw/main/oss/version.json',
         'https://cdn.jsdelivr.net/gh/ldpc520/Tools@main/oss/version.json',
         'https://raw.githubusercontent.com/ldpc520/Tools/main/oss/version.json',
@@ -2451,25 +2452,27 @@ function doUpgradeDo() {
     }
     $want = ['api.php', 'index.php', 'manager.php', 'logout.php'];
     $found = [];
-    // Gitee 优先：逐个拉 raw 原文件（仓库 archive 未登录时返回 HTML、不是 zip，不能用）
-    foreach ($want as $w) {
-        $body = upgradeHttpGet('https://gitee.com/ldtv/tools/raw/main/oss/' . $w . '?t=' . time(), 5 * 1024 * 1024);
-        if ($body !== null && strpos($body, '<?php') !== false) $found[$w] = $body;
-    }
-    if (count($found) !== count($want) || strpos($found['api.php'] ?? '', "APP_VERSION', '" . $latest . "'") === false) {
-        // Gitee raw 不全或版本对不上时，兜底走 zip 多源：gh-proxy / GitHub / 清单 url
-        $found = [];
-        $sources = array_filter([
+    // R2 第一优先走 zip 多源：清单 url（R2）→ R2 版本包 → gh-proxy → GitHub
+    if (true) {
+        $sources = array_filter(array_unique([
+            (string)($m['url'] ?? ''),
+            'https://img.sdjy.eu.org/oss/oss-v' . $latest . '.zip',
             'https://gh-proxy.com/https://github.com/ldpc520/Tools/archive/refs/heads/main.zip',
             'https://github.com/ldpc520/Tools/archive/refs/heads/main.zip',
-            (string)($m['url'] ?? ''),
-        ]);
+        ]));
         $zipBody = null;
         foreach ($sources as $url) {
             $body = upgradeHttpGet($url, 30 * 1024 * 1024);
             if ($body !== null && substr($body, 0, 2) === 'PK') { $zipBody = $body; break; }
         }
-        if ($zipBody === null) sendJson(502, '升级包下载失败（各源均不可用），请稍后再试');
+        if ($zipBody === null) {
+            // zip 各源不可用时兜底 Gitee raw 逐个拉原文件
+            foreach ($want as $w) {
+                $body = upgradeHttpGet('https://gitee.com/ldtv/tools/raw/main/oss/' . $w . '?t=' . time(), 5 * 1024 * 1024);
+                if ($body !== null && strpos($body, '<?php') !== false) $found[$w] = $body;
+            }
+            if (count($found) !== count($want)) sendJson(502, '升级包下载失败（各源均不可用），请稍后再试');
+        } else {
         $tmpZip = tempnam(sys_get_temp_dir(), 'ossup');
         file_put_contents($tmpZip, $zipBody);
         $zip = new ZipArchive();
@@ -2477,13 +2480,14 @@ function doUpgradeDo() {
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $name = str_replace('\\', '/', (string)$zip->getNameIndex($i));
             foreach ($want as $w) {
-                if ($name === 'oss/' . $w || substr($name, -strlen('/oss/' . $w)) === '/oss/' . $w) {
+                if ($name === $w || $name === 'oss/' . $w || substr($name, -strlen('/oss/' . $w)) === '/oss/' . $w) {
                     $found[$w] = $zip->getFromIndex($i);
                 }
             }
         }
         $zip->close();
         @unlink($tmpZip);
+        }
     }
     foreach ($want as $w) {
         if (empty($found[$w]) || strpos($found[$w], '<?php') === false) {
