@@ -17,6 +17,7 @@ import urllib.parse
 import urllib.request
 import html as _html
 import base64
+import json
 
 import botpy
 from botpy import logging
@@ -68,6 +69,30 @@ def web_search(query: str) -> str:
         out.append(f"🔎 {title}\n{desc[:120]}\n{link}")
     return "\n\n".join(out) if out else "没搜到结果，换个关键词试试。"
 
+
+def ai_chat(prompt: str) -> str:
+    base = os.environ.get("AI_BASE_URL", "").rstrip("/")
+    key = os.environ.get("AI_API_KEY", "")
+    model = os.environ.get("AI_MODEL", "gpt-4o-mini")
+    if not base:
+        return "没听懂这个指令，发「菜单」看看我会什么。（AI 未配置）"
+    body = json.dumps({
+        "model": model,
+        "messages": [
+            {"role": "system", "content": "你是QQ群机器人健哥，回答简洁友好，用中文。"},
+            {"role": "user", "content": prompt},
+        ],
+    }).encode()
+    req = urllib.request.Request(base + "/chat/completions", data=body, headers={
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + key,
+    })
+    try:
+        resp = json.loads(urllib.request.urlopen(req, timeout=60).read())
+        return resp["choices"][0]["message"]["content"].strip()
+    except Exception as e:
+        return "AI 接口出错：" + str(e)
+
 def handle_text(text: str) -> str:
     text = (text or "").strip()
     # 去掉 @机器人 的占位
@@ -85,7 +110,7 @@ def handle_text(text: str) -> str:
         return web_search(q) if q else "搜后面要带关键词哦，如：搜 广州天气"
     if text.lower().startswith("echo"):
         return text[4:].strip() or "echo 后面要带内容哦"
-    return "没听懂这个指令，发「菜单」看看我会什么。"
+    return ai_chat(text)
 
 
 class MyClient(botpy.Client):
