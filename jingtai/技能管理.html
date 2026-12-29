@@ -26,10 +26,10 @@ footer{padding:0 20px 28px;color:#78909c;font-size:13px;line-height:1.8}
 <div class="stat"><b>5</b>自定义</div>
 <div class="stat"><b>59</b>系统自带</div>
 <div class="stat"><b>62 / 2</b>🟢健康 / 🟡观察</div>
-<div class="stat"><b>0</b>重复冲突组</div></div>
+<div class="stat"><b>0</b>重复冲突组</div><div class="stat"><b>4</b>本地工具</div></div>
 <div class="bar"><input id="q" placeholder="搜索技能名或介绍…" oninput="filter()">
-<select id="cat" onchange="filter()"><option>全部分类</option><option>AI 创作</option><option>信息搜索</option><option>其他</option><option>办公效率</option><option>图片设计</option><option>技能管理</option><option>生活服务</option><option>社交媒体</option><option>编程开发</option><option>自动化</option><option>视频制作</option></select>
-<select id="src" onchange="filter()"><option>全部来源</option><option>自定义</option><option>系统</option></select></div>
+<select id="cat" onchange="filter()"><option>全部分类</option><option>AI 创作</option><option>信息搜索</option><option>其他</option><option>办公效率</option><option>图片设计</option><option>技能管理</option><option>生活服务</option><option>社交媒体</option><option>编程开发</option><option>自动化</option><option>视频制作</option><option>本地工具</option></select>
+<select id="src" onchange="filter()"><option>全部来源</option><option>自定义</option><option>系统</option><option>本地工具</option></select></div>
 <div class="grid" id="grid"><article class="card" data-cat="信息搜索" data-src="自定义" data-text="find-skills discover and install agent skills when the user asks &quot;how do i do x&quot;, &quot;find a sk discover and install agent skills when the user asks &quot;how do i do x&quot;, &quot;find a sk">
 <div class="top"><span class="health">🟢 健康</span><span class="tag">信息搜索</span><span class="tag">自定义</span></div>
 <h3>find-skills</h3><p>Discover and install agent skills when the user asks &quot;how do I do X&quot;, &quot;find a sk</p>
@@ -286,7 +286,7 @@ footer{padding:0 20px 28px;color:#78909c;font-size:13px;line-height:1.8}
 <div class="top"><span class="health">🟢 健康</span><span class="tag">AI 创作</span><span class="tag">系统</span></div>
 <h3>workout-planning</h3><p>按目标和身体情况制定训练计划</p>
 <div class="meta">4482 B · 使用记录未知</div>
-<button onclick="copyCall(this)" data-call="用 $workout-planning 帮我处理一下">复制调用指令</button></article></div>
+<button onclick="copyCall(this)" data-call="用 $workout-planning 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="本地工具" data-src="本地工具" data-text="crawl4ai 单页抓取 抓公开网页正文转 Markdown，单页任务优先用它"><div class="top"><span class="health">🔧 本地工具</span><span class="tag">本地工具</span></div><h3>Crawl4AI 单页抓取</h3><p>抓公开网页正文转 Markdown，单页任务优先用它</p><div class="meta">已装 · 仅公开页面</div><button onclick="copyCall(this)" data-call="帮我抓这个公开网页的正文：">复制调用指令</button></article><article class="card" data-cat="本地工具" data-src="本地工具" data-text="wxread 公众号阅读 免登录读微信公众号文章，贴 mp.weixin.qq.com 链接就行"><div class="top"><span class="health">🔧 本地工具</span><span class="tag">本地工具</span></div><h3>wxread 公众号阅读</h3><p>免登录读微信公众号文章，贴 mp.weixin.qq.com 链接就行</p><div class="meta">已装 · 2026-12-28 实测通</div><button onclick="copyCall(this)" data-call="帮我读这篇公众号文章：">复制调用指令</button></article><article class="card" data-cat="本地工具" data-src="本地工具" data-text="skills cli 搜索、安装现成技能，配合 find-skills 用"><div class="top"><span class="health">🔧 本地工具</span><span class="tag">本地工具</span></div><h3>Skills CLI</h3><p>搜索、安装现成技能，配合 find-skills 用</p><div class="meta">已装</div><button onclick="copyCall(this)" data-call="帮我找个现成技能：">复制调用指令</button></article><article class="card" data-cat="本地工具" data-src="本地工具" data-text="firecrawl 整站抓取 整站抓取工具已装，但云端 API Key 还没配，配之前不算可用"><div class="top"><span class="health">🔧 本地工具</span><span class="tag">本地工具</span></div><h3>Firecrawl 整站抓取</h3><p>整站抓取工具已装，但云端 API Key 还没配，配之前不算可用</p><div class="meta">🟡 待配 API Key</div><button onclick="copyCall(this)" data-call="帮我整站抓取这个站：">复制调用指令</button></article></div>
 <footer>附带盘点：定时任务 1 个 · 全局规则文件 4 个（AGENTS.md、SOUL.md、USER.md、MEMORY.md）<br>
 使用频率无调用记录来源，标未知，未编造。刷新：跟小展说「刷新技能面板」。</footer>
 <script>
