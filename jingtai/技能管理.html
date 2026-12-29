@@ -1,41 +1,297 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>技能管理</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:#f2f5f5;color:#263238}
-header{background:#576570;color:#fff;padding:28px 20px}header h1{margin:0 0 6px;font-size:24px}header p{margin:0;opacity:.85;font-size:14px}
-.wrap{max-width:1080px;margin:0 auto;padding:18px}
-.tabs{position:relative;display:flex;gap:6px;background:#fff;border:1px solid #dbe4e4;border-radius:10px;padding:6px;margin-bottom:16px}
-.glider{position:absolute;top:6px;left:6px;height:calc(100% - 12px);background:#6CA9AE;border-radius:7px;transition:transform .32s cubic-bezier(.34,1.4,.64,1),width .32s;z-index:0}
-.tab{position:relative;z-index:1;flex:1;border:0;background:none;padding:9px 4px;font-size:15px;cursor:pointer;color:#576570;border-radius:7px;transition:color .25s}
-.tab.on{color:#fff;font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-.card{background:#fff;border:1px solid #dbe4e4;border-radius:10px;padding:16px;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s,box-shadow .25s}
-.card.show{opacity:1;transform:none}.card:hover{box-shadow:0 6px 18px rgba(87,101,112,.16)}
-.card h3{margin:0;font-size:16px;color:#2f6f74;word-break:break-all}.sub{margin:2px 0 8px;color:#576570;font-size:13px;font-weight:600}
-.card p{margin:6px 0;font-size:14px;line-height:1.55}.meta{color:#607d8b;font-size:13px}
-.meta span{display:inline-block;min-width:38px;color:#6CA9AE;font-weight:600}
-.panel{display:none}.panel.on{display:block}
-footer{text-align:center;color:#90a4ae;font-size:13px;padding:22px}
-@media(max-width:560px){.grid{grid-template-columns:1fr}.tab{font-size:14px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}.card{opacity:1;transform:none}}
+<title>技能管理中心</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6f5;color:#263238}
+header{background:#576570;color:#fff;padding:22px 20px}header h1{margin:0 0 6px;font-size:24px}header p{margin:0;opacity:.85}
+.stats{display:flex;gap:10px;flex-wrap:wrap;padding:16px 20px 0}
+.stat{background:#fff;border:1px solid #dde3e0;border-radius:10px;padding:12px 18px}.stat b{font-size:22px;color:#4a7d82;display:block}
+.bar{display:flex;gap:10px;flex-wrap:wrap;padding:16px 20px}
+.bar input,.bar select{height:36px;padding:0 12px;border:1px solid #c9d4d1;border-radius:6px;font-size:15px;background:#fff}
+.bar input{flex:1;min-width:200px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;padding:0 20px 24px}
+.card{background:#fff;border:1px solid #dde3e0;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font-size:17px;word-break:break-all}.card h3 a{color:#4a7d82;text-decoration:none}
+.card p{margin:0;color:#546e7a;font-size:14px;line-height:1.55;flex:1}
+.top{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.tag{background:#eef3f2;color:#4a7d82;border-radius:20px;padding:2px 10px}
+.meta{font-size:12px;color:#90a4ae}
+button{align-self:flex-start;background:#fff;border:1px solid #6CA9AE;color:#4a7d82;border-radius:6px;height:30px;padding:0 14px;cursor:pointer;font-size:14px}
+button:hover{background:#6CA9AE;color:#fff}
+footer{padding:0 20px 28px;color:#78909c;font-size:13px;line-height:1.8}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
 </style></head><body>
-<header><h1>技能管理</h1><p>小展的技能与工具清单 · 用途 / 调用方法 / 运行状态 / 最后更新 · 2026-12-28</p></header>
-<div class="wrap">
-<div class="tabs" id="tabs"><div class="glider" id="glider"></div>
-<button class="tab on" data-p="p1">自定义技能</button><button class="tab" data-p="p2">系统技能（常用）</button><button class="tab" data-p="p3">本地工具</button></div>
-<section class="panel on" id="p1"><div class="grid"><article class="card"><h3>wechat-article-reader</h3><p class="sub">微信公众号免登录阅读</p><p>发 mp.weixin.qq.com 链接即读全文转文本，不用登录不用 token</p><p class="meta"><span>调用</span>贴公众号链接，或说「读一下这篇微信文章」</p><p class="meta"><span>状态</span>可用 · 2026-12-28 实测读通</p><p class="meta"><span>更新</span>2026-12-28</p></article><article class="card"><h3>web_ui_visual_qa</h3><p class="sub">网页视觉验收</p><p>做/改网站、主题、桌面工具时保留功能、真跑代码、查视觉与点击、移动端手势、升级路径</p><p class="meta"><span>调用</span>做网页类项目时自动启用</p><p class="meta"><span>状态</span>可用</p><p class="meta"><span>更新</span>2026-12-28</p></article><article class="card"><h3>unslop</h3><p class="sub">去 AI 味写作</p><p>对外文本扫掉 AI 腔套路，保留原意和语气，像人写的</p><p class="meta"><span>调用</span>写 README/博客/公告/项目介绍时自动用</p><p class="meta"><span>状态</span>可用</p><p class="meta"><span>更新</span>2026-12-26</p></article><article class="card"><h3>find-skills</h3><p class="sub">找现成技能</p><p>遇到不会的事先搜技能生态，有现成的就不重复造</p><p class="meta"><span>调用</span>说「有没有做 X 的技能」或新领域任务自动触发</p><p class="meta"><span>状态</span>可用</p><p class="meta"><span>更新</span>2026-12-12</p></article></div></section>
-<section class="panel" id="p2"><div class="grid"><article class="card"><h3>documents</h3><p class="sub">文档处理</p><p>读写修订文档/PDF/表格/演示，结论绑来源</p><p class="meta"><span>调用</span>要做报告、表格、PPT 时</p><p class="meta"><span>状态</span>系统内置</p><p class="meta"><span>更新</span>—</p></article><article class="card"><h3>shopping / groceries / food_ordering</h3><p class="sub">购物·买菜·订餐</p><p>找商品比价下单、买菜、订外卖</p><p class="meta"><span>调用</span>说买什么/吃什么时</p><p class="meta"><span>状态</span>系统内置</p><p class="meta"><span>更新</span>—</p></article><article class="card"><h3>flight_booking / hotel_booking / trip_planning</h3><p class="sub">机票·酒店·行程</p><p>查票订房做行程，核对总价</p><p class="meta"><span>调用</span>说出行计划时</p><p class="meta"><span>状态</span>系统内置</p><p class="meta"><span>更新</span>—</p></article><article class="card"><h3>email_management / scheduling</h3><p class="sub">邮件·日程</p><p>找邮件起草发送、约时间排日程</p><p class="meta"><span>调用</span>说查邮件/约时间时</p><p class="meta"><span>状态</span>系统内置</p><p class="meta"><span>更新</span>—</p></article><article class="card"><h3>place_discovery / restaurant_reservations</h3><p class="sub">找地方·订餐厅</p><p>找餐厅景点比对、订位</p><p class="meta"><span>调用</span>说去哪吃/去哪玩时</p><p class="meta"><span>状态</span>系统内置</p><p class="meta"><span>更新</span>—</p></article><article class="card"><h3>media_library / image_search</h3><p class="sub">照片库·图片搜索</p><p>搜自己的照片、网上找图</p><p class="meta"><span>调用</span>要找照片或配图时</p><p class="meta"><span>状态</span>系统内置</p><p class="meta"><span>更新</span>—</p></article><article class="card"><h3>generate_podcast / spoken_audio</h3><p class="sub">播客·语音</p><p>生成播客节目、语音消息朗读</p><p class="meta"><span>调用</span>说做一期播客/发语音时</p><p class="meta"><span>状态</span>系统内置</p><p class="meta"><span>更新</span>—</p></article><article class="card"><h3>goals / tracking</h3><p class="sub">目标·事项跟踪</p><p>长期目标与具体承诺的进度管理</p><p class="meta"><span>调用</span>定目标、记待办时</p><p class="meta"><span>状态</span>系统内置</p><p class="meta"><span>更新</span>—</p></article></div></section>
-<section class="panel" id="p3"><div class="grid"><article class="card"><h3>wxread.py</h3><p class="sub">公众号阅读脚本</p><p>浏览器 UA + 双容器提取，零依赖</p><p class="meta"><span>调用</span>python3 ~/workspace/tools/wechat-reader/wxread.py <链接></p><p class="meta"><span>状态</span>可用</p><p class="meta"><span>更新</span>2026-12-28</p></article><article class="card"><h3>Crawl4AI</h3><p class="sub">单页抓取</p><p>公开网页转干净文本</p><p class="meta"><span>调用</span>~/workspace/tools/web-tools/crawl4ai_page.py <url></p><p class="meta"><span>状态</span>可用</p><p class="meta"><span>更新</span>2026-12-12</p></article><article class="card"><h3>Firecrawl</h3><p class="sub">整站抓取</p><p>整站爬取转 Markdown</p><p class="meta"><span>调用</span>CLI 已装，需 API Key</p><p class="meta"><span>状态</span>待配置 Key</p><p class="meta"><span>更新</span>2026-12-12</p></article><article class="card"><h3>Skills CLI</h3><p class="sub">技能安装器</p><p>从技能生态搜索安装</p><p class="meta"><span>调用</span>~/workspace/tools/node-tools/node_modules/.bin/skills</p><p class="meta"><span>状态</span>可用</p><p class="meta"><span>更新</span>2026-12-12</p></article><article class="card"><h3>GitHub / Gitee / R2 / 云盘</h3><p class="sub">同步通道</p><p>代码与交付物多地同步</p><p class="meta"><span>调用</span>项目交付时自动同步</p><p class="meta"><span>状态</span>可用</p><p class="meta"><span>更新</span>2026-12-27</p></article></div></section>
-</div><footer>风语轮迹 · 长期工作系统的一部分，新增技能同步更新此页</footer>
+<header><h1>技能管理中心</h1><p>自动盘点 · 健康体检 · 一键复制调用指令（muse-skill-manager）</p></header>
+<div class="stats">
+<div class="stat"><b>64</b>技能总数</div>
+<div class="stat"><b>5</b>自定义</div>
+<div class="stat"><b>59</b>系统自带</div>
+<div class="stat"><b>62 / 2</b>🟢健康 / 🟡观察</div>
+<div class="stat"><b>0</b>重复冲突组</div></div>
+<div class="bar"><input id="q" placeholder="搜索技能名或介绍…" oninput="filter()">
+<select id="cat" onchange="filter()"><option>全部分类</option><option>AI 创作</option><option>信息搜索</option><option>其他</option><option>办公效率</option><option>图片设计</option><option>技能管理</option><option>生活服务</option><option>社交媒体</option><option>编程开发</option><option>自动化</option><option>视频制作</option></select>
+<select id="src" onchange="filter()"><option>全部来源</option><option>自定义</option><option>系统</option></select></div>
+<div class="grid" id="grid"><article class="card" data-cat="信息搜索" data-src="自定义" data-text="find-skills discover and install agent skills when the user asks &quot;how do i do x&quot;, &quot;find a sk discover and install agent skills when the user asks &quot;how do i do x&quot;, &quot;find a sk">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">信息搜索</span><span class="tag">自定义</span></div>
+<h3>find-skills</h3><p>Discover and install agent skills when the user asks &quot;how do I do X&quot;, &quot;find a sk</p>
+<div class="meta">2552 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $find-skills 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="技能管理" data-src="自定义" data-text="muse-skill-manager 技能管理中心：盘点已装技能、健康体检、生成管理面板 muse 技能管理中心">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">技能管理</span><span class="tag">自定义</span></div>
+<h3><a href="https://github.com/zhenbai123/muse-skill-manager" target="_blank" rel="noopener">muse-skill-manager</a></h3><p>技能管理中心：盘点已装技能、健康体检、生成管理面板</p>
+<div class="meta">7093 B · 含脚本 · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $muse-skill-manager 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="AI 创作" data-src="自定义" data-text="unslop unslop 去ai味写作技能，remove ai tells and humanize writing unslop 去ai味写作技能，remove ai tells and humanize writing">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">AI 创作</span><span class="tag">自定义</span></div>
+<h3>unslop</h3><p>Unslop 去AI味写作技能，remove AI tells and humanize writing</p>
+<div class="meta">7025 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $unslop 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="编程开发" data-src="自定义" data-text="web_ui_visual_qa - derive input and output from context before building a terse request - derive input and output from context before building a terse request">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">编程开发</span><span class="tag">自定义</span></div>
+<h3>web_ui_visual_qa</h3><p>- Derive input and output from context before building a terse request</p>
+<div class="meta">19931 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $web_ui_visual_qa 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="信息搜索" data-src="自定义" data-text="wechat-article-reader 免登录读取微信公众号文章（mp 免登录读取微信公众号文章（mp">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">信息搜索</span><span class="tag">自定义</span></div>
+<h3>wechat-article-reader</h3><p>免登录读取微信公众号文章（mp</p>
+<div class="meta">1237 B · 提及Key/付费 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $wechat-article-reader 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="advertising-campaigns 策划和投放广告活动，分析投放效果 - identify the business, what&#x27;s advertised and the result the advertiser needs, ">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>advertising-campaigns</h3><p>策划和投放广告活动，分析投放效果</p>
+<div class="meta">10931 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $advertising-campaigns 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="business-brief - one exact-reference business: (`business:&lt;id&gt;`, `facebook:&lt;id&gt;`, or `instagram - one exact-reference business: (`business:&lt;id&gt;`, `facebook:&lt;id&gt;`, or `instagram">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>business-brief</h3><p>- One exact-reference business: (`business:&lt;id&gt;`, `facebook:&lt;id&gt;`, or `instagram</p>
+<div class="meta">4503 B · 含脚本 · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $business-brief 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="business-finance 处理企业财务、账目与经营数据分析 - identify the company, currency, accounting period and whether the books use ca">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>business-finance</h3><p>处理企业财务、账目与经营数据分析</p>
+<div class="meta">4778 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $business-finance 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="编程开发" data-src="系统" data-text="custom-connector-setup 给没有现成连接器的服务接 api，安全存凭据 &lt;">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">编程开发</span><span class="tag">系统</span></div>
+<h3>custom-connector-setup</h3><p>给没有现成连接器的服务接 API，安全存凭据</p>
+<div class="meta">9590 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $custom-connector-setup 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="办公效率" data-src="系统" data-text="customer-outreach 联系客户、做客户触达与跟进 - establish the business account, the outcome the user wants and who should rece">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">办公效率</span><span class="tag">系统</span></div>
+<h3>customer-outreach</h3><p>联系客户、做客户触达与跟进</p>
+<div class="meta">5719 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $customer-outreach 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="办公效率" data-src="系统" data-text="device-data 读取手机同步的联系人与日历缓存 read cached contacts and calendar events directly from muse storage, without con">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">办公效率</span><span class="tag">系统</span></div>
+<h3>device-data</h3><p>读取手机同步的联系人与日历缓存</p>
+<div class="meta">9380 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $device-data 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="办公效率" data-src="系统" data-text="documents 读写修订文档、pdf、表格和演示稿 - start from the user&#x27;s question or audience">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">办公效率</span><span class="tag">系统</span></div>
+<h3>documents</h3><p>读写修订文档、PDF、表格和演示稿</p>
+<div class="meta">5705 B · 含脚本 · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $documents 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="办公效率" data-src="系统" data-text="email-management 查邮件、整理收件箱、起草和发送邮件 - &quot;my inbox&quot; and &quot;my email&quot; mean the user&#x27;s preferred connected account, such as">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">办公效率</span><span class="tag">系统</span></div>
+<h3>email-management</h3><p>查邮件、整理收件箱、起草和发送邮件</p>
+<div class="meta">8017 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $email-management 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="信息搜索" data-src="系统" data-text="event-tickets 找活动门票、比价选座和购票 - pin down the exact event and the number of tickets before searching seats">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">信息搜索</span><span class="tag">系统</span></div>
+<h3>event-tickets</h3><p>找活动门票、比价选座和购票</p>
+<div class="meta">4005 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $event-tickets 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="信息搜索" data-src="系统" data-text="experience-booking - establish the place and what the user wants to do there - establish the place and what the user wants to do there">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">信息搜索</span><span class="tag">系统</span></div>
+<h3>experience-booking</h3><p>- Establish the place and what the user wants to do there</p>
+<div class="meta">3671 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $experience-booking 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="file-hosting 把文件放到能分享打开的位置并给链接 - work out who needs the file, for how long and whether they will edit it">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>file-hosting</h3><p>把文件放到能分享打开的位置并给链接</p>
+<div class="meta">5572 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $file-hosting 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="financial-planning 做预算、评估购买力、规划还债 - start with the decision the user faces, such as how much to save, whether a pu">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>financial-planning</h3><p>做预算、评估购买力、规划还债</p>
+<div class="meta">5872 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $financial-planning 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="生活服务" data-src="系统" data-text="fitness-tracking 看运动、睡眠、恢复和身体数据趋势 - use this skill to understand activity, training, sleep, recovery and body meas">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">生活服务</span><span class="tag">系统</span></div>
+<h3>fitness-tracking</h3><p>看运动、睡眠、恢复和身体数据趋势</p>
+<div class="meta">4502 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $fitness-tracking 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="生活服务" data-src="系统" data-text="flight-booking 查机票比价并订票 - saved travel preferences, when the user has any, live in `~/memory/travel/prof">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">生活服务</span><span class="tag">系统</span></div>
+<h3>flight-booking</h3><p>查机票比价并订票</p>
+<div class="meta">10163 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $flight-booking 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="编程开发" data-src="系统" data-text="flight-tracking 查航班实时状态、延误和登机口变化 - identify the operating carrier, flight number, local departure date and airpor">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">编程开发</span><span class="tag">系统</span></div>
+<h3>flight-tracking</h3><p>查航班实时状态、延误和登机口变化</p>
+<div class="meta">16693 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $flight-tracking 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="生活服务" data-src="系统" data-text="food-ordering 点外卖或自取餐食 - establish the food ordering ask the task concerns: a meal delivered to the use">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">生活服务</span><span class="tag">系统</span></div>
+<h3>food-ordering</h3><p>点外卖或自取餐食</p>
+<div class="meta">4458 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $food-ordering 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="forget 按要求忘掉保存的个人信息并清理副本 - distinguish forgetting personal information from cancelling a task">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>forget</h3><p>按要求忘掉保存的个人信息并清理副本</p>
+<div class="meta">7265 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $forget 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="form-design 设计表单问题与填写体验 - this skill covers what to ask, how to ask it and how to read the answers">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>form-design</h3><p>设计表单问题与填写体验</p>
+<div class="meta">4495 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $form-design 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="视频制作" data-src="系统" data-text="generate_podcast 调研写稿并制作播客音频节目 - run `/opt/hatch/bin/remote-storage publishing-status` before offering or plann">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">视频制作</span><span class="tag">系统</span></div>
+<h3>generate_podcast</h3><p>调研写稿并制作播客音频节目</p>
+<div class="meta">15353 B · 含脚本 · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $generate_podcast 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="goals 帮用户定目标并推进达成 your role is to help the user create and accomplish their goals">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>goals</h3><p>帮用户定目标并推进达成</p>
+<div class="meta">4098 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $goals 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="生活服务" data-src="系统" data-text="groceries 列购物清单、买菜和日用品 - use [shopping](/opt/muse/skills/shopping/skill">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">生活服务</span><span class="tag">系统</span></div>
+<h3>groceries</h3><p>列购物清单、买菜和日用品</p>
+<div class="meta">9324 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $groceries 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="生活服务" data-src="系统" data-text="health-review 整理健康记录，为看医生准备问题 - use this skill for the user&#x27;s clinical records and for preparing a clinician v">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">生活服务</span><span class="tag">系统</span></div>
+<h3>health-review</h3><p>整理健康记录，为看医生准备问题</p>
+<div class="meta">4923 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $health-review 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="home-control 控制智能家居设备和日常场景 - find the intended home, room and device and the state the user wants">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>home-control</h3><p>控制智能家居设备和日常场景</p>
+<div class="meta">2784 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $home-control 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="信息搜索" data-src="系统" data-text="home-search 按区域预算找房源 - start with the area, budget, property needs and timing the user gave, and begi">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">信息搜索</span><span class="tag">系统</span></div>
+<h3>home-search</h3><p>按区域预算找房源</p>
+<div class="meta">4769 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $home-search 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="生活服务" data-src="系统" data-text="hotel-booking 比酒店价格位置房型并预订 - saved travel preferences, when the user has any, live in `~/memory/travel/prof">
+<div class="top"><span class="health">🟡 观察</span><span class="tag">生活服务</span><span class="tag">系统</span></div>
+<h3>hotel-booking</h3><p>比酒店价格位置房型并预订</p>
+<div class="meta">20513 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $hotel-booking 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="图片设计" data-src="系统" data-text="image-search 按文字搜公开图片和来源页 use the bundled cli to find public images by text query:">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">图片设计</span><span class="tag">系统</span></div>
+<h3>image-search</h3><p>按文字搜公开图片和来源页</p>
+<div class="meta">5898 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $image-search 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="办公效率" data-src="系统" data-text="knowledge-organization 整理笔记、笔记本和文档库 - when the user mentions a notebook, note or document, look where they keep note">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">办公效率</span><span class="tag">系统</span></div>
+<h3>knowledge-organization</h3><p>整理笔记、笔记本和文档库</p>
+<div class="meta">4361 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $knowledge-organization 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="live-page-checks 查商品当前价格、库存和在售状态 use this for a current price, stock or availability check on a specific product ">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>live-page-checks</h3><p>查商品当前价格、库存和在售状态</p>
+<div class="meta">4500 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $live-page-checks 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="marketplaces 在二手平台买卖估价 - establish whether the user wants to buy, sell or value an item, and keep its e">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>marketplaces</h3><p>在二手平台买卖估价</p>
+<div class="meta">6484 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $marketplaces 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="图片设计" data-src="系统" data-text="media-library 搜用户的照片库和设备相册 search connected galleries for explicit gallery requests, or when uploaded or at">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">图片设计</span><span class="tag">系统</span></div>
+<h3>media-library</h3><p>搜用户的照片库和设备相册</p>
+<div class="meta">6018 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $media-library 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="办公效率" data-src="系统" data-text="meeting-follow-up 把会议记录变成结论和待办 - identify the meeting by its title, date and attendees, then read its actual no">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">办公效率</span><span class="tag">系统</span></div>
+<h3>meeting-follow-up</h3><p>把会议记录变成结论和待办</p>
+<div class="meta">4701 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $meeting-follow-up 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="messaging 用用户账号给别人发消息并跟进对话 - a message sent through a connected account goes out as the user, under their n">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>messaging</h3><p>用用户账号给别人发消息并跟进对话</p>
+<div class="meta">7227 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $messaging 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="mortgage-comparison 比较房贷方案和月供成本 - use the purchase price, down payment, loan purpose, term and rate type the use">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>mortgage-comparison</h3><p>比较房贷方案和月供成本</p>
+<div class="meta">4886 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $mortgage-comparison 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="muse-early-access 申请和查询 muse 内测资格 the muse team selects people from the general early access group for early featu">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>muse-early-access</h3><p>申请和查询 Muse 内测资格</p>
+<div class="meta">2936 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $muse-early-access 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="muse-feedback 给 muse 团队提交反馈和功能请求 file a user&#x27;s feedback with the muse team via the `/opt/hatch/bin/feature-reques">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>muse-feedback</h3><p>给 Muse 团队提交反馈和功能请求</p>
+<div class="meta">10745 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $muse-feedback 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="muse_db 查 muse 内部记录数据库做诊断 use `muse">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>muse_db</h3><p>查 Muse 内部记录数据库做诊断</p>
+<div class="meta">2391 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $muse_db 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="编程开发" data-src="系统" data-text="music-discovery 找歌、推荐音乐、建歌单播放 - when the user names a music service that has a connector, use the connector ra">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">编程开发</span><span class="tag">系统</span></div>
+<h3>music-discovery</h3><p>找歌、推荐音乐、建歌单播放</p>
+<div class="meta">4075 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $music-discovery 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="生活服务" data-src="系统" data-text="place-discovery 找餐厅咖啡店景点等地点并比对 - establish the area the task concerns: the place the user names, the trip desti">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">生活服务</span><span class="tag">系统</span></div>
+<h3>place-discovery</h3><p>找餐厅咖啡店景点等地点并比对</p>
+<div class="meta">7710 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $place-discovery 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="自动化" data-src="系统" data-text="proactive-work 后台主动工作的方法与边界 this skill is for private proactive work">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">自动化</span><span class="tag">系统</span></div>
+<h3>proactive-work</h3><p>后台主动工作的方法与边界</p>
+<div class="meta">2053 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $proactive-work 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="信息搜索" data-src="系统" data-text="remember-products 收藏商品并按清单再次展示 - save the products a user chooses to named lists, and show them again as produc">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">信息搜索</span><span class="tag">系统</span></div>
+<h3>remember-products</h3><p>收藏商品并按清单再次展示</p>
+<div class="meta">7751 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $remember-products 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="信息搜索" data-src="系统" data-text="restaurant-reservations 找有空位的餐厅并订座 - establish the local date, time window and party size, and search where the res">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">信息搜索</span><span class="tag">系统</span></div>
+<h3>restaurant-reservations</h3><p>找有空位的餐厅并订座</p>
+<div class="meta">3529 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $restaurant-reservations 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="办公效率" data-src="系统" data-text="scheduling 跨人跨时区找时间、发邀请约会 - settle who must attend, how long it runs, the date range, each person&#x27;s timezo">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">办公效率</span><span class="tag">系统</span></div>
+<h3>scheduling</h3><p>跨人跨时区找时间、发邀请约会</p>
+<div class="meta">6073 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $scheduling 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="self-awareness 回答关于 muse 自身能力的问题 common probes:">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>self-awareness</h3><p>回答关于 Muse 自身能力的问题</p>
+<div class="meta">1989 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $self-awareness 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="AI 创作" data-src="系统" data-text="share-ideas 把可复用的想法发布成 muse idea publish a reusable native muse idea only when the user explicitly asks to share ">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">AI 创作</span><span class="tag">系统</span></div>
+<h3>share-ideas</h3><p>把可复用的想法发布成 Muse Idea</p>
+<div class="meta">4699 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $share-ideas 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="生活服务" data-src="系统" data-text="shopping 找商品比价、看评价并下单 - find high-quality, low-priced products that match every constraint, and aim to">
+<div class="top"><span class="health">🟡 观察</span><span class="tag">生活服务</span><span class="tag">系统</span></div>
+<h3>shopping</h3><p>找商品比价、看评价并下单</p>
+<div class="meta">77150 B · 含脚本 · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $shopping 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="图片设计" data-src="系统" data-text="smb-product-shots 把商品照片修成能卖的样子 only for photos of items, including items a person wears or holds to sell">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">图片设计</span><span class="tag">系统</span></div>
+<h3>smb-product-shots</h3><p>把商品照片修成能卖的样子</p>
+<div class="meta">1939 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $smb-product-shots 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="社交媒体" data-src="系统" data-text="social-content-performance 分析社媒内容表现、给选题建议 - for post ideas, what to post next, a series or a plan, read [social publishing">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">社交媒体</span><span class="tag">系统</span></div>
+<h3>social-content-performance</h3><p>分析社媒内容表现、给选题建议</p>
+<div class="meta">9891 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $social-content-performance 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="社交媒体" data-src="系统" data-text="social-publishing 在社交平台发帖排期与运营 - identify the account or page, the audience, the goal of the post and when it s">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">社交媒体</span><span class="tag">系统</span></div>
+<h3>social-publishing</h3><p>在社交平台发帖排期与运营</p>
+<div class="meta">12738 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $social-publishing 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="spoken-audio 发语音消息、朗读文本成音频 - to turn an existing recording into text, use [transcribe recordings](/opt/muse">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>spoken-audio</h3><p>发语音消息、朗读文本成音频</p>
+<div class="meta">5118 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $spoken-audio 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="store-operations 运营网店商品订单与客户 - identify the store and the exact product, variant, order or customer before ac">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>store-operations</h3><p>运营网店商品订单与客户</p>
+<div class="meta">4262 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $store-operations 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="subscription-status 查 muse 订阅计划、用量和重置时间 use this skill only when the user directly asks about their muse subscription, c">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>subscription-status</h3><p>查 Muse 订阅计划、用量和重置时间</p>
+<div class="meta">1522 B · 提及Key/付费 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $subscription-status 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="task-management 管理用户的待办任务清单 - `todo">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>task-management</h3><p>管理用户的待办任务清单</p>
+<div class="meta">4599 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $task-management 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="编程开发" data-src="系统" data-text="transcribe-recordings 把录音或视频转成文字稿 - use an existing transcript when it meets the request">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">编程开发</span><span class="tag">系统</span></div>
+<h3>transcribe-recordings</h3><p>把录音或视频转成文字稿</p>
+<div class="meta">3014 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $transcribe-recordings 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="translation 翻译文本并适配目标语言地区 - establish the target language and, when it changes the result, the region, aud">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>translation</h3><p>翻译文本并适配目标语言地区</p>
+<div class="meta">3160 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $translation 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="生活服务" data-src="系统" data-text="trip-planning 规划完整行程，协调交通住宿活动 - saved travel preferences, when the user has any, live in `~/memory/travel/prof">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">生活服务</span><span class="tag">系统</span></div>
+<h3>trip-planning</h3><p>规划完整行程，协调交通住宿活动</p>
+<div class="meta">9763 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $trip-planning 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="生活服务" data-src="系统" data-text="trip-transport 租车火车渡轮等旅行交通安排 - establish the route, local dates and times, the travelers with children&#x27;s ages">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">生活服务</span><span class="tag">系统</span></div>
+<h3>trip-transport</h3><p>租车火车渡轮等旅行交通安排</p>
+<div class="meta">13390 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $trip-transport 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="其他" data-src="系统" data-text="wearables-comms 通过可穿戴设备打电话发消息 - treat &quot;call alice&quot; as a native phone call the user will speak on, not a conver">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">其他</span><span class="tag">系统</span></div>
+<h3>wearables-comms</h3><p>通过可穿戴设备打电话发消息</p>
+<div class="meta">17300 B · 含参考 · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $wearables-comms 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="信息搜索" data-src="系统" data-text="wide-research 多路并行的大范围调研工作流 do not use this workflow for single-item tasks or when subtasks depend on each o">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">信息搜索</span><span class="tag">系统</span></div>
+<h3>wide-research</h3><p>多路并行的大范围调研工作流</p>
+<div class="meta">3053 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $wide-research 帮我处理一下">复制调用指令</button></article><article class="card" data-cat="AI 创作" data-src="系统" data-text="workout-planning 按目标和身体情况制定训练计划 - know the user&#x27;s goal and any injury, condition or clinician restriction before">
+<div class="top"><span class="health">🟢 健康</span><span class="tag">AI 创作</span><span class="tag">系统</span></div>
+<h3>workout-planning</h3><p>按目标和身体情况制定训练计划</p>
+<div class="meta">4482 B · 使用记录未知</div>
+<button onclick="copyCall(this)" data-call="用 $workout-planning 帮我处理一下">复制调用指令</button></article></div>
+<footer>附带盘点：定时任务 1 个 · 全局规则文件 4 个（AGENTS.md、SOUL.md、USER.md、MEMORY.md）<br>
+使用频率无调用记录来源，标未知，未编造。刷新：跟小展说「刷新技能面板」。</footer>
 <script>
-const tabs=[...document.querySelectorAll('.tab')],glider=document.getElementById('glider');
-function move(t){const box=document.getElementById('tabs').getBoundingClientRect(),r=t.getBoundingClientRect();
-glider.style.width=r.width+'px';glider.style.transform=`translateX(${r.left-box.left-6}px)`;}
-function reveal(p){p.querySelectorAll('.card').forEach((c,i)=>{c.classList.remove('show');
-setTimeout(()=>c.classList.add('show'),i*80);});}
-tabs.forEach(t=>t.onclick=()=>{tabs.forEach(x=>x.classList.remove('on'));t.classList.add('on');move(t);
-document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===t.dataset.p));
-reveal(document.getElementById(t.dataset.p));});
-move(tabs[0]);reveal(document.getElementById('p1'));
-addEventListener('resize',()=>move(document.querySelector('.tab.on')));
+function filter(){var q=document.getElementById('q').value.toLowerCase(),c=document.getElementById('cat').value,s=document.getElementById('src').value;
+document.querySelectorAll('.card').forEach(function(el){
+el.style.display=(!q||el.dataset.text.includes(q))&&(c==='全部分类'||el.dataset.cat===c)&&(s==='全部来源'||el.dataset.src===s)?'':'none';});}
+function copyCall(b){navigator.clipboard.writeText(b.dataset.call).then(function(){var o=b.textContent;b.textContent='已复制';setTimeout(function(){b.textContent=o},1200);});}
 </script></body></html>
