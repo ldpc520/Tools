@@ -105,6 +105,8 @@ def handle_text(text: str) -> str:
         return "🕐 北京时间：" + now.strftime("%Y-%m-%d %H:%M:%S")
     if text == "一言":
         return "💬 " + random.choice(YIYAN)
+    if text in ("测试AI", "测试ai", "模型状态"):
+        return "🤖 AI 回复：" + ai_chat("回复两个字：正常")
     if text.startswith("搜"):
         q = text[1:].strip(" ：:")
         return web_search(q) if q else "搜后面要带关键词哦，如：搜 广州天气"
@@ -116,6 +118,12 @@ def handle_text(text: str) -> str:
 class MyClient(botpy.Client):
     async def on_ready(self):
         _log.info("机器人 [%s] 已上线", self.robot.name)
+        base = os.environ.get("AI_BASE_URL", "")
+        if base:
+            _log.info("AI 配置：%s 模型 %s，正在测试连接...", base, os.environ.get("AI_MODEL", "gpt-4o-mini"))
+            _log.info("AI 测试结果：%s", ai_chat("回复两个字：正常")[:100])
+        else:
+            _log.info("AI 未配置（AI_BASE_URL 为空），只有指令功能")
 
     async def on_group_at_message_create(self, message: GroupMessage):
         reply = handle_text(message.content)
