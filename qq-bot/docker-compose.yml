@@ -1,0 +1,9 @@
+services:
+  qq-bot:
+    image: python:3.12-slim
+    container_name: qq-bot
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ./:/app
+    command: sh -c "pip install -q -r requirements.txt && python main.py"
