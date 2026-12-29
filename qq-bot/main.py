@@ -12,6 +12,11 @@
 import datetime
 import os
 import random
+import re
+import urllib.parse
+import urllib.request
+import html as _html
+import base64
 
 import botpy
 from botpy import logging
@@ -31,9 +36,37 @@ MENU = (
     "菜单 —— 显示本菜单\n"
     "时间 —— 当前北京时间\n"
     "一言 —— 随机一句话\n"
-    "echo 内容 —— 原样回复"
+    "echo 内容 —— 原样回复\n"
+    "搜 关键词 —— 联网搜索（必应）"
 )
 
+
+
+def web_search(query: str) -> str:
+    url = "https://www.bing.com/search?q=" + urllib.parse.quote(query)
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+    try:
+        page = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", "ignore")
+    except Exception as e:
+        return "搜索失败：" + str(e)
+    items = re.findall(r'<li class="b_algo".*?</li>', page, re.S)[:5]
+    out = []
+    for it in items:
+        m = re.search(r'<h2[^>]*><a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', it, re.S)
+        if not m:
+            continue
+        title = _html.unescape(re.sub(r"<[^>]+>", "", m.group(2))).strip()
+        sn = re.search(r"<p[^>]*>(.*?)</p>", it, re.S)
+        desc = _html.unescape(re.sub(r"<[^>]+>", "", sn.group(1))).strip() if sn else ""
+        link = _html.unescape(m.group(1))
+        um = re.search(r"[?&]u=a1([A-Za-z0-9_\-=]+)", link)
+        if um:
+            try:
+                link = base64.urlsafe_b64decode(um.group(1) + "==").decode()
+            except Exception:
+                pass
+        out.append(f"🔎 {title}\n{desc[:120]}\n{link}")
+    return "\n\n".join(out) if out else "没搜到结果，换个关键词试试。"
 
 def handle_text(text: str) -> str:
     text = (text or "").strip()
@@ -47,6 +80,9 @@ def handle_text(text: str) -> str:
         return "🕐 北京时间：" + now.strftime("%Y-%m-%d %H:%M:%S")
     if text == "一言":
         return "💬 " + random.choice(YIYAN)
+    if text.startswith("搜"):
+        q = text[1:].strip(" ：:")
+        return web_search(q) if q else "搜后面要带关键词哦，如：搜 广州天气"
     if text.lower().startswith("echo"):
         return text[4:].strip() or "echo 后面要带内容哦"
     return "没听懂这个指令，发「菜单」看看我会什么。"
