@@ -398,7 +398,7 @@ $cosCfg = (isset($config['cos']) && is_array($config['cos'])) ? $config['cos'] :
 $r2Cfg = (isset($config['r2']) && is_array($config['r2'])) ? $config['r2'] : [];
 $vercelCfg = (isset($config['vercel']) && is_array($config['vercel'])) ? $config['vercel'] : [];
 define('ALL_BACKENDS', 'oss,cos,r2,vercel');
-define('APP_VERSION', '1.2.4');
+define('APP_VERSION', '1.2.5');
 $appCfg = $config['app'];
 
 // 后端选择：默认取配置 [app] default_backend（设置界面可改），页面切换存于会话
@@ -619,6 +619,7 @@ function doSetBackend() {
     }
     $err = validateBackendConfig($b);
     if ($err !== '') sendJson(500, $err);
+    oss_start_session(); // checkLogin 已释放锁，写 session 前重开
     $_SESSION['backend'] = $b;
     sendJson(200, '已切换到' . backendLabel($b), ['backend' => $b]);
 }
@@ -655,6 +656,11 @@ function checkLogin() {
     if (needLogin()) {
         sendJson(401, '请先登录');
     }
+    // 登录校验通过后释放 session 独占锁：后面的对象存储请求可能要等几秒，
+    // 不释放的话同浏览器其他请求（切目录/预览/查更新）全排队转圈。
+    // 需要写 session 的处理函数（切换后端/保存设置/改密码）写之前会
+    // 用 oss_start_session() 重新打开。
+    if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 }
 
 // ========== 登录防爆破（失败计数存 data/login_attempts.json） ==========
@@ -1118,6 +1124,7 @@ function doSaveSettings() {
     }
     $err = writeConfigUpdates($merged);
     if ($err !== '') sendJson(500, $err);
+    oss_start_session(); // checkLogin 已释放锁，写 session 前重开
     $_SESSION['backend'] = $def;
     sendJson(200, '设置已保存', [
         'backend' => $def,
@@ -1187,6 +1194,7 @@ function doChangePassword() {
     $err = writeConfigUpdates(['app' => $updates]);
     if ($err !== '') sendJson(500, $err);
     $username = $updates['username'] ?? USERNAME;
+    oss_start_session(); // checkLogin 已释放锁，换 session id 前重开
     session_regenerate_id(true);
     $_SESSION['oss_ok'] = true;
     $_SESSION['oss_user'] = $username;

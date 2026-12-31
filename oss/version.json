@@ -1,5 +1,5 @@
 {
-  "version": "1.2.4",
-  "url": "https://img.sdjy.eu.org/Online-Update/oss/oss-v1.2.4.zip",
-  "notes": "在线升级文件迁移到 R2 的 Online-Update 文件夹统一存放"
+  "version": "1.2.5",
+  "url": "https://img.sdjy.eu.org/Online-Update/oss/oss-v1.2.5.zip",
+  "notes": "对象存储请求释放 session 锁，切目录不排队"
 }
