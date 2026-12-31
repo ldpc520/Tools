@@ -1,5 +1,5 @@
 {
-  "version": "1.2.5",
-  "url": "https://img.sdjy.eu.org/Online-Update/oss/oss-v1.2.5.zip",
-  "notes": "对象存储请求释放 session 锁，切目录不排队"
+  "version": "1.2.6",
+  "url": "https://img.sdjy.eu.org/Online-Update/oss/oss-v1.2.6.zip",
+  "notes": "在线编辑支持 m3u/m3u8 等更多文本格式"
 }

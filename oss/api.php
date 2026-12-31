@@ -398,7 +398,7 @@ $cosCfg = (isset($config['cos']) && is_array($config['cos'])) ? $config['cos'] :
 $r2Cfg = (isset($config['r2']) && is_array($config['r2'])) ? $config['r2'] : [];
 $vercelCfg = (isset($config['vercel']) && is_array($config['vercel'])) ? $config['vercel'] : [];
 define('ALL_BACKENDS', 'oss,cos,r2,vercel');
-define('APP_VERSION', '1.2.5');
+define('APP_VERSION', '1.2.6');
 $appCfg = $config['app'];
 
 // 后端选择：默认取配置 [app] default_backend（设置界面可改），页面切换存于会话
@@ -421,7 +421,7 @@ $prefixCfg = trim((string)($appCfg['prefix'] ?? ''));
 define('KEY_PREFIX', $prefixCfg === '' ? '' : rtrim(ltrim($prefixCfg, '/'), '/') . '/');
 
 // 文本编辑允许的扩展名与大小上限
-define('TEXT_EXTS', 'txt,md,markdown,json,xml,csv,html,htm,css,js,mjs,ts,php,py,log,yml,yaml,ini,cfg,conf,sql,sh,bat,svg,env,gitignore');
+define('TEXT_EXTS', 'txt,md,markdown,json,jsonc,xml,csv,tsv,html,htm,css,scss,less,js,mjs,cjs,ts,tsx,jsx,vue,php,py,rb,go,java,c,cpp,h,hpp,cs,rs,swift,kt,sh,bash,zsh,bat,cmd,ps1,log,yml,yaml,toml,ini,cfg,conf,config,sql,svg,env,gitignore,dockerignore,m3u,m3u8,pls,srt,vtt,ass,lrc,properties,gradle,mk,cmake,lock,plist,reg,inf,url,desktop,service,timer,mount,txt2');
 define('MAX_TEXT_BYTES', 5 * 1024 * 1024);
 define('LIST_MAX', 10000);
 
