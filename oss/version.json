@@ -1,5 +1,5 @@
 {
-  "version": "1.2.6",
-  "url": "https://img.sdjy.eu.org/Online-Update/oss/oss-v1.2.6.zip",
-  "notes": "在线编辑支持 m3u/m3u8 等更多文本格式"
+  "version": "1.2.7",
+  "url": "https://img.sdjy.eu.org/Online-Update/oss/oss-v1.2.7.zip",
+  "notes": "修复批量删除长按进度条被刷掉、看不出要长按的问题"
 }
