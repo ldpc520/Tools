@@ -134,7 +134,7 @@ h3{font-size:15px;margin-bottom:10px;color:var(--main)}
 "use strict";
 const $=id=>document.getElementById(id);
 const enc=new TextEncoder(),dec=new TextDecoder();
-let masterKey=null,state={entries:[],settings:{},lastBackup:0,lastBackupMsg:""},editId=null,timer=null;
+let masterKey=null,state={entries:[],settings:{},lastBackup:0,lastFail:0,lastBackupMsg:""},editId=null,timer=null;
 function toast(m){const t=$("toast");t.textContent=m;t.className="show";setTimeout(()=>t.className="",2600)}
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -168,7 +168,7 @@ async function setupOrUnlock(){
       const salt=crypto.getRandomValues(new Uint8Array(16));
       localStorage.setItem("totp_meta",JSON.stringify({salt:b64(salt)}));
       masterKey=await deriveKey(pwd,salt);
-      state={entries:[],settings:{},lastBackup:0,lastBackupMsg:""};
+      state={entries:[],settings:{},lastBackup:0,lastFail:0,lastBackupMsg:""};
       await saveState();
     }else{
       const stored=JSON.parse(localStorage.getItem("totp_data"));
@@ -374,9 +374,16 @@ function readSettings(){
 }
 $("saveSettingsBtn").onclick=async()=>{state.settings=readSettings();await saveState();toast("设置已保存（加密存本机）")};
 function updateBackupStatus(){
-  $("backupStatus").textContent=state.lastBackup
-    ?"上次备份："+new Date(state.lastBackup).toLocaleString("zh-CN",{hour12:false})+"，"+(state.lastBackupMsg||"")
-    :"尚未备份过";
+  const fmt=t=>new Date(t).toLocaleString("zh-CN",{hour12:false});
+  if(state.lastFail&&state.lastFail>(state.lastBackup||0)){
+    const retry=(state.settings&&state.settings.interval)?"，10 分钟后自动重试":"";
+    $("backupStatus").textContent="上次备份失败："+fmt(state.lastFail)+"，"+(state.lastBackupMsg||"")+retry
+      +(state.lastBackup?"（上次成功："+fmt(state.lastBackup)+"）":"");
+  }else{
+    $("backupStatus").textContent=state.lastBackup
+      ?"上次备份："+fmt(state.lastBackup)+"，"+(state.lastBackupMsg||"")
+      :"尚未备份过";
+  }
 }
 async function sha256hex(data){
   const h=await crypto.subtle.digest("SHA-256",typeof data==="string"?enc.encode(data):data);
@@ -390,16 +397,18 @@ async function s3Put(s,body){
   const url=new URL(s.endpoint+"/"+s.bucket+"/"+s.path.split("/").map(encodeURIComponent).join("/"));
   const now=new Date(),amzDate=now.toISOString().replace(/[:-]|\.\d{3}/g,""),date=amzDate.slice(0,8);
   const payloadHash=await sha256hex(body);
-  const headers={"content-type":"application/json","x-amz-content-sha256":payloadHash,"x-amz-date":amzDate};
-  const signedHeaders=Object.keys(headers).sort().join(";");
-  const canonical=["PUT",url.pathname,"",Object.keys(headers).sort().map(k=>k+":"+headers[k]).join("\n")+"\n","host;"+signedHeaders,payloadHash].join("\n");
-  const canonicalWithHost=["PUT",url.pathname,"","host:"+url.host+"\n"+Object.keys(headers).sort().map(k=>k+":"+headers[k]).join("\n")+"\n","host;"+signedHeaders,payloadHash].join("\n");
+  // host 只参与签名计算，fetch 时不能手动设置（浏览器禁止，自动带上）
+  const headers={"content-type":"application/json","host":url.host,"x-amz-content-sha256":payloadHash,"x-amz-date":amzDate};
+  const sortedKeys=Object.keys(headers).sort();
+  const signedHeaders=sortedKeys.join(";");
+  const canonical=["PUT",url.pathname,"",sortedKeys.map(k=>k+":"+headers[k]).join("\n")+"\n",signedHeaders,payloadHash].join("\n");
   const scope=date+"/"+s.region+"/s3/aws4_request";
-  const toSign=["AWS4-HMAC-SHA256",amzDate,scope,await sha256hex(canonicalWithHost)].join("\n");
+  const toSign=["AWS4-HMAC-SHA256",amzDate,scope,await sha256hex(canonical)].join("\n");
   let k=await hmac("AWS4"+s.sk,date);k=await hmac(k,s.region);k=await hmac(k,"s3");k=await hmac(k,"aws4_request");
   const sig=[...await hmac(k,toSign)].map(b=>b.toString(16).padStart(2,"0")).join("");
-  const auth="AWS4-HMAC-SHA256 Credential="+s.ak+"/"+scope+", SignedHeaders=host;"+signedHeaders+", Signature="+sig;
-  const res=await fetch(url,{method:"PUT",headers:{...headers,Authorization:auth},body});
+  const auth="AWS4-HMAC-SHA256 Credential="+s.ak+"/"+scope+", SignedHeaders="+signedHeaders+", Signature="+sig;
+  const fetchHeaders={"content-type":headers["content-type"],"x-amz-content-sha256":payloadHash,"x-amz-date":amzDate,Authorization:auth};
+  const res=await fetch(url,{method:"PUT",headers:fetchHeaders,body});
   if(!res.ok)throw new Error("HTTP "+res.status+" "+(await res.text()).slice(0,200));
 }
 async function doBackup(manual){
@@ -409,10 +418,11 @@ async function doBackup(manual){
   try{
     const pack=await makeBackupPack(s.pwd);
     await s3Put(s,JSON.stringify(pack));
-    state.lastBackup=Date.now();state.lastBackupMsg="成功";
+    state.lastBackup=Date.now();state.lastFail=0;state.lastBackupMsg="成功";
     await saveState();updateBackupStatus();toast("备份成功");
   }catch(e){
-    state.lastBackup=Date.now();state.lastBackupMsg="失败："+e.message;
+    // 失败不更新 lastBackup，单独记 lastFail，10 分钟后自动重试
+    state.lastFail=Date.now();state.lastBackupMsg="失败："+e.message;
     await saveState();updateBackupStatus();
     if(manual)toast("备份失败："+e.message+"（检查 CORS 与密钥）");
   }
@@ -422,7 +432,13 @@ let autoChecking=false;
 async function maybeAutoBackup(){
   const s=state.settings||{};
   if(!s.interval||autoChecking)return;
-  if(Date.now()-(state.lastBackup||0)>=s.interval*3600*1000){
+  const now=Date.now();
+  // 上次失败且未成功过：失败满 10 分钟重试（时间戳判断，不会被 500ms tick 反复触发）
+  const failPending=state.lastFail&&state.lastFail>(state.lastBackup||0);
+  const due=failPending
+    ?now-state.lastFail>=10*60*1000
+    :now-(state.lastBackup||0)>=s.interval*3600*1000;
+  if(due){
     autoChecking=true;try{await doBackup(false)}finally{autoChecking=false}
   }
 }
