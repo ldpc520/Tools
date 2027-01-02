@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2FA 验证器（EdgeOne 版）</title>
+<style>
+:root{--main:#5f9157;--main2:#8CB782;--bg:#F2EFE7;--card:#fff;--text:#2c332a;--muted:#7a8276;--border:#d8ddcf;--red:#c0392b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+header{background:linear-gradient(120deg,var(--main2),var(--main));color:#fff;padding:18px 20px}
+header h1{font-size:20px;font-weight:600}
+header p{font-size:12px;opacity:.9;margin-top:4px}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tab{padding:8px 18px;border:1px solid var(--main);border-radius:6px;background:#fff;color:var(--main);cursor:pointer;font-size:14px;transition:all .25s}
+.tab.on,.tab:hover{background:var(--main);color:#fff}
+.btn{padding:7px 16px;border:1px solid var(--main);border-radius:6px;background:#fff;color:var(--main);cursor:pointer;font-size:14px;transition:all .25s}
+.btn:hover{background:var(--main);color:#fff}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn.danger:hover{background:var(--red);color:#fff}
+.btn.small{padding:4px 10px;font-size:12px}
+input,select,textarea{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;background:#fff;margin:4px 0 12px}
+label{font-size:13px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px}
+.entry{display:flex;align-items:center;gap:14px}
+.entry .info{flex:1;min-width:0}
+.entry .name{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entry .acct{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.code{font-size:26px;font-weight:700;letter-spacing:3px;color:var(--main);cursor:pointer;font-variant-numeric:tabular-nums}
+.code:hover{opacity:.75}
+.ring{width:34px;height:34px;flex:none}
+.ring circle{fill:none;stroke-width:3}
+.ring .bgc{stroke:#e3e8da}
+.ring .fgc{stroke:var(--main);stroke-linecap:round;transform:rotate(-90deg);transform-origin:center}
+.ring text{font-size:11px;fill:var(--muted);text-anchor:middle}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.code{font-size:22px}}
+.hide{display:none!important}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 20px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:99;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+.lock{max-width:380px;margin:60px auto}
+.note{font-size:12px;color:var(--muted);line-height:1.7}
+.status{font-size:13px;margin-top:8px}
+h3{font-size:15px;margin-bottom:10px;color:var(--main)}
+.radios{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 14px}
+.radios label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--text);cursor:pointer}
+.radios input{width:auto;margin:0;accent-color:var(--main)}
+.subform{background:#f7f8f2;border:1px solid var(--border);border-radius:8px;padding:14px 14px 2px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header><h1>🔐 2FA 验证器</h1><p>EdgeOne 部署版 · 主密码加密存储 · 备份经边缘函数转发到对象存储</p></header>
+<div class="wrap">
+  <div id="lockView" class="card lock hide">
+    <h3 id="lockTitle">解锁</h3>
+    <label>主密码</label>
+    <input type="password" id="lockPwd" placeholder="输入主密码" autocomplete="current-password">
+    <div id="lockConfirmWrap" class="hide"><label>再输一次确认</label><input type="password" id="lockPwd2" autocomplete="new-password"></div>
+    <button class="btn" id="lockBtn" style="width:100%">解锁</button>
+    <p class="note" style="margin-top:10px">条目用主密码加密后存在本机浏览器（PBKDF2 + AES-GCM），不上传任何服务器。忘记主密码将无法恢复，请务必牢记并导出加密备份。</p>
+  </div>
+  <div id="mainView" class="hide">
+    <div class="tabs">
+      <button class="tab on" data-tab="list">验证器</button>
+      <button class="tab" data-tab="add">添加</button>
+      <button class="tab" data-tab="backup">备份设置</button>
+      <span style="flex:1"></span>
+      <button class="btn small" id="lockNow">锁定</button>
+    </div>
+    <section id="tab-list">
+      <input id="search" placeholder="搜索名称 / 账号…">
+      <div id="entries"></div>
+      <p class="note" id="emptyTip">还没有条目，去「添加」页粘贴 otpauth 链接或手动填写。</p>
+    </section>
+    <section id="tab-add" class="hide">
+      <div class="card">
+        <h3>粘贴 otpauth:// 链接导入</h3>
+        <textarea id="otpUrl" rows="3" placeholder="otpauth://totp/发行方:账号?secret=XXXX&amp;issuer=发行方"></textarea>
+        <button class="btn" id="importUrlBtn">导入链接</button>
+      </div>
+      <div class="card">
+        <h3 id="formTitle">手动添加</h3>
+        <div class="grid">
+          <div><label>名称 / 发行方</label><input id="fName" placeholder="如 GitHub"></div>
+          <div><label>账号</label><input id="fAcct" placeholder="如 ming@example.com"></div>
+          <div><label>密钥（Base32）</label><input id="fSecret" placeholder="JBSWY3DPEHPK3PXP"></div>
+          <div><label>算法</label><select id="fAlgo"><option>SHA-1</option><option>SHA-256</option><option>SHA-512</option></select></div>
+          <div><label>位数</label><select id="fDigits"><option>6</option><option>8</option></select></div>
+          <div><label>周期（秒）</label><input id="fPeriod" type="number" value="30" min="5" max="300"></div>
+        </div>
+        <div class="row"><button class="btn" id="saveEntryBtn">保存</button><button class="btn hide" id="cancelEditBtn">取消编辑</button></div>
+      </div>
+    </section>
+    <section id="tab-backup" class="hide">
+      <div class="card">
+        <h3>加密备份文件</h3>
+        <div class="row">
+          <button class="btn" id="exportBtn">导出加密备份</button>
+          <button class="btn" id="importBtn">导入加密备份</button>
+          <input type="file" id="importFile" accept=".json" class="hide">
+        </div>
+        <p class="note">导出时设置备份密码，文件为 AES-GCM 加密 JSON。导入需输入对应密码，条目合并（同名同账号跳过）。</p>
+      </div>
+      <div class="card">
+        <h3>定时自动备份到对象存储</h3>
+        <label>备份目标</label>
+        <div class="radios" id="sTypeRadios">
+          <label><input type="radio" name="sType" value="r2" checked>Cloudflare R2（默认）</label>
+          <label><input type="radio" name="sType" value="oss">阿里云 OSS</label>
+          <label><input type="radio" name="sType" value="cos">腾讯云 COS</label>
+        </div>
+        <div class="subform" id="form-r2">
+          <div class="grid">
+            <div><label>Account ID</label><input id="r2AccountId" placeholder="Cloudflare 账号 ID" autocomplete="off"></div>
+            <div><label>Bucket 桶名</label><input id="r2Bucket"></div>
+            <div><label>AccessKey ID</label><input id="r2Ak" autocomplete="off"></div>
+            <div><label>Secret Access Key</label><input id="r2Sk" type="password" autocomplete="off"></div>
+            <div><label>路径前缀</label><input id="r2Path" value="2fa-backup"></div>
+          </div>
+          <p class="note">Endpoint 按 Account ID 自动拼为 https://&lt;Account ID&gt;.r2.cloudflarestorage.com，不用手填。备份文件存为「路径前缀/backup.json」。</p>
+        </div>
+        <div class="subform hide" id="form-oss">
+          <div class="grid">
+            <div><label>Endpoint（地域域名）</label><input id="ossEndpoint" placeholder="oss-cn-hangzhou.aliyuncs.com" autocomplete="off"></div>
+            <div><label>Bucket 桶名</label><input id="ossBucket"></div>
+            <div><label>AccessKey ID</label><input id="ossAk" autocomplete="off"></div>
+            <div><label>AccessKey Secret</label><input id="ossSk" type="password" autocomplete="off"></div>
+            <div><label>路径前缀</label><input id="ossPath" value="2fa-backup"></div>
+            <div><label>区域 Region（留空按 Endpoint 自动解析）</label><input id="ossRegion" placeholder="如 cn-hangzhou" autocomplete="off"></div>
+          </div>
+          <p class="note">Endpoint 填地域域名即可（不用带桶名和 https://）。备份文件存为「路径前缀/backup.json」。</p>
+        </div>
+        <div class="subform hide" id="form-cos">
+          <div class="grid">
+            <div><label>Endpoint（地域域名）</label><input id="cosEndpoint" placeholder="cos.ap-guangzhou.myqcloud.com" autocomplete="off"></div>
+            <div><label>Bucket 桶名（带 APPID）</label><input id="cosBucket" placeholder="如 mybucket-1250000000"></div>
+            <div><label>SecretId</label><input id="cosAk" autocomplete="off"></div>
+            <div><label>SecretKey</label><input id="cosSk" type="password" autocomplete="off"></div>
+            <div><label>路径前缀</label><input id="cosPath" value="2fa-backup"></div>
+            <div><label>区域 Region（留空按 Endpoint 自动解析）</label><input id="cosRegion" placeholder="如 ap-guangzhou" autocomplete="off"></div>
+          </div>
+          <p class="note">Bucket 要带 APPID 后缀。备份文件存为「路径前缀/backup.json」。</p>
+        </div>
+        <div class="grid">
+          <div><label>备份密码（加密备份包用）</label><input id="sPwd" type="password" autocomplete="off"></div>
+          <div><label>定时间隔（小时，0=关闭）</label><input id="sInterval" type="number" value="0" min="0" max="720"></div>
+        </div>
+        <div class="row">
+          <button class="btn" id="saveSettingsBtn">保存设置</button>
+          <button class="btn" id="backupNowBtn">立即备份</button>
+        </div>
+        <p class="status" id="backupStatus"></p>
+        <p class="note" style="margin-top:8px">说明：① 页面打开期间按间隔自动备份（关页面不运行）；② 上传的是密码加密包，密钥与设置只存在本机加密区；③ 备份经本站边缘函数（/api/backup）转发上传，不需要给桶配 CORS；对象存储密钥只存在本机加密区，备份时经 HTTPS 发给自己的边缘函数签名转发，函数不保存；④ 建议给备份单独建桶/子账号，只给该路径写权限。</p>
+      </div>
+      <div class="card">
+        <h3>修改主密码</h3>
+        <div class="grid">
+          <div><label>新主密码</label><input id="newPwd" type="password" autocomplete="new-password"></div>
+          <div><label>再输一次</label><input id="newPwd2" type="password" autocomplete="new-password"></div>
+        </div>
+        <button class="btn" id="changePwdBtn">修改主密码</button>
+      </div>
+    </section>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const enc=new TextEncoder(),dec=new TextDecoder();
+let masterKey=null,state={entries:[],settings:{},lastBackup:0,lastFail:0,lastBackupMsg:""},editId=null,timer=null;
+function toast(m){const t=$("toast");t.textContent=m;t.className="show";setTimeout(()=>t.className="",2600)}
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function deriveKey(pwd,salt){
+  const km=await crypto.subtle.importKey("raw",enc.encode(pwd),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function encryptJSON(key,obj){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,enc.encode(JSON.stringify(obj)));
+  return {iv:b64(iv),data:b64(ct)};
+}
+async function decryptJSON(key,pack){
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(pack.iv)},key,unb64(pack.data));
+  return JSON.parse(dec.decode(pt));
+}
+async function saveState(){
+  if(!masterKey)return;
+  const pack=await encryptJSON(masterKey,state);
+  const meta=JSON.parse(localStorage.getItem("totp_meta"));
+  localStorage.setItem("totp_data",JSON.stringify({salt:meta.salt,...pack}));
+}
+function isSetup(){return !!localStorage.getItem("totp_data")}
+async function setupOrUnlock(){
+  const pwd=$("lockPwd").value;
+  if(pwd.length<6){toast("主密码至少 6 位");return}
+  try{
+    if(!isSetup()){
+      if(pwd!==$("lockPwd2").value){toast("两次密码不一致");return}
+      const salt=crypto.getRandomValues(new Uint8Array(16));
+      localStorage.setItem("totp_meta",JSON.stringify({salt:b64(salt)}));
+      masterKey=await deriveKey(pwd,salt);
+      state={entries:[],settings:{},lastBackup:0,lastFail:0,lastBackupMsg:""};
+      await saveState();
+    }else{
+      const stored=JSON.parse(localStorage.getItem("totp_data"));
+      masterKey=await deriveKey(pwd,unb64(stored.salt));
+      state=await decryptJSON(masterKey,stored);
+      localStorage.setItem("totp_meta",JSON.stringify({salt:stored.salt}));
+    }
+    enterMain();
+  }catch(e){masterKey=null;toast("密码不对，解锁失败")}
+}
+function enterMain(){
+  $("lockView").classList.add("hide");$("mainView").classList.remove("hide");
+  fillSettings();renderEntries();startLoops();updateBackupStatus();
+}
+function lockNow(){
+  masterKey=null;state={entries:[],settings:{}};clearInterval(timer);
+  $("mainView").classList.add("hide");$("lockPwd").value="";showLock();
+}
+function showLock(){
+  const setup=!isSetup();
+  $("lockTitle").textContent=setup?"首次使用，设置主密码":"解锁";
+  $("lockBtn").textContent=setup?"设置并进入":"解锁";
+  $("lockConfirmWrap").classList.toggle("hide",!setup);
+  $("lockView").classList.remove("hide");
+}
+$("lockBtn").onclick=setupOrUnlock;
+$("lockPwd").addEventListener("keydown",e=>{if(e.key==="Enter")setupOrUnlock()});
+$("lockNow").onclick=lockNow;
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));
+  ["list","add","backup"].forEach(k=>$("tab-"+k).classList.toggle("hide",k!==t.dataset.tab));
+});
+// ---------- TOTP ----------
+function base32Decode(s){
+  const alpha="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  s=s.toUpperCase().replace(/[\s=-]/g,"");
+  let bits=0,val=0,out=[];
+  for(const ch of s){
+    const i=alpha.indexOf(ch);if(i<0)throw new Error("密钥不是有效的 Base32");
+    val=(val<<5)|i;bits+=5;
+    if(bits>=8){out.push((val>>>(bits-8))&255);bits-=8}
+  }
+  return new Uint8Array(out);
+}
+async function totp(entry,nowMs){
+  const period=entry.period||30,digits=entry.digits||6;
+  const counter=Math.floor(nowMs/1000/period);
+  const msg=new ArrayBuffer(8),dv=new DataView(msg);
+  dv.setUint32(0,Math.floor(counter/4294967296));dv.setUint32(4,counter>>>0);
+  const key=await crypto.subtle.importKey("raw",base32Decode(entry.secret),{name:"HMAC",hash:entry.algo||"SHA-1"},false,["sign"]);
+  const sig=new Uint8Array(await crypto.subtle.sign("HMAC",key,msg));
+  const off=sig[sig.length-1]&15;
+  const code=((sig[off]&127)<<24)|((sig[off+1]&255)<<16)|((sig[off+2]&255)<<8)|(sig[off+3]&255);
+  return String(code%(10**digits)).padStart(digits,"0");
+}
+// ---------- 条目 ----------
+function renderEntries(){
+  const q=$("search").value.trim().toLowerCase();
+  const list=state.entries.filter(e=>!q||(e.name+" "+e.acct).toLowerCase().includes(q));
+  $("emptyTip").style.display=state.entries.length?"none":"";
+  $("entries").innerHTML=list.map(e=>`
+    <div class="card entry" data-id="${e.id}">
+      <svg class="ring" viewBox="0 0 36 36"><circle class="bgc" cx="18" cy="18" r="15"/><circle class="fgc" cx="18" cy="18" r="15" stroke-dasharray="94.2" stroke-dashoffset="0"/><text x="18" y="22"></text></svg>
+      <div class="info"><div class="name">${esc(e.name)}</div><div class="acct">${esc(e.acct)}</div></div>
+      <div class="code" title="点击复制">------</div>
+      <div class="row">
+        <button class="btn small" data-act="edit">编辑</button>
+        <button class="btn small danger" data-act="del">删除</button>
+      </div>
+    </div>`).join("")||(state.entries.length?'<p class="note">没有匹配的条目。</p>':"");
+  document.querySelectorAll(".entry").forEach(el=>{
+    const e=state.entries.find(x=>x.id===el.dataset.id);
+    el.querySelector(".code").onclick=async ev=>{
+      const c=ev.target.textContent.replace(/\s/g,"");
+      try{await navigator.clipboard.writeText(c);toast("已复制 "+c)}catch(_){toast("复制失败，请手动抄写")}
+    };
+    el.querySelector('[data-act="edit"]').onclick=()=>startEdit(e);
+    el.querySelector('[data-act="del"]').onclick=async()=>{
+      if(!confirm("删除「"+e.name+" "+e.acct+"」？"))return;
+      state.entries=state.entries.filter(x=>x.id!==e.id);
+      await saveState();renderEntries();toast("已删除");
+    };
+  });
+  tick();
+}
+let lastCounters={};
+async function tick(){
+  const now=Date.now();
+  for(const el of document.querySelectorAll(".entry")){
+    const e=state.entries.find(x=>x.id===el.dataset.id);if(!e)continue;
+    const period=e.period||30,remain=period-Math.floor(now/1000)%period;
+    const ring=el.querySelector(".fgc"),txt=el.querySelector("text");
+    ring.style.strokeDashoffset=String(94.2*(1-remain/period));
+    txt.textContent=remain;
+    const counter=Math.floor(now/1000/period);
+    if(lastCounters[e.id]!==counter){
+      lastCounters[e.id]=counter;
+      try{const c=await totp(e,now);el.querySelector(".code").textContent=c.length===6?c.slice(0,3)+" "+c.slice(3):c.slice(0,4)+" "+c.slice(4)}
+      catch(err){el.querySelector(".code").textContent="密钥错误"}
+    }
+  }
+}
+function startLoops(){
+  clearInterval(timer);
+  timer=setInterval(()=>{tick();maybeAutoBackup()},500);
+}
+$("search").addEventListener("input",renderEntries);
+function readForm(){
+  const name=$("fName").value.trim(),acct=$("fAcct").value.trim(),secret=$("fSecret").value.trim().replace(/\s/g,"");
+  if(!name||!secret)throw new Error("名称和密钥必填");
+  base32Decode(secret);
+  return {name,acct,secret,algo:$("fAlgo").value,digits:+$("fDigits").value,period:Math.max(5,+$("fPeriod").value||30)};
+}
+$("saveEntryBtn").onclick=async()=>{
+  try{
+    const data=readForm();
+    if(editId){Object.assign(state.entries.find(x=>x.id===editId),data);toast("已保存修改")}
+    else{state.entries.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),...data});toast("已添加")}
+    await saveState();resetForm();renderEntries();
+    document.querySelector('[data-tab="list"]').click();
+  }catch(e){toast(e.message)}
+};
+function startEdit(e){
+  editId=e.id;$("formTitle").textContent="编辑条目";$("cancelEditBtn").classList.remove("hide");
+  $("fName").value=e.name;$("fAcct").value=e.acct;$("fSecret").value=e.secret;
+  $("fAlgo").value=e.algo||"SHA-1";$("fDigits").value=String(e.digits||6);$("fPeriod").value=e.period||30;
+  document.querySelector('[data-tab="add"]').click();
+}
+function resetForm(){
+  editId=null;$("formTitle").textContent="手动添加";$("cancelEditBtn").classList.add("hide");
+  ["fName","fAcct","fSecret"].forEach(i=>$(i).value="");
+}
+$("cancelEditBtn").onclick=resetForm;
+$("importUrlBtn").onclick=async()=>{
+  try{
+    const raw=$("otpUrl").value.trim();
+    const u=new URL(raw);
+    if(u.protocol!=="otpauth:")throw new Error("不是 otpauth 链接");
+    const label=decodeURIComponent(u.pathname.replace(/^\//,""));
+    const issuer=u.searchParams.get("issuer")||(label.includes(":")?label.split(":")[0]:"");
+    const acct=label.includes(":")?label.split(":").slice(1).join(":"):label;
+    const secret=(u.searchParams.get("secret")||"").replace(/\s/g,"");
+    if(!secret)throw new Error("链接里没有 secret");
+    base32Decode(secret);
+    const algoMap={SHA1:"SHA-1",SHA256:"SHA-256",SHA512:"SHA-512"};
+    state.entries.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+      name:issuer||acct||"未命名",acct,secret,
+      algo:algoMap[(u.searchParams.get("algorithm")||"SHA1").toUpperCase()]||"SHA-1",
+      digits:+(u.searchParams.get("digits")||6),period:+(u.searchParams.get("period")||30)});
+    await saveState();$("otpUrl").value="";renderEntries();toast("导入成功");
+    document.querySelector('[data-tab="list"]').click();
+  }catch(e){toast("导入失败："+e.message)}
+};
+// ---------- 加密备份文件 ----------
+async function makeBackupPack(pwd){
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const key=await deriveKey(pwd,salt);
+  const pack=await encryptJSON(key,{entries:state.entries,exportedAt:new Date().toISOString()});
+  return {type:"2fa-backup",version:1,salt:b64(salt),...pack};
+}
+async function openBackupPack(pwd,obj){
+  if(obj.type!=="2fa-backup")throw new Error("不是本工具的备份文件");
+  const key=await deriveKey(pwd,unb64(obj.salt));
+  return decryptJSON(key,obj);
+}
+$("exportBtn").onclick=async()=>{
+  const pwd=prompt("设置备份密码（导入时需要）");if(!pwd)return;
+  const pack=await makeBackupPack(pwd);
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(pack,null,2)],{type:"application/json"}));
+  a.download="2fa-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();
+  URL.revokeObjectURL(a.href);toast("已导出加密备份");
+};
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").addEventListener("change",async ev=>{
+  const f=ev.target.files[0];if(!f)return;
+  try{
+    const obj=JSON.parse(await f.text());
+    const pwd=prompt("输入备份密码");if(!pwd)return;
+    const data=await openBackupPack(pwd,obj);
+    let added=0;
+    for(const e of data.entries||[]){
+      if(state.entries.some(x=>x.name===e.name&&x.acct===e.acct))continue;
+      state.entries.push({...e,id:Date.now().toString(36)+Math.random().toString(36).slice(2,7)});added++;
+    }
+    await saveState();renderEntries();toast("导入完成，新增 "+added+" 条");
+  }catch(e){toast("导入失败：密码不对或文件损坏")}
+  ev.target.value="";
+});
+// ---------- 对象存储备份（SigV4） ----------
+// 设置结构：{type, r2:{accountId,bucket,ak,sk,path}, oss:{endpoint,bucket,ak,sk,path,region},
+//   cos:{endpoint,bucket,ak,sk,path,region}, pwd, interval, + 派生的 endpoint/bucket/ak/sk/path/region 供备份用}
+function emptySub(){return {accountId:"",endpoint:"",bucket:"",ak:"",sk:"",path:"2fa-backup",region:""}}
+function pathToPrefix(p){
+  p=String(p||"").trim().replace(/^\/+|\/+$/g,"");
+  if(!p)return "2fa-backup";
+  if(p.endsWith("/backup.json"))return p.slice(0,-"/backup.json".length)||"2fa-backup";
+  return p;
+}
+function prefixToPath(p){
+  p=String(p||"").trim().replace(/^\/+|\/+$/g,"")||"2fa-backup";
+  return p.endsWith(".json")?p:p+"/backup.json";
+}
+function cleanEndpoint(e,bucket){
+  e=String(e||"").trim().replace(/^https?:\/\//i,"").replace(/\/.*$/,"");
+  if(bucket&&e.startsWith(bucket+"."))e=e.slice(bucket.length+1);
+  return e;
+}
+function parseRegion(type,endpoint){
+  const e=cleanEndpoint(endpoint);
+  if(type==="oss"){const m=e.match(/^oss-([a-z0-9-]+)\.aliyuncs\.com$/i);return m?m[1]:""}
+  if(type==="cos"){const m=e.match(/^cos\.([a-z0-9-]+)\.myqcloud\.com$/i);return m?m[1]:""}
+  return "";
+}
+// 旧版设置 {endpoint,bucket,ak,sk,path,region} 迁移到新结构，按 Endpoint 域名识别类型
+function normalizeSettings(s){
+  s=s||{};
+  const out={type:["r2","oss","cos"].includes(s.type)?s.type:"r2",
+    r2:Object.assign(emptySub(),s.r2||{}),oss:Object.assign(emptySub(),s.oss||{}),
+    cos:Object.assign(emptySub(),s.cos||{}),pwd:s.pwd||"",interval:Math.max(0,+s.interval||0)};
+  if(!s.type&&s.endpoint){
+    const host=cleanEndpoint(s.endpoint,s.bucket);
+    const old={bucket:s.bucket||"",ak:s.ak||"",sk:s.sk||"",path:pathToPrefix(s.path),region:s.region||""};
+    const r2m=host.match(/^([a-z0-9]+)\.r2\.cloudflarestorage\.com$/i);
+    if(r2m){out.type="r2";Object.assign(out.r2,old,{accountId:r2m[1]})}
+    else if(/aliyuncs\.com$/i.test(host)){out.type="oss";Object.assign(out.oss,old,{endpoint:host})}
+    else if(/myqcloud\.com$/i.test(host)){out.type="cos";Object.assign(out.cos,old,{endpoint:host})}
+    else{out.type="oss";Object.assign(out.oss,old,{endpoint:host})}
+  }
+  ["r2","oss","cos"].forEach(t=>{out[t].path=pathToPrefix(out[t].path)});
+  return Object.assign(out,deriveTarget(out));
+}
+// 由当前类型表单拼出实际备份目标（Endpoint/Region 自动推导）
+function deriveTarget(s){
+  const t=s.type||"r2",c=s[t]||{};
+  let endpoint="",region="auto";
+  if(t==="r2"){endpoint=c.accountId?"https://"+c.accountId.trim()+".r2.cloudflarestorage.com":"";region="auto"}
+  else{
+    const host=cleanEndpoint(c.endpoint,c.bucket);
+    endpoint=host?"https://"+host:"";
+    region=(c.region||"").trim()||parseRegion(t,host)||"auto";
+  }
+  return {endpoint,bucket:(c.bucket||"").trim(),ak:(c.ak||"").trim(),sk:c.sk||"",
+    path:prefixToPath(c.path),region};
+}
+function switchTypeForm(type){
+  ["r2","oss","cos"].forEach(t=>$("form-"+t).classList.toggle("hide",t!==type));
+}
+document.querySelectorAll('input[name="sType"]').forEach(r=>r.addEventListener("change",()=>switchTypeForm(r.value)));
+function fillSub(type,c){
+  if(type==="r2")$("r2AccountId").value=c.accountId||"";
+  else{$(type+"Endpoint").value=c.endpoint||"";$(type+"Region").value=c.region||""}
+  $(type+"Bucket").value=c.bucket||"";$(type+"Path").value=c.path||"2fa-backup";
+  // 密钥不回填明文：已设置的留空表示不修改
+  const ak=$(type+"Ak"),sk=$(type+"Sk");
+  ak.value="";sk.value="";
+  ak.placeholder=c.ak?"已设置（留空不修改）":"";
+  sk.placeholder=c.sk?"已设置（留空不修改）":"";
+}
+function fillSettings(){
+  const s=normalizeSettings(state.settings);
+  state.settings=s;
+  document.querySelectorAll('input[name="sType"]').forEach(r=>r.checked=r.value===s.type);
+  switchTypeForm(s.type);
+  ["r2","oss","cos"].forEach(t=>fillSub(t,s[t]));
+  $("sPwd").value="";$("sPwd").placeholder=s.pwd?"已设置（留空不修改）":"";
+  $("sInterval").value=s.interval||0;
+}
+function readSettings(){
+  const prev=normalizeSettings(state.settings);
+  const type=(document.querySelector('input[name="sType"]:checked')||{}).value||"r2";
+  const s={type,r2:prev.r2,oss:prev.oss,cos:prev.cos,
+    pwd:$("sPwd").value||prev.pwd,interval:Math.max(0,+$("sInterval").value||0)};
+  const c=Object.assign({},prev[type]);
+  if(type==="r2")c.accountId=$("r2AccountId").value.trim();
+  else{c.endpoint=cleanEndpoint($(type+"Endpoint").value,$(type+"Bucket").value.trim());
+    c.region=$(type+"Region").value.trim()||parseRegion(type,c.endpoint)}
+  c.bucket=$(type+"Bucket").value.trim();
+  c.path=pathToPrefix($(type+"Path").value);
+  // 密钥留空 = 不修改已保存的
+  c.ak=$(type+"Ak").value.trim()||prev[type].ak;
+  c.sk=$(type+"Sk").value||prev[type].sk;
+  s[type]=c;
+  return Object.assign(s,deriveTarget(s));
+}
+$("saveSettingsBtn").onclick=async()=>{state.settings=readSettings();await saveState();fillSettings();toast("设置已保存（加密存本机）")};
+function updateBackupStatus(){
+  const fmt=t=>new Date(t).toLocaleString("zh-CN",{hour12:false});
+  if(state.lastFail&&state.lastFail>(state.lastBackup||0)){
+    const retry=(state.settings&&state.settings.interval)?"，10 分钟后自动重试":"";
+    $("backupStatus").textContent="上次备份失败："+fmt(state.lastFail)+"，"+(state.lastBackupMsg||"")+retry
+      +(state.lastBackup?"（上次成功："+fmt(state.lastBackup)+"）":"");
+  }else{
+    $("backupStatus").textContent=state.lastBackup
+      ?"上次备份："+fmt(state.lastBackup)+"，"+(state.lastBackupMsg||"")
+      :"尚未备份过";
+  }
+}
+// EdgeOne 版：备份包+目标配置 POST 给同源边缘函数，由函数签名转发上传（绕开浏览器 CORS）
+async function edgeBackup(s,pack){
+  const c=s[s.type]||{};
+  const config={type:s.type,accountId:c.accountId||"",endpoint:s.endpoint,bucket:s.bucket,
+    ak:s.ak,sk:s.sk,path:s.path,region:s.region};
+  const res=await fetch("/api/backup",{method:"POST",
+    headers:{"content-type":"application/json"},
+    body:JSON.stringify({config,pack})});
+  let data=null;try{data=await res.json()}catch(e){}
+  if(!res.ok||!data||!data.ok)
+    throw new Error((data&&data.error)||("HTTP "+res.status));
+}
+async function doBackup(manual){
+  const s=readSettings();state.settings=s;
+  if(!s.endpoint||!s.bucket||!s.ak||!s.sk){if(manual)toast("先把当前对象存储的表单填全（R2 填 Account ID，OSS/COS 填 Endpoint）");return}
+  if(!s.pwd){if(manual)toast("先设置备份密码");return}
+  try{
+    const pack=await makeBackupPack(s.pwd);
+    await edgeBackup(s,pack);
+    state.lastBackup=Date.now();state.lastFail=0;state.lastBackupMsg="成功";
+    await saveState();updateBackupStatus();toast("备份成功");
+  }catch(e){
+    // 失败不更新 lastBackup，单独记 lastFail，10 分钟后自动重试
+    state.lastFail=Date.now();state.lastBackupMsg="失败："+e.message;
+    await saveState();updateBackupStatus();
+    if(manual)toast("备份失败："+e.message+"（检查密钥与边缘函数是否部署）");
+  }
+}
+$("backupNowBtn").onclick=()=>doBackup(true);
+let autoChecking=false;
+async function maybeAutoBackup(){
+  const s=state.settings||{};
+  if(!s.interval||autoChecking)return;
+  const now=Date.now();
+  // 上次失败且未成功过：失败满 10 分钟重试（时间戳判断，不会被 500ms tick 反复触发）
+  const failPending=state.lastFail&&state.lastFail>(state.lastBackup||0);
+  const due=failPending
+    ?now-state.lastFail>=10*60*1000
+    :now-(state.lastBackup||0)>=s.interval*3600*1000;
+  if(due){
+    autoChecking=true;try{await doBackup(false)}finally{autoChecking=false}
+  }
+}
+$("changePwdBtn").onclick=async()=>{
+  const p1=$("newPwd").value,p2=$("newPwd2").value;
+  if(p1.length<6){toast("新主密码至少 6 位");return}
+  if(p1!==p2){toast("两次密码不一致");return}
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  localStorage.setItem("totp_meta",JSON.stringify({salt:b64(salt)}));
+  masterKey=await deriveKey(p1,salt);
+  await saveState();$("newPwd").value=$("newPwd2").value="";toast("主密码已修改");
+};
+showLock();
+</script>
+</body>
+</html>
