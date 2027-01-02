@@ -44,6 +44,10 @@ label{font-size:13px;color:var(--muted)}
 .note{font-size:12px;color:var(--muted);line-height:1.7}
 .status{font-size:13px;margin-top:8px}
 h3{font-size:15px;margin-bottom:10px;color:var(--main)}
+.radios{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 14px}
+.radios label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--text);cursor:pointer}
+.radios input{width:auto;margin:0;accent-color:var(--main)}
+.subform{background:#f7f8f2;border:1px solid var(--border);border-radius:8px;padding:14px 14px 2px;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -100,14 +104,46 @@ h3{font-size:15px;margin-bottom:10px;color:var(--main)}
         <p class="note">导出时设置备份密码，文件为 AES-GCM 加密 JSON。导入需输入对应密码，条目合并（同名同账号跳过）。</p>
       </div>
       <div class="card">
-        <h3>定时自动备份到对象存储（S3 兼容：R2 / OSS / COS）</h3>
+        <h3>定时自动备份到对象存储</h3>
+        <label>备份目标</label>
+        <div class="radios" id="sTypeRadios">
+          <label><input type="radio" name="sType" value="r2" checked>Cloudflare R2（默认）</label>
+          <label><input type="radio" name="sType" value="oss">阿里云 OSS</label>
+          <label><input type="radio" name="sType" value="cos">腾讯云 COS</label>
+        </div>
+        <div class="subform" id="form-r2">
+          <div class="grid">
+            <div><label>Account ID</label><input id="r2AccountId" placeholder="Cloudflare 账号 ID" autocomplete="off"></div>
+            <div><label>Bucket 桶名</label><input id="r2Bucket"></div>
+            <div><label>AccessKey ID</label><input id="r2Ak" autocomplete="off"></div>
+            <div><label>Secret Access Key</label><input id="r2Sk" type="password" autocomplete="off"></div>
+            <div><label>路径前缀</label><input id="r2Path" value="2fa-backup"></div>
+          </div>
+          <p class="note">Endpoint 按 Account ID 自动拼为 https://&lt;Account ID&gt;.r2.cloudflarestorage.com，不用手填。备份文件存为「路径前缀/backup.json」。</p>
+        </div>
+        <div class="subform hide" id="form-oss">
+          <div class="grid">
+            <div><label>Endpoint（地域域名）</label><input id="ossEndpoint" placeholder="oss-cn-hangzhou.aliyuncs.com" autocomplete="off"></div>
+            <div><label>Bucket 桶名</label><input id="ossBucket"></div>
+            <div><label>AccessKey ID</label><input id="ossAk" autocomplete="off"></div>
+            <div><label>AccessKey Secret</label><input id="ossSk" type="password" autocomplete="off"></div>
+            <div><label>路径前缀</label><input id="ossPath" value="2fa-backup"></div>
+            <div><label>区域 Region（留空按 Endpoint 自动解析）</label><input id="ossRegion" placeholder="如 cn-hangzhou" autocomplete="off"></div>
+          </div>
+          <p class="note">Endpoint 填地域域名即可（不用带桶名和 https://）。备份文件存为「路径前缀/backup.json」。</p>
+        </div>
+        <div class="subform hide" id="form-cos">
+          <div class="grid">
+            <div><label>Endpoint（地域域名）</label><input id="cosEndpoint" placeholder="cos.ap-guangzhou.myqcloud.com" autocomplete="off"></div>
+            <div><label>Bucket 桶名（带 APPID）</label><input id="cosBucket" placeholder="如 mybucket-1250000000"></div>
+            <div><label>SecretId</label><input id="cosAk" autocomplete="off"></div>
+            <div><label>SecretKey</label><input id="cosSk" type="password" autocomplete="off"></div>
+            <div><label>路径前缀</label><input id="cosPath" value="2fa-backup"></div>
+            <div><label>区域 Region（留空按 Endpoint 自动解析）</label><input id="cosRegion" placeholder="如 ap-guangzhou" autocomplete="off"></div>
+          </div>
+          <p class="note">Bucket 要带 APPID 后缀。备份文件存为「路径前缀/backup.json」。</p>
+        </div>
         <div class="grid">
-          <div><label>Endpoint（如 https://账号.r2.cloudflarestorage.com）</label><input id="sEndpoint" placeholder="https://…"></div>
-          <div><label>Bucket 桶名</label><input id="sBucket"></div>
-          <div><label>AccessKey</label><input id="sAk" autocomplete="off"></div>
-          <div><label>SecretKey</label><input id="sSk" type="password" autocomplete="off"></div>
-          <div><label>备份路径</label><input id="sPath" value="2fa-backup/backup.json"></div>
-          <div><label>区域 Region（R2 填 auto）</label><input id="sRegion" value="auto"></div>
           <div><label>备份密码（加密备份包用）</label><input id="sPwd" type="password" autocomplete="off"></div>
           <div><label>定时间隔（小时，0=关闭）</label><input id="sInterval" type="number" value="0" min="0" max="720"></div>
         </div>
@@ -359,20 +395,102 @@ $("importFile").addEventListener("change",async ev=>{
   ev.target.value="";
 });
 // ---------- 对象存储备份（SigV4） ----------
+// 设置结构：{type, r2:{accountId,bucket,ak,sk,path}, oss:{endpoint,bucket,ak,sk,path,region},
+//   cos:{endpoint,bucket,ak,sk,path,region}, pwd, interval, + 派生的 endpoint/bucket/ak/sk/path/region 供备份用}
+function emptySub(){return {accountId:"",endpoint:"",bucket:"",ak:"",sk:"",path:"2fa-backup",region:""}}
+function pathToPrefix(p){
+  p=String(p||"").trim().replace(/^\/+|\/+$/g,"");
+  if(!p)return "2fa-backup";
+  if(p.endsWith("/backup.json"))return p.slice(0,-"/backup.json".length)||"2fa-backup";
+  return p;
+}
+function prefixToPath(p){
+  p=String(p||"").trim().replace(/^\/+|\/+$/g,"")||"2fa-backup";
+  return p.endsWith(".json")?p:p+"/backup.json";
+}
+function cleanEndpoint(e,bucket){
+  e=String(e||"").trim().replace(/^https?:\/\//i,"").replace(/\/.*$/,"");
+  if(bucket&&e.startsWith(bucket+"."))e=e.slice(bucket.length+1);
+  return e;
+}
+function parseRegion(type,endpoint){
+  const e=cleanEndpoint(endpoint);
+  if(type==="oss"){const m=e.match(/^oss-([a-z0-9-]+)\.aliyuncs\.com$/i);return m?m[1]:""}
+  if(type==="cos"){const m=e.match(/^cos\.([a-z0-9-]+)\.myqcloud\.com$/i);return m?m[1]:""}
+  return "";
+}
+// 旧版设置 {endpoint,bucket,ak,sk,path,region} 迁移到新结构，按 Endpoint 域名识别类型
+function normalizeSettings(s){
+  s=s||{};
+  const out={type:["r2","oss","cos"].includes(s.type)?s.type:"r2",
+    r2:Object.assign(emptySub(),s.r2||{}),oss:Object.assign(emptySub(),s.oss||{}),
+    cos:Object.assign(emptySub(),s.cos||{}),pwd:s.pwd||"",interval:Math.max(0,+s.interval||0)};
+  if(!s.type&&s.endpoint){
+    const host=cleanEndpoint(s.endpoint,s.bucket);
+    const old={bucket:s.bucket||"",ak:s.ak||"",sk:s.sk||"",path:pathToPrefix(s.path),region:s.region||""};
+    const r2m=host.match(/^([a-z0-9]+)\.r2\.cloudflarestorage\.com$/i);
+    if(r2m){out.type="r2";Object.assign(out.r2,old,{accountId:r2m[1]})}
+    else if(/aliyuncs\.com$/i.test(host)){out.type="oss";Object.assign(out.oss,old,{endpoint:host})}
+    else if(/myqcloud\.com$/i.test(host)){out.type="cos";Object.assign(out.cos,old,{endpoint:host})}
+    else{out.type="oss";Object.assign(out.oss,old,{endpoint:host})}
+  }
+  ["r2","oss","cos"].forEach(t=>{out[t].path=pathToPrefix(out[t].path)});
+  return Object.assign(out,deriveTarget(out));
+}
+// 由当前类型表单拼出实际备份目标（Endpoint/Region 自动推导）
+function deriveTarget(s){
+  const t=s.type||"r2",c=s[t]||{};
+  let endpoint="",region="auto";
+  if(t==="r2"){endpoint=c.accountId?"https://"+c.accountId.trim()+".r2.cloudflarestorage.com":"";region="auto"}
+  else{
+    const host=cleanEndpoint(c.endpoint,c.bucket);
+    endpoint=host?"https://"+host:"";
+    region=(c.region||"").trim()||parseRegion(t,host)||"auto";
+  }
+  return {endpoint,bucket:(c.bucket||"").trim(),ak:(c.ak||"").trim(),sk:c.sk||"",
+    path:prefixToPath(c.path),region};
+}
+function switchTypeForm(type){
+  ["r2","oss","cos"].forEach(t=>$("form-"+t).classList.toggle("hide",t!==type));
+}
+document.querySelectorAll('input[name="sType"]').forEach(r=>r.addEventListener("change",()=>switchTypeForm(r.value)));
+function fillSub(type,c){
+  if(type==="r2")$("r2AccountId").value=c.accountId||"";
+  else{$(type+"Endpoint").value=c.endpoint||"";$(type+"Region").value=c.region||""}
+  $(type+"Bucket").value=c.bucket||"";$(type+"Path").value=c.path||"2fa-backup";
+  // 密钥不回填明文：已设置的留空表示不修改
+  const ak=$(type+"Ak"),sk=$(type+"Sk");
+  ak.value="";sk.value="";
+  ak.placeholder=c.ak?"已设置（留空不修改）":"";
+  sk.placeholder=c.sk?"已设置（留空不修改）":"";
+}
 function fillSettings(){
-  const s=state.settings||{};
-  $("sEndpoint").value=s.endpoint||"";$("sBucket").value=s.bucket||"";
-  $("sAk").value=s.ak||"";$("sSk").value=s.sk||"";
-  $("sPath").value=s.path||"2fa-backup/backup.json";
-  $("sRegion").value=s.region||"auto";$("sPwd").value=s.pwd||"";
+  const s=normalizeSettings(state.settings);
+  state.settings=s;
+  document.querySelectorAll('input[name="sType"]').forEach(r=>r.checked=r.value===s.type);
+  switchTypeForm(s.type);
+  ["r2","oss","cos"].forEach(t=>fillSub(t,s[t]));
+  $("sPwd").value="";$("sPwd").placeholder=s.pwd?"已设置（留空不修改）":"";
   $("sInterval").value=s.interval||0;
 }
 function readSettings(){
-  return {endpoint:$("sEndpoint").value.trim().replace(/\/$/,""),bucket:$("sBucket").value.trim(),
-    ak:$("sAk").value.trim(),sk:$("sSk").value,path:$("sPath").value.trim().replace(/^\//,"")||"2fa-backup/backup.json",
-    region:$("sRegion").value.trim()||"auto",pwd:$("sPwd").value,interval:Math.max(0,+$("sInterval").value||0)};
+  const prev=normalizeSettings(state.settings);
+  const type=(document.querySelector('input[name="sType"]:checked')||{}).value||"r2";
+  const s={type,r2:prev.r2,oss:prev.oss,cos:prev.cos,
+    pwd:$("sPwd").value||prev.pwd,interval:Math.max(0,+$("sInterval").value||0)};
+  const c=Object.assign({},prev[type]);
+  if(type==="r2")c.accountId=$("r2AccountId").value.trim();
+  else{c.endpoint=cleanEndpoint($(type+"Endpoint").value,$(type+"Bucket").value.trim());
+    c.region=$(type+"Region").value.trim()||parseRegion(type,c.endpoint)}
+  c.bucket=$(type+"Bucket").value.trim();
+  c.path=pathToPrefix($(type+"Path").value);
+  // 密钥留空 = 不修改已保存的
+  c.ak=$(type+"Ak").value.trim()||prev[type].ak;
+  c.sk=$(type+"Sk").value||prev[type].sk;
+  s[type]=c;
+  return Object.assign(s,deriveTarget(s));
 }
-$("saveSettingsBtn").onclick=async()=>{state.settings=readSettings();await saveState();toast("设置已保存（加密存本机）")};
+$("saveSettingsBtn").onclick=async()=>{state.settings=readSettings();await saveState();fillSettings();toast("设置已保存（加密存本机）")};
 function updateBackupStatus(){
   const fmt=t=>new Date(t).toLocaleString("zh-CN",{hour12:false});
   if(state.lastFail&&state.lastFail>(state.lastBackup||0)){
@@ -413,7 +531,7 @@ async function s3Put(s,body){
 }
 async function doBackup(manual){
   const s=readSettings();state.settings=s;
-  if(!s.endpoint||!s.bucket||!s.ak||!s.sk){if(manual)toast("先把 Endpoint/Bucket/AccessKey/SecretKey 填全");return}
+  if(!s.endpoint||!s.bucket||!s.ak||!s.sk){if(manual)toast("先把当前对象存储的表单填全（R2 填 Account ID，OSS/COS 填 Endpoint）");return}
   if(!s.pwd){if(manual)toast("先设置备份密码");return}
   try{
     const pack=await makeBackupPack(s.pwd);
